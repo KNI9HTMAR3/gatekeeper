@@ -1,0 +1,182 @@
+import { describe, expect, test } from 'vitest';
+import { config, rule } from './fixtures';
+import * as l from './logic';
+import type { Rule } from './types';
+
+describe('browsers', () => {
+  test('brand comes from the type, else from the program name', () => {
+    expect(l.brandOf({ command: 'C:\\x\\msedge.exe', args: [] })).toBe('edge');
+    expect(l.brandOf({ command: 'C:\\x\\launcher.exe', args: [], _browser_type: 'opera' })).toBe('opera');
+    expect(l.brandOf({ command: 'C:\\x\\other.exe', args: [] })).toBeNull();
+  });
+
+  test('labels prefer the display name', () => {
+    expect(l.labelOf(config(), 'b_two')).toBe('B Two');
+    const named = config({ browsers: { a: { command: '', args: [], display_name: 'Work' } } });
+    expect(l.labelOf(named, 'a')).toBe('Work');
+  });
+
+  test('removing a browser leaves no reference to it and keeps the input', () => {
+    const before = config();
+    const after = l.removeBrowser(before, 'a', 'b_two');
+    expect(Object.keys(after.browsers)).toEqual(['b_two']);
+    expect(after.default_browser).toBe('b_two');
+    expect(after.rules.map((r) => r.browser)).toEqual(['b_two', 'b_two']);
+    expect(after.popup_items).toEqual([{ browser: 'b_two', shortcut: 'b' }]);
+    expect(before).toEqual(config());
+  });
+
+  test('usage counts what a removal would affect', () => {
+    expect(l.usageOf(config(), 'a')).toEqual({ isDefault: true, rules: 1, inPopup: true });
+  });
+
+  test('a detected profile that exists under another name is not new', () => {
+    const same = { key: 'chrome_default', browser: { command: 'c:\\chrome\\CHROME.exe', args: ['--profile-directory=Default'] } };
+    const other = { key: 'chrome_2', browser: { command: 'C:\\Chrome\\chrome.exe', args: ['--profile-directory=Profile 2'] } };
+    expect(l.newlyDetected(config(), [same, other])).toEqual([other]);
+  });
+
+  test('keys are readable and unique', () => {
+    expect(l.uniqueKey('My Browser!', {})).toBe('my_browser');
+    expect(l.uniqueKey('a', { a: 1, a_2: 1 })).toBe('a_3');
+    expect(l.uniqueKey('***', {})).toBe('browser');
+  });
+});
+
+describe('popup', () => {
+  test('moves items and ignores impossible moves', () => {
+    expect(l.move(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
+    expect(l.move(['a', 'b'], 0, 2)).toEqual(['a', 'b']);
+    expect(l.move(['a', 'b'], 5, 0)).toEqual(['a', 'b']);
+  });
+
+  test('a shortcut belongs to one item only', () => {
+    const items = config().popup_items;
+    expect(l.withShortcut(items, 0, 'B').map((i) => i.shortcut)).toEqual(['B', '']);
+    expect(l.withShortcut(items, 0, '').map((i) => i.shortcut)).toEqual(['', 'b']);
+    expect(l.nextShortcut(items)).toBe('2');
+  });
+});
+
+describe('rules', () => {
+  test('describes the source and the link separately', () => {
+    expect(l.describeRule(rule({ type: 'app', match: 'x.exe' }))).toEqual({ app: 'x.exe', link: '' });
+    expect(l.describeRule(rule({ type: 'app+domain', app: 'x.exe', domain: 'a.com' }))).toEqual({ app: 'x.exe', link: 'a.com' });
+    expect(l.describeRule(rule({ type: 'regex', match: 'z' }))).toEqual({ app: '', link: 'z' });
+  });
+
+  test('cleaning keeps only the fields of the current type and unknown ones', () => {
+    const full = { ...rule({ match: ' a.com ', app: 'x.exe', domain: 'b.com', protocol: 'steam://' }), note: 'mine' };
+    expect(l.cleanRule(full)).toEqual({ id: 'r', enabled: true, type: 'domain', browser: 'a', match: 'a.com', app: 'x.exe', note: 'mine' });
+    expect(l.cleanRule({ ...full, type: 'app' })).not.toHaveProperty('app');
+    expect(l.cleanRule({ ...full, type: 'app+domain' })).not.toHaveProperty('match');
+    expect(l.cleanRule({ ...full, type: 'protocol' })).toMatchObject({ browser: '', protocol: 'steam://' });
+  });
+});
+
+describe('apps', () => {
+  const steam = { name: 'Steam', sites: ['steam.test'], link: 'steam:{url}', always: false };
+  const withApp = config({ apps: { steam }, rules: [rule({ browser: '', open_app: 'steam' }), rule({ browser: '', ask: true })] });
+
+  test('a destination survives the select in both directions', () => {
+    for (const value of ['ask', 'app:steam', 'browser:b_two']) {
+      expect(l.destinationOf(l.withDestination(rule({ ask: true, open_app: 'x' }), value))).toBe(value);
+    }
+    expect(l.withDestination(rule({ ask: true }), 'browser:a')).not.toHaveProperty('ask');
+  });
+
+  test('cleaning keeps one destination', () => {
+    expect(l.cleanRule(rule({ match: 'x', ask: true, open_app: 'steam' }))).toEqual({ id: 'r', enabled: true, type: 'domain', browser: '', match: 'x', ask: true });
+    expect(l.cleanRule(rule({ match: 'x', open_app: 'steam' }))).toMatchObject({ browser: '', open_app: 'steam' });
+    expect(l.cleanRule(rule({ type: 'protocol', match: 'x', protocol: 'a:', ask: true }))).not.toHaveProperty('ask');
+  });
+
+  test('removing an app sends its rules to the default browser', () => {
+    const after = l.removeApp(withApp, 'steam');
+    expect(after.apps).toEqual({});
+    expect(after.rules.map(l.destinationOf)).toEqual(['browser:a', 'ask']);
+  });
+
+  test('missing destinations are explained', () => {
+    const [toApp, toPopup] = withApp.rules as [Rule, Rule];
+    expect(l.destinationProblem(withApp, toApp)).toBe('');
+    expect(l.destinationProblem(config(), toApp)).toContain('app was removed');
+    const at = (match: string) => l.destinationProblem(withApp, { ...toApp, match });
+    for (const fine of ['steam.test', 'shop.steam.test', 'test']) expect(at(fine)).toBe('');
+    for (const wrong of ['notsteam.test', 'other.test']) expect(at(wrong)).toContain('Steam is not set up');
+    expect(l.destinationProblem(withApp, toPopup)).toBe('');
+    expect(l.destinationProblem({ ...withApp, popup_enabled: false }, toPopup)).toContain('popup is off');
+    expect(l.destinationProblem(withApp, rule({ browser: 'gone' }))).toContain('browser was removed');
+  });
+
+  test('sites and fields are tidied', () => {
+    expect(l.parseSites('https://a.com/\n b.com/x, a.com')).toEqual(['a.com', 'b.com/x']);
+    const both = { ...steam, name: ' S ', command: ' "C:\\s.exe" ', args: [' -x ', ''] };
+    expect(l.cleanApp(both, true)).toEqual({ name: 'S', sites: ['steam.test'], always: false, command: 'C:\\s.exe', args: ['-x'] });
+    expect(l.cleanApp(both, false)).toEqual({ name: 'S', sites: ['steam.test'], always: false, link: 'steam:{url}' });
+  });
+
+  test('history targets are named', () => {
+    expect(l.targetLabel(withApp, 'steam')).toBe('Steam');
+    expect(l.targetLabel(withApp, 'b_two')).toBe('B Two');
+    expect(l.targetLabel(withApp, 'steam://openurl/')).toBe('steam://openurl/');
+  });
+
+  test('only apps that are not in the list are new', () => {
+    const found = [{ key: 'steam', app: steam }, { key: 'figma', app: steam }];
+    expect(l.newApps(withApp, found).map((d) => d.key)).toEqual(['figma']);
+  });
+
+  test('a web app is only new if none starts the same way', () => {
+    const web = (profile: string) => ({
+      name: 'Video', sites: [], always: false, command: 'C:\\Chrome\\chrome.exe', args: [`--profile-directory=${profile}`, '--app-id=x'],
+    });
+    const own = config({ apps: { mine: { ...web('Work'), name: 'Renamed' } } });
+    const found = [{ key: 'a', app: web('Work') }, { key: 'b', app: web('Home') }];
+    expect(l.newApps(own, found).map((d) => d.key)).toEqual(['b']);
+  });
+});
+
+describe('text', () => {
+  test('fuzzy search prefers whole matches', () => {
+    expect(l.fuzzy('his', 'History')).toBeGreaterThan(l.fuzzy('hty', 'History') ?? 0);
+    expect(l.fuzzy('zz', 'History')).toBeNull();
+    expect(l.fuzzy('', 'x')).not.toBeNull();
+  });
+
+  test('days are named relative to today, across months and years', () => {
+    const now = new Date(2026, 0, 1, 0, 30);
+    expect(l.formatDay('2026-01-01', now)).toBe('Today');
+    expect(l.formatDay('2025-12-31', now)).toBe('Yesterday');
+    expect(l.formatDay('2025-12-30', now)).toContain('2025');
+    expect(l.formatDay('2026-01-03', new Date(2026, 0, 9))).not.toContain('2026');
+  });
+
+  test('times never contain a date', () => {
+    expect(l.formatTime(new Date(2020, 5, 9, 9, 5).getTime() / 1000)).toMatch(/^\D*0?9\D05/);
+  });
+
+  test('programs are shown without their file ending', () => {
+    expect(l.programName('slack.EXE')).toBe('Slack');
+    expect(l.programName('')).toBe('');
+  });
+
+  test('links are shown as written', () => {
+    expect(l.splitUrl('https://GitHub.com/x?y')).toEqual({ host: 'GitHub.com', rest: '/x?y' });
+    expect(l.splitUrl('https://google.com@evil.test/a@b')).toEqual({ host: 'evil.test', rest: '/a@b' });
+    expect(l.splitUrl('file:///C:/a.html')).toEqual({ host: '', rest: 'file:///C:/a.html' });
+  });
+
+  test('hosts of unreadable links are empty', () => {
+    expect(l.hostOf('https://a.com/x')).toBe('a.com');
+    expect(l.hostOf('nope')).toBe('');
+  });
+});
+
+test('says when updates were last checked', () => {
+  const now = new Date(2026, 11, 28, 15);
+  const at = (day: number) => new Date(2026, 11, day, 9, 5).getTime() / 1000;
+  expect(l.formatChecked(0, now)).toBe('Not checked yet');
+  expect(l.formatChecked(at(28), now)).toMatch(/^Last checked: today, .*9:05/);
+  expect(l.formatChecked(at(27), now)).toMatch(/^Last checked: yesterday/);
+});

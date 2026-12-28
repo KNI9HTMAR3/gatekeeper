@@ -1,0 +1,276 @@
+/** Pure config edits and text helpers. Nothing here mutates its input. */
+import type { Browser, Config, Detected, DetectedApp, LinkApp, PopupItem, Rule, RuleKind } from './types';
+
+const BRANDS = ['chrome', 'edge', 'firefox', 'brave', 'opera', 'vivaldi', 'arc', 'zen'] as const;
+export type Brand = (typeof BRANDS)[number];
+
+/** Same result as `prettify` in the core crate. */
+export function prettify(key: string): string {
+  return key
+    .split(/[_\s]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+export function labelOf(config: Config, key: string): string {
+  return config.browsers[key]?.display_name || prettify(key);
+}
+
+/** Name of whatever opened a link: a browser, an app or, in older entries, an address. */
+export function targetLabel(config: Config, target: string): string {
+  const isAddress = target.includes(':');
+  return (!(target in config.browsers) && config.apps[target]?.name) || (isAddress ? target : labelOf(config, target));
+}
+
+/** Older configs have no browser type, so fall back to the program's name. */
+export function brandOf(browser: Browser | undefined): Brand | null {
+  if (!browser) return null;
+  const exe = browser.command.split(/[\\/]/).pop()?.toLowerCase() ?? '';
+  const known = BRANDS.find((b) => b === browser._browser_type);
+  return known ?? BRANDS.find((b) => exe.replace('msedge', 'edge').startsWith(b)) ?? null;
+}
+
+export function profileOf(browser: Browser): string {
+  const exe = browser.command.split(/[\\/]/).pop() ?? browser.command;
+  return [exe, ...browser.args].join('  ');
+}
+
+export function move<T>(items: readonly T[], from: number, to: number): T[] {
+  const item = items[from];
+  if (item === undefined || to < 0 || to >= items.length) return [...items];
+  return items.toSpliced(from, 1).toSpliced(to, 0, item);
+}
+
+export function uniqueKey(name: string, taken: Record<string, unknown>): string {
+  const base =
+    name
+      .trim()
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, '_')
+      .replace(/^_+|_+$/g, '') || 'browser';
+  if (!(base in taken)) return base;
+  let n = 2;
+  while (`${base}_${n}` in taken) n += 1;
+  return `${base}_${n}`;
+}
+
+export interface Usage {
+  isDefault: boolean;
+  rules: number;
+  inPopup: boolean;
+}
+
+export function usageOf(config: Config, key: string): Usage {
+  return {
+    isDefault: config.default_browser === key,
+    rules: config.rules.filter((r) => r.type !== 'protocol' && r.browser === key).length,
+    inPopup: config.popup_items.some((i) => i.browser === key),
+  };
+}
+
+/** Remove a browser and point the default and rules that used it elsewhere. */
+export function removeBrowser(config: Config, key: string, replacement: string): Config {
+  const { [key]: _removed, ...browsers } = config.browsers;
+  return {
+    ...config,
+    browsers,
+    default_browser: config.default_browser === key ? replacement : config.default_browser,
+    rules: config.rules.map((r) => (r.browser === key ? { ...r, browser: replacement } : r)),
+    popup_items: config.popup_items.filter((i) => i.browser !== key),
+  };
+}
+
+/** Where a rule sends its links, as the value of a select. */
+export function destinationOf(rule: Rule): string {
+  if (rule.ask) return 'ask';
+  return rule.open_app ? `app:${rule.open_app}` : `browser:${rule.browser}`;
+}
+
+export function withDestination(rule: Rule, value: string): Rule {
+  const { open_app: _app, ask: _ask, ...rest } = rule;
+  if (value === 'ask') return { ...rest, browser: '', ask: true };
+  const key = value.slice(value.indexOf(':') + 1);
+  return value.startsWith('app:') ? { ...rest, browser: '', open_app: key } : { ...rest, browser: key };
+}
+
+/** Whether one of two sites lies within the other. */
+function isSameSite(a: string, b: string): boolean {
+  const [x, y] = [a, b].map((s) => `.${hostOf(`https://${s.trim().replace(/^\*?\.+/, '')}`)}`) as [string, string];
+  return x.endsWith(y) || y.endsWith(x);
+}
+
+/** What is wrong with where a rule leads, or an empty string. */
+export function destinationProblem(config: Config, rule: Rule): string {
+  if (rule.type === 'protocol') return '';
+  if (rule.ask) return config.popup_enabled ? '' : 'The popup is off, so the default browser opens instead';
+  if (rule.open_app) {
+    const app = config.apps[rule.open_app];
+    if (!app) return 'Its app was removed, so the default browser opens instead';
+    const site = rule.type === 'domain' ? rule.match : rule.type === 'app+domain' ? rule.domain : undefined;
+    return !site || app.sites.some((s) => isSameSite(s, site)) ? '' : `${app.name} is not set up for this site. Add it under Apps first`;
+  }
+  return rule.browser in config.browsers ? '' : 'Its browser was removed, so the default opens instead';
+}
+
+/** Remove an app. Rules that used it go to the default browser. */
+export function removeApp(config: Config, key: string): Config {
+  const { [key]: _removed, ...apps } = config.apps;
+  const rules = config.rules.map((r) =>
+    r.open_app === key ? withDestination(r, `browser:${config.default_browser}`) : r,
+  );
+  return { ...config, apps, apps_found: true, rules };
+}
+
+
+/** Sites as people type them, one per line, with or without `https://`. */
+export function parseSites(text: string): string[] {
+  const sites = text.split(/[\s,]+/).map((s) => s.replace(/^https?:\/\//i, '').replace(/\/+$/, ''));
+  return [...new Set(sites.filter(Boolean))];
+}
+
+/** Drop what the chosen way of opening does not use, so it cannot linger. */
+export function cleanApp(app: LinkApp, isProgram: boolean): LinkApp {
+  const { link = '', command = '', args = [], shortcut = '', ...rest } = app;
+  const path = command.trim().replace(/^"(.*)"$/, '$1');
+  return {
+    ...rest,
+    name: app.name.trim(),
+    ...(isProgram ? { command: path, args: args.map((a) => a.trim()).filter(Boolean) } : { link: link.trim() }),
+    ...(shortcut ? { shortcut } : {}),
+  };
+}
+
+const identity = (b: Browser) => [b.command, ...b.args].join('\n').toLowerCase();
+
+/** Found apps that are not set up yet, even under another name. */
+export function newApps(config: Config, found: readonly DetectedApp[]): DetectedApp[] {
+  const started = ({ command = '', args = [] }: LinkApp) => command && identity({ command, args });
+  const known = new Set(Object.values(config.apps).map(started).filter(Boolean));
+  return found.filter((d) => !(d.key in config.apps) && !known.has(started(d.app)));
+}
+
+/** Detected browsers that are not set up yet, even under another name. */
+export function newlyDetected(config: Config, found: readonly Detected[]): Detected[] {
+  const known = new Set(Object.values(config.browsers).map(identity));
+  return found.filter((d) => !(d.key in config.browsers) && !known.has(identity(d.browser)));
+}
+
+export function nextShortcut(items: readonly PopupItem[]): string {
+  const used = new Set(items.map((i) => i.shortcut.toUpperCase()));
+  return [...'123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find((c) => !used.has(c)) ?? '';
+}
+
+/** Give an item a key, taking it away from any other item. */
+export function withShortcut(items: readonly PopupItem[], index: number, key: string): PopupItem[] {
+  return items.map((item, i) => {
+    if (i === index) return { ...item, shortcut: key };
+    const isTaken = key !== '' && item.shortcut.toUpperCase() === key.toUpperCase();
+    return isTaken ? { ...item, shortcut: '' } : item;
+  });
+}
+
+export const KINDS: { value: RuleKind; label: string; hint: string; example: string }[] = [
+  { value: 'domain', label: 'Site', hint: 'The site and its subdomains', example: 'github.com' },
+  { value: 'app', label: 'App', hint: 'Any link clicked in this app', example: 'Slack.exe' },
+  { value: 'app+domain', label: 'App and site', hint: 'Both have to match', example: 'Slack.exe' },
+  { value: 'url', label: 'Address starts with', hint: 'One part of a site', example: 'github.com/my-company' },
+  { value: 'glob', label: 'Wildcard', hint: '* stands for any text, ? for one character', example: '*.example.com/docs/*' },
+  { value: 'regex', label: 'Regular expression', hint: 'Matched against the whole link', example: 'jira-\\d+' },
+  { value: 'protocol', label: 'Site, opened in an app', hint: 'Hands the link to a program such as Steam', example: 'store.steampowered.com' },
+];
+
+/** The two halves of a rule's condition: where a link came from, and what it is. */
+export function describeRule(rule: Rule): { app: string; link: string } {
+  if (rule.type === 'app') return { app: rule.match ?? '', link: '' };
+  const link = rule.type === 'app+domain' ? rule.domain : rule.match;
+  return { app: rule.app ?? '', link: link ?? '' };
+}
+
+/** Drop fields that do not belong to the rule's type, so they cannot linger. */
+export function cleanRule(rule: Rule): Rule {
+  const { match, app, domain, protocol, open_app, ask, ...rest } = rule;
+  const trimmed = (key: string, value: string | undefined) =>
+    value?.trim() ? { [key]: value.trim() } : {};
+  const isPair = rule.type === 'app+domain';
+  return {
+    ...rest,
+    browser: rule.type === 'protocol' || ask || open_app ? '' : rule.browser,
+    ...(rule.type !== 'protocol' && ask ? { ask } : {}),
+    ...(rule.type !== 'protocol' && !ask && open_app ? { open_app } : {}),
+    ...(isPair ? trimmed('domain', domain) : trimmed('match', match)),
+    ...(rule.type === 'app' ? {} : trimmed('app', app)),
+    ...(rule.type === 'protocol' ? trimmed('protocol', protocol) : {}),
+  };
+}
+
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return '';
+  }
+}
+
+/** The host as written, and what follows it. Credentials before it are left out. */
+export function splitUrl(url: string): { host: string; rest: string } {
+  const [, authority = '', rest = ''] = /^https?:\/\/([^/?#\\]*)(.*)$/is.exec(url) ?? [];
+  const host = authority.slice(authority.lastIndexOf('@') + 1);
+  return host ? { host, rest } : { host: '', rest: url };
+}
+
+/** Score of a subsequence match, higher is better, or null if there is none. */
+export function fuzzy(query: string, text: string): number | null {
+  const [q, t] = [query.trim().toLowerCase(), text.toLowerCase()];
+  const at = t.indexOf(q);
+  if (at >= 0) return 1000 - at;
+  let from = 0;
+  let score = 0;
+  for (const c of q.replace(/\s+/g, '')) {
+    const found = t.indexOf(c, from);
+    if (found < 0) return null;
+    score -= found - from;
+    from = found + 1;
+  }
+  return score;
+}
+
+/** `Slack.exe` reads better as `Slack`. */
+export function programName(app: string): string {
+  const name = app.replace(/\.exe$/i, '');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+const clock = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
+export const formatTime = (seconds: number): string => clock.format(seconds * 1000);
+
+/** Heading for a day such as `2026-12-26`. */
+export function formatDay(day: string, now = new Date()): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  const start = new Date(year, month - 1, date);
+  // Counted in calendar days: some days have 23 or 25 hours.
+  const isDaysAgo = (n: number) =>
+    start.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() - n).toDateString();
+  if (isDaysAgo(0)) return 'Today';
+  if (isDaysAgo(1)) return 'Yesterday';
+  return start.toLocaleDateString([], {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(year === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
+}
+
+/** A date such as `2026-12-26` in words. */
+export const formatDate = (day: string): string => {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+/** When the last check for updates was, in seconds since 1970 or 0. */
+export function formatChecked(seconds: number, now = new Date()): string {
+  if (seconds === 0) return 'Not checked yet';
+  const at = new Date(seconds * 1000);
+  const day = [at.getFullYear(), at.getMonth() + 1, at.getDate()].join('-');
+  return `Last checked: ${formatDay(day, now).replace(/^[TY]/, (l) => l.toLowerCase())}, ${formatTime(seconds)}`;
+}

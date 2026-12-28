@@ -1,0 +1,28 @@
+# Python caches
+__pycache__/
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+
+# Runtime data (user-specific, not committed)
+config.json
+history.json
+debug.log
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Rotated logs and lock files (contain browsing data)
+*.log.*
+.history.lock
+*.corrupt.*
+
+# Rust / Node
+target/
+node_modules/
+apps/settings/dist/
+apps/settings/src-tauri/gen/

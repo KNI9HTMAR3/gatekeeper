@@ -1,0 +1,192 @@
+//! Small safe wrappers over the Win32 calls used around a click.
+
+use std::path::Path;
+
+use windows::{
+    core::{w, Owned, HSTRING, PCWSTR, PWSTR},
+    Win32::{
+        Foundation::{HANDLE, HLOCAL, POINT},
+        Security::{
+            Authorization::ConvertSidToStringSidW,
+            Cryptography::{BCryptHash, BCRYPT_SHA256_ALG_HANDLE},
+            GetTokenInformation, TokenUser, PSID, TOKEN_QUERY, TOKEN_USER,
+        },
+        System::Threading::{
+            GetCurrentProcess, OpenMutexW, OpenProcess, OpenProcessToken,
+            QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+            SYNCHRONIZATION_SYNCHRONIZE,
+        },
+        UI::{
+            HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2},
+            Input::KeyboardAndMouse::{
+                GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_MENU, VK_SHIFT,
+            },
+            WindowsAndMessaging::{
+                GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId, MessageBoxW,
+                MB_ICONERROR, MB_SETFOREGROUND,
+            },
+        },
+    },
+};
+
+use crate::{
+    paths,
+    route::{Modifiers, Request},
+};
+
+const MAX_IMAGE_PATH: usize = 1024;
+
+/// Report real pixels instead of scaled ones, so that the cursor position means
+/// the same thing in every process.
+pub fn make_dpi_aware() {
+    // SAFETY: no pointers. Fails only if already set, which is fine.
+    let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+}
+
+/// Capture who clicked, where, and with which keys held. Call this first:
+/// focus and key state change quickly.
+pub fn capture(url: String) -> Request {
+    Request {
+        url,
+        source_app: foreground_app(),
+        modifiers: modifiers(),
+        cursor: cursor(),
+    }
+}
+
+/// File name of the executable that owns the foreground window.
+pub fn foreground_app() -> Option<String> {
+    // SAFETY: plain queries; `pid` is a valid out pointer and the process
+    // handle is owned, so it is closed on every path.
+    unsafe {
+        let window = GetForegroundWindow();
+        if window.is_invalid() {
+            return None;
+        }
+        let mut pid = 0;
+        GetWindowThreadProcessId(window, Some(&mut pid));
+        let process = Owned::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?);
+        image_name(*process)
+    }
+}
+
+fn image_name(process: HANDLE) -> Option<String> {
+    let mut buffer = [0u16; MAX_IMAGE_PATH];
+    let mut len = MAX_IMAGE_PATH as u32;
+    // SAFETY: `len` is the capacity of `buffer` on input and the length on output.
+    unsafe {
+        QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(buffer.as_mut_ptr()),
+            &mut len,
+        )
+        .ok()?;
+    }
+    let path = String::from_utf16_lossy(&buffer[..len as usize]);
+    Some(Path::new(&path).file_name()?.to_string_lossy().into_owned())
+}
+
+pub fn modifiers() -> Modifiers {
+    Modifiers {
+        shift: is_down(VK_SHIFT),
+        ctrl: is_down(VK_CONTROL),
+        alt: is_down(VK_MENU),
+    }
+}
+
+fn is_down(key: VIRTUAL_KEY) -> bool {
+    // SAFETY: no pointers. The sign bit means "currently down".
+    unsafe { GetAsyncKeyState(i32::from(key.0)) < 0 }
+}
+
+pub fn cursor() -> (i32, i32) {
+    let mut point = POINT::default();
+    // SAFETY: valid out pointer; on failure the default (0, 0) is still usable.
+    let _ = unsafe { GetCursorPos(&mut point) };
+    (point.x, point.y)
+}
+
+/// Tell the user about a failure they would otherwise only see as "nothing
+/// happened". Blocks until dismissed.
+pub fn alert(message: &str) {
+    // SAFETY: both strings outlive the call.
+    unsafe {
+        MessageBoxW(
+            None,
+            &HSTRING::from(message),
+            w!("Gatekeeper"),
+            MB_ICONERROR | MB_SETFOREGROUND,
+        );
+    }
+}
+
+/// String SID of the current user.
+pub fn user_sid() -> windows::core::Result<String> {
+    // SAFETY: the buffer is u64-aligned as TOKEN_USER requires and its size is
+    // passed along; the SID pointer is only used while the buffer is alive.
+    unsafe {
+        let mut token = HANDLE::default();
+        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token)?;
+        let token = Owned::new(token);
+        let mut buffer = [0u64; 32];
+        let mut len = 0;
+        GetTokenInformation(
+            *token,
+            TokenUser,
+            Some(buffer.as_mut_ptr().cast()),
+            size_of_val(&buffer) as u32,
+            &mut len,
+        )?;
+        sid_to_string((*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid)
+    }
+}
+
+/// # Safety
+/// `sid` must point to a valid SID.
+pub(crate) unsafe fn sid_to_string(sid: PSID) -> windows::core::Result<String> {
+    let mut text = PWSTR::null();
+    // SAFETY: the caller guarantees `sid`; the returned string is LocalAlloc'd
+    // and released by `_free` after it has been copied.
+    unsafe {
+        ConvertSidToStringSidW(sid, &mut text)?;
+        let _free = Owned::new(HLOCAL(text.0.cast()));
+        Ok(text.to_string().unwrap_or_default())
+    }
+}
+
+/// The settings window holds this for as long as it is open.
+const SETTINGS_MUTEX: PCWSTR = w!("app.gatekeeper.settings-sim");
+const TEST_SETTINGS_MUTEX: PCWSTR = w!("app.gatekeeper.settings.isolated-sim");
+
+pub fn is_settings_open() -> bool {
+    let name = if paths::has_own_data_dir() {
+        TEST_SETTINGS_MUTEX
+    } else {
+        SETTINGS_MUTEX
+    };
+    // SAFETY: a 'static name; the handle is closed by `Owned`.
+    unsafe { OpenMutexW(SYNCHRONIZATION_SYNCHRONIZE, false, name).map(|h| Owned::new(h)) }.is_ok()
+}
+
+pub(crate) fn sha256(data: &[u8]) -> Option<[u8; 32]> {
+    let mut hash = [0; 32];
+    // SAFETY: the buffers are passed with their lengths, and the handle is a
+    // constant that Windows provides.
+    unsafe { BCryptHash(BCRYPT_SHA256_ALG_HANDLE, None, data, &mut hash) }
+        .is_ok()
+        .then_some(hash)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_own_sid_and_image() {
+        assert!(user_sid().unwrap().starts_with("S-1-"));
+        // SAFETY: pseudo handle, never closed.
+        let name = image_name(unsafe { GetCurrentProcess() }).unwrap();
+        assert!(name.starts_with("gatekeeper_core") && name.ends_with(".exe"));
+    }
+}

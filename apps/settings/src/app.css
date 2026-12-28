@@ -1,0 +1,339 @@
+@import 'tailwindcss';
+
+/* Same palette as the popup, so both read as one product. */
+:root {
+  color-scheme: dark;
+  --bg: #0e1013;
+  --surface: #14171c;
+  --raised: #1b1f26;
+  --hover: #ffffff0d;
+  --line: #ffffff14;
+  --line-strong: #ffffff29;
+  --text: #e8eaed;
+  --muted: #959ca8;
+  --accent: #4cc38a;
+  --accent-soft: #4cc38a21;
+  --on-accent: #08130d;
+  --danger: #ff8b8b;
+  --danger-soft: #ff6b6b1f;
+  /* Only for the logo. */
+  --brand: #3063ff;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --raised: #e9ebef;
+  --hover: #0000000a;
+  --line: #0000001a;
+  --line-strong: #00000038;
+  --text: #15181d;
+  --muted: #59616e;
+  --accent: #18794e;
+  --accent-soft: #18794e1c;
+  --on-accent: #ffffff;
+  --danger: #b42323;
+  --danger-soft: #b4232314;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-brand: var(--brand);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  /* The fonts Windows itself uses: sharp at every scale and nothing to load. */
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
+  --font-mono: Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+    /* Unlike `hidden`, this cannot be scrolled by moving the focus either. */
+    overflow: clip;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 400 14px/1.45 var(--font-sans);
+    user-select: none;
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: background-color 120ms;
+    &:hover:not(:disabled) {
+      background: var(--hover);
+    }
+    &:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--on-accent);
+    font-weight: 600;
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--accent), white 14%);
+    }
+  }
+  /* Confirms a deletion. */
+  .btn-danger {
+    background: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+    font-weight: 600;
+    &:hover:not(:disabled) {
+      background: color-mix(in oklab, var(--danger-soft), var(--danger) 16%);
+    }
+  }
+  /* Asks for a deletion: like any other button until it is pointed at. */
+  .btn-delete,
+  .btn-inline {
+    transition:
+      background-color 120ms,
+      color 120ms,
+      opacity 120ms;
+    > span {
+      color: var(--muted);
+      transition: color 120ms;
+    }
+    &:hover:not(:disabled),
+    &:hover:not(:disabled) > span {
+      color: var(--danger);
+    }
+    &:hover:not(:disabled) {
+      background: var(--danger-soft);
+    }
+  }
+  .btn-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .icon-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: 6px;
+    color: var(--muted);
+    transition:
+      background-color 120ms,
+      color 120ms;
+    &:hover:not(:disabled) {
+      background: var(--hover);
+      color: var(--text);
+    }
+    &:disabled {
+      opacity: 0.3;
+    }
+  }
+  .field {
+    height: 32px;
+    min-width: 0;
+    padding: 0 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    user-select: text;
+    &::placeholder {
+      color: var(--muted);
+    }
+    &:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+  /* The real control, restyled: keys, typing to find and screen readers all
+     keep working, and an older WebView2 falls back to its plain look. */
+  select.field,
+  select.field::picker(select) {
+    appearance: base-select;
+  }
+  select.field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 8px;
+    transition: background-color 120ms;
+    &:hover:not(:disabled) {
+      background: var(--raised);
+    }
+    &:open {
+      border-color: var(--accent);
+    }
+  }
+  select.field::picker-icon {
+    content: '';
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    background: var(--muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E");
+    transition: transform 180ms var(--ease);
+  }
+  select.field:open::picker-icon {
+    transform: rotate(180deg);
+  }
+  select.field::picker(select) {
+    max-height: 320px;
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 12px 32px #00000059;
+  }
+  select.field:open::picker(select) {
+    animation: unfold 140ms var(--ease);
+  }
+  select.field selectedcontent,
+  select.field option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  select.field selectedcontent {
+    min-width: 0;
+  }
+  select.field option {
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: none;
+    outline: none;
+    font-size: 14px;
+    font-weight: 400;
+    &:hover {
+      background: var(--hover);
+    }
+    &:focus-visible {
+      background: var(--accent-soft);
+    }
+    &:checked {
+      font-weight: 500;
+    }
+    &:disabled {
+      color: var(--muted);
+    }
+    &::checkmark {
+      content: '';
+      order: 1;
+      flex: none;
+      width: 16px;
+      height: 16px;
+      margin-left: auto;
+      background: var(--accent);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+    }
+  }
+  select.field optgroup {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    option {
+      color: var(--text);
+    }
+  }
+  input[type='search']::-webkit-search-cancel-button {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--muted);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E");
+  }
+  textarea.field {
+    height: auto;
+    padding: 7px 10px;
+    resize: vertical;
+  }
+  .keycap {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border: 1px solid var(--line-strong);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+}
+
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

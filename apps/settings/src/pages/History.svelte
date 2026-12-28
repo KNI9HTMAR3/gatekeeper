@@ -1,0 +1,308 @@
+<script lang="ts">
+  import { onMount, tick, untrack } from 'svelte';
+  import { api } from '../lib/api';
+  import { formatDay, formatTime, hostOf, programName, splitUrl, targetLabel } from '../lib/logic';
+  import { store } from '../lib/store.svelte';
+  import { type Group, HEADING, layOut, ROW, rowCount, slicesBetween, topOfRow, totalHeight } from '../lib/timeline';
+  import type { HistoryDay, HistoryRow } from '../lib/types';
+  import Icon from '../components/Icon.svelte';
+  import Modal from '../components/Modal.svelte';
+  import PageHeader from '../components/PageHeader.svelte';
+  import ProgramIcon from '../components/ProgramIcon.svelte';
+
+  const CHUNK = 100;
+  /** Rows change in steps this tall, not on every pixel scrolled. */
+  const STEP = ROW * 8;
+  const OVERSCAN = STEP * 2;
+  /** Fetched this many rows before they come into view. */
+  const AHEAD = 60;
+  const SEARCH_DELAY_MS = 150;
+
+  let search = $state('');
+  let days = $state.raw<HistoryDay[]>([]);
+  let isLoaded = $state(false);
+  /** Scroll position, rounded down to a step. */
+  let step = $state(0);
+  let height = $state(0);
+  let isClearing = $state(false);
+  /** The day about to be deleted. */
+  let removing = $state.raw<Group>();
+  /** What `days` was searched for, while `search` may already be ahead. */
+  let shownSearch = $state('');
+  let viewport = $state<HTMLElement>();
+  let searchBox = $state<HTMLElement>();
+  /** Loaded parts of the list by position. Replaced on each change. */
+  let chunks = $state.raw<ReadonlyMap<number, HistoryRow[]>>(new Map());
+  /** Row under the pointer, and the one the keyboard is on. */
+  let hovered = $state(-1);
+  let current = $state(0);
+  let hasFocus = $state(false);
+  /** Raised to drop answers to outdated questions. */
+  let version = 0;
+  const pending = new Set<number>();
+
+  const groups = $derived(layOut(days));
+  const total = $derived(rowCount(groups));
+  const slices = $derived(slicesBetween(groups, step - OVERSCAN, step + STEP + height + OVERSCAN));
+  const first = $derived(slices[0]?.from ?? 0);
+  const last = $derived(slices.at(-1)?.to ?? 0);
+  /** The one row that Tab leads to. It has to be one that is rendered. */
+  const tabStop = $derived(slices.some((s) => current >= s.from && current < s.to) ? current : first);
+  const rowAt = (index: number) => chunks.get(Math.floor(index / CHUNK))?.[index % CHUNK];
+  const chunksBetween = (from: number, to: number) => {
+    const start = Math.floor(Math.max(from, 0) / CHUNK);
+    const end = Math.floor(Math.max(to - 1, 0) / CHUNK);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  };
+
+  async function fetchChunk(chunk: number) {
+    if (pending.has(chunk)) return;
+    pending.add(chunk);
+    const asked = version;
+    await store.attempt(async () => {
+      const rows = await api.historyPage(search.trim(), CHUNK, chunk * CHUNK);
+      if (asked === version) chunks = new Map(chunks).set(chunk, rows);
+    });
+    if (asked === version) pending.delete(chunk);
+  }
+
+  /** Swap in fresh data in one step, so that nothing flickers or loses focus. */
+  async function load(isFromTop: boolean) {
+    version += 1;
+    pending.clear();
+    const asked = version;
+    const selected = rowAt(current)?.id;
+    const wanted = isFromTop ? [0] : chunksBetween(first, last);
+    await store.attempt(async () => {
+      const query = search.trim();
+      // First, because it also takes in links that were still waiting.
+      const nextDays = await api.historyDays(query);
+      const pages = await Promise.all(wanted.map((c) => api.historyPage(query, CHUNK, c * CHUNK)));
+      if (asked !== version) return;
+      if (isFromTop) {
+        viewport?.scrollTo({ top: 0, behavior: 'instant' });
+        [step, current, hovered] = [0, 0, -1];
+      }
+      days = nextDays;
+      // An open question about a day has to stay true.
+      const asksFor = query === shownSearch ? removing?.day : undefined;
+      removing = groups.find((g) => g.day === asksFor);
+      shownSearch = query;
+      chunks = new Map(wanted.map((c, i) => [c, pages[i] ?? []]));
+      if (!isFromTop) await follow(selected);
+      isLoaded = true;
+    });
+  }
+
+  /** Stay on the same entry if new links moved it, so that keys act on that one. */
+  async function follow(id: number | undefined) {
+    const before = topOfRow(groups, current);
+    const [chunk, rows] = [...chunks].find(([, all]) => all.some((r) => r.id === id)) ?? [];
+    const index = rows && chunk !== undefined ? chunk * CHUNK + rows.findIndex((r) => r.id === id) : current;
+    const isMoved = index !== current;
+    current = Math.min(index, Math.max(total - 1, 0));
+    if (!isMoved || !viewport) return;
+    if (viewport.scrollTop > 0) viewport.scrollTop += topOfRow(groups, current) - before;
+    if (hasFocus) await focusRow(current);
+  }
+
+  $effect(() => {
+    void search;
+    const timer = setTimeout(() => load(true), untrack(() => isLoaded) ? SEARCH_DELAY_MS : 0);
+    return () => clearTimeout(timer);
+  });
+
+  $effect(() => {
+    if (total === 0) return;
+    for (const c of chunksBetween(first - AHEAD, Math.min(last + AHEAD, total))) {
+      if (!chunks.has(c)) void fetchChunk(c);
+    }
+  });
+
+  onMount(() => {
+    const refresh = () => isLoaded && load(false);
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  });
+
+  async function focusRow(index: number) {
+    if (!viewport || index < 0 || index >= total) return;
+    current = index;
+    const top = topOfRow(groups, index);
+    if (top - HEADING < viewport.scrollTop) viewport.scrollTop = top - HEADING;
+    else if (top + ROW > viewport.scrollTop + height) viewport.scrollTop = top + ROW - height;
+    step = Math.floor(viewport.scrollTop / STEP) * STEP;
+    await tick();
+    viewport.querySelector<HTMLElement>(`[data-row="${index}"]`)?.focus({ preventScroll: true });
+  }
+
+  function pressed(event: KeyboardEvent, index: number) {
+    if (event.target !== event.currentTarget) return;
+    const row = rowAt(index);
+    const page = Math.max(1, Math.floor(height / ROW) - 1);
+    const to = { ArrowDown: index + 1, ArrowUp: index - 1, PageDown: Math.min(index + page, total - 1), PageUp: Math.max(index - page, 0), Home: 0, End: total - 1 }[event.key];
+    if (to !== undefined) void focusRow(to);
+    else if (!row) return;
+    else if (event.key === 'Enter') void open(row);
+    else if (event.key === 'Delete') void remove(row);
+    else if (event.ctrlKey && event.key.toLowerCase() === 'c') void copy(row);
+    else return;
+    event.preventDefault();
+  }
+
+  const countLinks = (n: number, isMatching = false) =>
+    `${n.toLocaleString()} ${isMatching ? 'matching ' : ''}${n === 1 ? 'link' : 'links'}`;
+
+  const open = (row: HistoryRow) => store.attempt(() => api.openLink(row.url));
+
+  async function remove(row: HistoryRow) {
+    const hadFocus = hasFocus;
+    if (!(await store.attempt(() => api.historyRemove(row.id)))) return;
+    await load(false);
+    if (total === 0) searchBox?.focus();
+    else if (hadFocus) await focusRow(current);
+  }
+
+  async function removeDay(group: Group) {
+    removing = undefined;
+    // Reloads even after an error: the links may be gone all the same.
+    await store.attempt(() => api.historyRemoveDay(group.day, shownSearch));
+    // The day after it moves up to the same place.
+    current = group.first;
+    await load(false);
+    if (total === 0) searchBox?.focus();
+    else await focusRow(current);
+  }
+
+  async function copy(row: HistoryRow) {
+    if (await store.attempt(() => navigator.clipboard.writeText(row.url))) store.notify('Link copied');
+  }
+
+  function makeRule(row: HistoryRow) {
+    store.newRule = { match: hostOf(row.url) };
+    store.page = 'rules';
+  }
+
+  async function clear() {
+    isClearing = false;
+    await store.attempt(api.historyClear);
+    await load(true);
+    searchBox?.focus();
+  }
+</script>
+
+<div class="flex h-full flex-col px-10 pt-8">
+  <div class="mx-auto w-full max-w-220">
+    <PageHeader title="History" hint={countLinks(total, search.trim() !== '')}>
+      <input bind:this={searchBox} class="field w-[clamp(220px,calc(100vw-660px),420px)]" type="search" placeholder="Search links and apps" aria-label="Search history" spellcheck="false" bind:value={search} />
+      <button type="button" class="btn btn-delete" disabled={total === 0} onclick={() => (isClearing = true)}><Icon name="trash" size={16} />Clear all</button>
+    </PageHeader>
+  </div>
+
+  <!-- Its own solid background lets the graphics card scroll it. -->
+  <div
+    bind:this={viewport}
+    bind:clientHeight={height}
+    data-history
+    onscroll={(e) => (step = Math.floor(e.currentTarget.scrollTop / STEP) * STEP)}
+    class="bg-surface border-line -mx-10 min-h-0 flex-1 overflow-y-auto border-t px-10"
+  >
+    <div
+      role="grid"
+      tabindex="-1"
+      aria-label="History"
+      aria-rowcount={total + groups.length}
+      class="relative mx-auto max-w-220 outline-none"
+      style:height="{totalHeight(groups)}px"
+      onpointerleave={() => (hovered = -1)}
+      onfocusin={() => (hasFocus = true)}
+      onfocusout={(e) => (hasFocus = e.currentTarget.contains(e.relatedTarget as Node | null))}
+    >
+      {#each slices as { group, from, to } (group.day)}
+        <div role="rowgroup" class="group absolute inset-x-0" style:top="{group.top}px" style:height="{group.height}px">
+          <div
+            role="row"
+            aria-rowindex={group.first + groups.indexOf(group) + 1}
+            class="bg-surface border-line sticky top-0 z-10 -mx-3 flex items-end gap-3 border-b px-3 pb-2"
+            style:height="{HEADING}px"
+          >
+            <span role="rowheader" class="font-display text-[15px] font-semibold">{formatDay(group.day)}</span>
+            <span role="gridcell" class="text-muted flex-1 text-xs leading-[21px]">{countLinks(group.count)}</span>
+            <span role="gridcell" class="-mt-1 -mb-0.5 flex">
+              <button
+                type="button"
+                tabindex={tabStop >= group.first && tabStop < group.first + group.count ? 0 : -1}
+                class="btn-inline opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                aria-label="Delete the links of {formatDay(group.day)}"
+                onclick={() => (removing = group)}><Icon name="trash" size={14} />{shownSearch ? 'Delete matches' : 'Delete day'}</button
+              >
+            </span>
+          </div>
+          {#each Array.from({ length: to - from }, (_, i) => from + i) as index (index)}
+            {const row = $derived(rowAt(index))}
+            {const isActive = $derived(index === hovered || (hasFocus && index === current))}
+            <div
+              role="row"
+              tabindex={index === tabStop ? 0 : -1}
+              data-row={index}
+              aria-rowindex={index + groups.indexOf(group) + 2}
+              class={['absolute inset-x-0 -mx-3 flex items-center gap-4 rounded-md px-3 -outline-offset-2', isActive && 'bg-raised']}
+              style:height="{ROW}px"
+              style:top="{HEADING + (index - group.first) * ROW}px"
+              onpointermove={() => (hovered = index)}
+              onfocusin={() => (current = index)}
+              onkeydown={(e) => pressed(e, index)}
+            >
+              {#if row}
+                {const link = $derived(splitUrl(row.url))}
+                <span role="gridcell" class="text-muted w-18 shrink-0 text-xs whitespace-nowrap tabular-nums">{formatTime(row.time)}</span>
+                <span role="gridcell" class="min-w-0 flex-1 truncate" data-tip={row.url}
+                  ><span class="font-medium">{link.host}</span><span class="text-muted">{link.rest}</span></span
+                >
+                <span role="gridcell" class="flex shrink-0 gap-0.5">
+                  {#if isActive}
+                    <button type="button" class="icon-btn" data-tip="Open again (Enter)" aria-label="Open again" onclick={() => open(row)}><Icon name="open" size={16} /></button>
+                    <button type="button" class="icon-btn" data-tip="Copy link (Ctrl+C)" aria-label="Copy link" onclick={() => copy(row)}><Icon name="copy" size={16} /></button>
+                    <button type="button" class="icon-btn" data-tip="Make a rule for this site" aria-label="Make a rule for this site" onclick={() => makeRule(row)}><Icon name="rules" size={16} /></button>
+                    <button type="button" class="icon-btn" data-tip="Remove (Delete)" aria-label="Remove from history" onclick={() => remove(row)}><Icon name="trash" size={16} /></button>
+                  {/if}
+                </span>
+                <span role="gridcell" class="text-muted w-24 shrink-0 truncate text-xs max-[860px]:hidden" data-tip={row.app}>{programName(row.app)}</span>
+                <span role="gridcell" class="flex w-32 shrink-0 items-center gap-2 text-xs" data-tip={row.reason}>
+                  <ProgramIcon browser={store.draft.browsers[row.target]} app={row.target in store.draft.browsers ? undefined : store.draft.apps[row.target]} size={16} />
+                  <span class="truncate">{targetLabel(store.draft, row.target)}</span>
+                </span>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/each}
+    </div>
+    {#if isLoaded && total === 0}
+      <p class="text-muted py-20 text-center">
+        {search.trim() ? `Nothing matches “${search.trim()}”.` : 'Links you open will show up here.'}
+      </p>
+    {/if}
+  </div>
+</div>
+
+{#if removing}
+  <Modal
+    title="{formatDay(removing.day)}: delete {countLinks(removing.count, shownSearch !== '')}?"
+    onclose={() => (removing = undefined)}
+    onsubmit={() => removing && removeDay(removing)}
+  >
+    <p class="text-muted">
+      {shownSearch ? `Only links of that day matching “${shownSearch}” are deleted.` : 'All recorded links of that day are deleted from this computer.'}
+      This cannot be undone.
+    </p>
+    {#snippet actions()}<button class="btn btn-danger">Delete</button>{/snippet}
+  </Modal>
+{/if}
+
+{#if isClearing}
+  <Modal title="Clear the whole history?" onclose={() => (isClearing = false)} onsubmit={clear}>
+    <p class="text-muted">All recorded links are deleted from this computer. This cannot be undone.</p>
+    {#snippet actions()}<button class="btn btn-danger">Clear history</button>{/snippet}
+  </Modal>
+{/if}

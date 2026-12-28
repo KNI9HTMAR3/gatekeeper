@@ -1,0 +1,58 @@
+import { invoke } from '@tauri-apps/api/core';
+import type {
+  AppState,
+  Config,
+  Detected,
+  DetectedApp,
+  HistoryDay,
+  HistoryRow,
+  Incoming,
+  LinkApp,
+  Newer,
+  Problem,
+  Rule,
+  TestResult,
+} from './types';
+
+export interface Failure {
+  kind: 'conflict' | 'other';
+  message: string;
+}
+
+export function toFailure(e: unknown): Failure {
+  if (typeof e === 'object' && e !== null && 'kind' in e && 'message' in e) return e as Failure;
+  return { kind: 'other', message: String(e) };
+}
+
+export const api = {
+  loadState: () => invoke<AppState>('load_state'),
+  saveConfig: (config: Config, stamp: string) =>
+    invoke<{ config: Config; stamp: string }>('save_config', { config, stamp }),
+  checkRules: (rules: Rule[]) => invoke<Problem[]>('check_rules', { rules }),
+  testLink: (config: Config, url: string, app: string) =>
+    invoke<TestResult | null>('test_link', { config, url, app }),
+  detectBrowsers: () => invoke<Detected[]>('detect_browsers'),
+  detectApps: () => invoke<DetectedApp[]>('detect_apps'),
+  checkApp: (app: LinkApp) => invoke<string | null>('check_app', { app }),
+  programIcon: (command: string, link: string, args: readonly string[]) =>
+    invoke<string | null>('program_icon', { command, link, args }),
+  historyDays: (search: string) => invoke<HistoryDay[]>('history_days', { search }),
+  historyPage: (search: string, limit: number, offset: number) =>
+    invoke<HistoryRow[]>('history_page', { search, limit, offset }),
+  historyRemove: (id: number) => invoke<void>('history_remove', { id }),
+  historyRemoveDay: (day: string, search: string) =>
+    invoke<void>('history_remove_day', { day, search }),
+  historyClear: () => invoke<void>('history_clear'),
+  openLink: (url: string) => invoke<void>('open_link', { url }),
+  setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
+  register: () => invoke<void>('register'),
+  openDefaultApps: () => invoke<void>('open_default_apps'),
+  checkImport: (text: string) => invoke<Incoming>('check_import', { text }),
+  exportSettings: (config: Config, name: string) =>
+    invoke<string | null>('export_settings', { config, name }),
+  diagnostics: () => invoke<string>('diagnostics'),
+  checkUpdate: () => invoke<Newer>('check_update'),
+  downloadUpdate: () => invoke<void>('download_update'),
+  installUpdate: () => invoke<void>('install_update'),
+  tryLink: () => invoke<void>('try_link'),
+};

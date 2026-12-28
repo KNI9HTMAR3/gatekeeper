@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/shim", "crates/daemon", "crates/e2e", "apps/settings/src-tauri"]
+
+[workspace.package]
+version = "0.3.1"
+edition = "2021"
+rust-version = "1.92"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+gatekeeper-core = { path = "crates/core", default-features = false }
+regex = { version = "1.13", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tempfile = "3"
+thiserror = "2"
+url = "2.5"
+windows = "0.101"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"
+
+# Small binaries: the shim is loaded from disk on every link click.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

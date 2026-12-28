@@ -1,0 +1,1826 @@
+{
+"config": {
+"browsers": {
+"a": {
+"command": "a.exe"
+},
+"b": {
+"command": "b.exe"
+},
+"c": {
+"command": "c.exe"
+}
+},
+"default_browser": "c",
+"rules": [
+{
+"type": "protocol",
+"browser": "__protocol__",
+"match": "store.steampowered.com",
+"protocol": "steam://openurl/"
+},
+{
+"type": "app+domain",
+"app": "Slack.exe",
+"domain": "google.com",
+"browser": "b"
+},
+{
+"type": "app",
+"match": "Discord.exe",
+"browser": "a"
+},
+{
+"type": "domain",
+"match": "mail.google.com",
+"browser": "b"
+},
+{
+"type": "domain",
+"match": ".google.com.",
+"browser": "a"
+},
+{
+"type": "app",
+"match": "Code.exe",
+"browser": "b"
+},
+{
+"type": "domain",
+"match": "example.org",
+"browser": "b"
+},
+{
+"type": "domain",
+"match": "192.168.0.1",
+"browser": "b"
+}
+]
+},
+"cases": [
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": null,
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "Code.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "Video.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://store.steampowered.com/p?q=1#f",
+"app": "",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": null,
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "Code.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "Video.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://x.store.steampowered.com/p?q=1#f",
+"app": "",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://steampowered.com/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": null,
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "Code.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "Video.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com/p?q=1#f",
+"app": "",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": null,
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "Video.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mail.google.com/p?q=1#f",
+"app": "",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://mygoogle.com/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com.evil.net/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": null,
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "Code.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "Video.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://GOOGLE.com/p?q=1#f",
+"app": "",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": null,
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "chrome.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "Video.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://a.b.c.example.org/p?q=1#f",
+"app": "",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://localhost:8080/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": null,
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "Code.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "Video.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://user@google.com/p?q=1#f",
+"app": "",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://google.com@evil.net/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": null,
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "chrome.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "Video.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "http://192.168.0.1/p?q=1#f",
+"app": "",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": null,
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "Code.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "Video.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://store.steampowered.com/p?q=1#f",
+"app": "",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": null,
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "Code.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "Video.exe",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://x.store.steampowered.com/p?q=1#f",
+"app": "",
+"target": "steam://openurl/",
+"matched": true,
+"protocol": true
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://steampowered.com/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": null,
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "Code.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "Video.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com/p?q=1#f",
+"app": "",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": null,
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "Video.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mail.google.com/p?q=1#f",
+"app": "",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://mygoogle.com/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com.evil.net/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": null,
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "Code.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "Video.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://GOOGLE.com/p?q=1#f",
+"app": "",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": null,
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "chrome.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "Video.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://a.b.c.example.org/p?q=1#f",
+"app": "",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://localhost:8080/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": null,
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "Code.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "chrome.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "Video.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://user@google.com/p?q=1#f",
+"app": "",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://google.com@evil.net/p?q=1#f",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": null,
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "Slack.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "chrome.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "Text Editor.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "Video.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "https://192.168.0.1/p?q=1#f",
+"app": "",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "about:blank",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": null,
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "Discord.exe",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "discord.EXE",
+"target": "a",
+"matched": true,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "Slack.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "Code.exe",
+"target": "b",
+"matched": true,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "chrome.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "Text Editor.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "Video.exe",
+"target": "c",
+"matched": false,
+"protocol": false
+},
+{
+"url": "file:///C:/a.html",
+"app": "",
+"target": "c",
+"matched": false,
+"protocol": false
+}
+]
+}
