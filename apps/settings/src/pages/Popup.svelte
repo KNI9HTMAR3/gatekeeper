@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { describeRule, labelOf, nextShortcut, withShortcut } from '../lib/logic';
+  import { conditionOf, labelOf, nextShortcut, withShortcut } from '../lib/logic';
   import { store } from '../lib/store.svelte';
   import type { Modifier } from '../lib/types';
   import ProgramIcon from '../components/ProgramIcon.svelte';
@@ -52,7 +52,7 @@
         <div class={['border-line-strong bg-surface overflow-hidden rounded-lg border shadow-lg', !c.popup_enabled && 'opacity-50']}>
           <div class="px-4 pt-3 pb-1.5">
             <p class="font-semibold">github.com</p>
-            <p class="text-muted text-xs">/rust-lang/rust</p>
+            <p class="text-muted text-xs">/KNI9HTMAR3/gatekeeper</p>
           </div>
           <div class="px-1.5 pb-1.5">
             <Reorder
@@ -141,7 +141,7 @@
         <Setting
           title="Always ask for"
           hint={asking.length > 0
-            ? asking.map((r) => Object.values(describeRule(r)).filter(Boolean).join(' ')).join(', ')
+            ? asking.map(conditionOf).join(', ')
             : 'Sites or apps whose links should show the popup every time'}
         >
           {#if asking.length > 0}
@@ -151,7 +151,7 @@
             type="button"
             class="btn"
             onclick={() => {
-              store.newRule = { match: '', ask: true };
+              store.newRule = { ask: true };
               store.page = 'rules';
             }}>Add a site</button
           >

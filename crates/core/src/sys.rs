@@ -1,11 +1,11 @@
 //! Small safe wrappers over the Win32 calls used around a click.
 
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 use windows::{
-    core::{w, Owned, HSTRING, PCWSTR, PWSTR},
+    core::{w, Owned, BOOL, HSTRING, PCWSTR, PWSTR},
     Win32::{
-        Foundation::{HANDLE, HLOCAL, POINT},
+        Foundation::{HANDLE, HLOCAL, HWND, LPARAM, POINT},
         Security::{
             Authorization::ConvertSidToStringSidW,
             Cryptography::{BCryptHash, BCRYPT_SHA256_ALG_HANDLE},
@@ -22,19 +22,31 @@ use windows::{
                 GetAsyncKeyState, VIRTUAL_KEY, VK_CONTROL, VK_MENU, VK_SHIFT,
             },
             WindowsAndMessaging::{
-                GetCursorPos, GetForegroundWindow, GetWindowThreadProcessId, MessageBoxW,
-                MB_ICONERROR, MB_SETFOREGROUND,
+                EnumWindows, GetCursorPos, GetForegroundWindow, GetWindow, GetWindowLongW,
+                GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible, MessageBoxW,
+                GWL_EXSTYLE, GW_OWNER, MB_ICONERROR, MB_SETFOREGROUND, WS_EX_TOOLWINDOW,
             },
         },
     },
 };
+use windows_registry::CURRENT_USER;
 
 use crate::{
-    paths,
+    log, paths,
     route::{Modifiers, Request},
 };
 
 const MAX_IMAGE_PATH: usize = 1024;
+const THEME_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+/// Parts of Windows whose windows are not something to click a link in.
+const NOT_APPS: [&str; 6] = [
+    "applicationframehost.exe",
+    "explorer.exe",
+    "gatekeeper-settings.exe",
+    "shellexperiencehost.exe",
+    "systemsettings.exe",
+    "textinputhost.exe",
+];
 
 /// Report real pixels instead of scaled ones, so that the cursor position means
 /// the same thing in every process.
@@ -56,18 +68,64 @@ pub fn capture(url: String) -> Request {
 
 /// File name of the executable that owns the foreground window.
 pub fn foreground_app() -> Option<String> {
+    // SAFETY: no pointers.
+    owner_of(unsafe { GetForegroundWindow() })
+}
+
+fn owner_of(window: HWND) -> Option<String> {
+    if window.is_invalid() {
+        return None;
+    }
     // SAFETY: plain queries; `pid` is a valid out pointer and the process
     // handle is owned, so it is closed on every path.
     unsafe {
-        let window = GetForegroundWindow();
-        if window.is_invalid() {
-            return None;
-        }
         let mut pid = 0;
         GetWindowThreadProcessId(window, Some(&mut pid));
         let process = Owned::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?);
         image_name(*process)
     }
+}
+
+/// Programs that have a window open now, such as `Slack.exe`, by name.
+pub fn open_apps() -> Vec<String> {
+    extern "system" fn collect(window: HWND, out: LPARAM) -> BOOL {
+        // SAFETY: `out` is the vector below, which outlives the enumeration and
+        // is not used elsewhere while that runs.
+        let windows = unsafe { &mut *(out.0 as *mut Vec<HWND>) };
+        windows.push(window);
+        true.into()
+    }
+    let mut windows: Vec<HWND> = Vec::new();
+    // SAFETY: the callback only gets the pointer during this call.
+    if let Err(e) = unsafe { EnumWindows(Some(collect), LPARAM(&raw mut windows as isize)) } {
+        log::write(&format!("open programs not listed: {e}"));
+    }
+    let names = windows
+        .into_iter()
+        .filter(|w| is_app_window(*w))
+        .filter_map(owner_of)
+        .map(|name| (name.to_lowercase(), name))
+        .filter(|(lower, _)| !NOT_APPS.contains(&lower.as_str()));
+    names.collect::<BTreeMap<_, _>>().into_values().collect()
+}
+
+/// Whether the taskbar would show it, more or less.
+fn is_app_window(window: HWND) -> bool {
+    // SAFETY: plain queries, which fail harmlessly if the window is gone.
+    unsafe {
+        IsWindowVisible(window).as_bool()
+            && GetWindowTextLengthW(window) > 0
+            && GetWindow(window, GW_OWNER).is_err()
+            && GetWindowLongW(window, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW.0 == 0
+    }
+}
+
+/// Windows has one setting for the taskbar and another one for apps.
+pub fn is_taskbar_light() -> bool {
+    CURRENT_USER
+        .open(THEME_KEY)
+        .and_then(|key| key.get_u32("SystemUsesLightTheme"))
+        .is_ok_and(|value| value != 0)
 }
 
 fn image_name(process: HANDLE) -> Option<String> {
@@ -181,6 +239,17 @@ pub(crate) fn sha256(data: &[u8]) -> Option<[u8; 32]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn open_apps_are_listed_once_and_without_parts_of_windows() {
+        let apps: Vec<_> = open_apps().iter().map(|a| a.to_lowercase()).collect();
+        let mut unique = apps.clone();
+        unique.dedup();
+        assert_eq!(apps, unique);
+        assert!(apps
+            .iter()
+            .all(|a| !a.contains('\\') && !NOT_APPS.contains(&a.as_str())));
+    }
 
     #[test]
     fn reads_own_sid_and_image() {

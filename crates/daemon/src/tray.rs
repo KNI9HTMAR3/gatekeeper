@@ -1,6 +1,6 @@
 //! Tray icon and its menu.
 
-use gatekeeper_core::{config::Config, log, paths};
+use gatekeeper_core::{config::Config, log, paths, sys};
 use windows::{
     core::{w, Result, HSTRING, PCWSTR},
     Win32::{
@@ -22,7 +22,9 @@ use windows::{
 };
 
 const ICON_ID: u32 = 1;
-const RESOURCE_ICON: u16 = 1;
+/// Icons in our own resources, numbered in `build.rs`.
+const ON_DARK: u16 = 2;
+const ON_LIGHT: u16 = 3;
 const SETTINGS: usize = 1;
 const PAUSE: usize = 2;
 const EXIT: usize = 3;
@@ -66,12 +68,17 @@ fn copy(text: &str, to: &mut [u16]) {
 }
 
 fn load_icon() -> Result<HICON> {
+    let number = if sys::is_taskbar_light() {
+        ON_LIGHT
+    } else {
+        ON_DARK
+    };
     // SAFETY: loads a shared icon from our own resources by its number.
     unsafe {
         let size = GetSystemMetrics(SM_CXSMICON);
         let icon = LoadImageW(
             Some(GetModuleHandleW(None)?.into()),
-            PCWSTR(usize::from(RESOURCE_ICON) as *const u16),
+            PCWSTR(usize::from(number) as *const u16),
             IMAGE_ICON,
             size,
             size,

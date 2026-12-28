@@ -187,6 +187,36 @@ export function describeRule(rule: Rule): { app: string; link: string } {
   return { app: rule.app ?? '', link: link ?? '' };
 }
 
+export interface UsedRule {
+  /** Its place in the list now, or when the link was opened if it is gone. */
+  number: string;
+  /** What it applied to. Older entries do not say. */
+  condition: string;
+  /** The rule itself, unless it was changed or deleted since. */
+  id?: string;
+}
+
+/** The rule that opened a link, from the reason in the history. */
+export function usedRule(rules: readonly Rule[], reason: string): UsedRule | null {
+  const [, number, condition = ''] = /^Rule #(\d+)(?:: (.*))?$/s.exec(reason) ?? [];
+  if (!number) return null;
+  const isIt = (rule: Rule | undefined) => rule !== undefined && conditionOf(rule) === condition;
+  // Several rules can have the same condition, so its own place comes first.
+  const place = Number(number) - 1;
+  const index = !condition ? -1 : isIt(rules[place]) ? place : rules.findIndex(isIt);
+  const id = rules[index]?.id;
+  return id === undefined ? { number, condition } : { number: String(index + 1), condition, id };
+}
+
+/** Same result as `Rule::condition` in the core crate. */
+export const conditionOf = (rule: Rule): string => Object.values(describeRule(rule)).filter(Boolean).join(' ');
+
+/** Whatever order their fields are in. */
+export function isSameRule(a: Rule, b: Rule): boolean {
+  const [x, y] = [a, b].map((r) => JSON.stringify(Object.entries(r).sort(([m], [n]) => (m < n ? -1 : 1))));
+  return x === y;
+}
+
 /** Drop fields that do not belong to the rule's type, so they cannot linger. */
 export function cleanRule(rule: Rule): Rule {
   const { match, app, domain, protocol, open_app, ask, ...rest } = rule;

@@ -16,8 +16,6 @@
   --on-accent: #08130d;
   --danger: #ff8b8b;
   --danger-soft: #ff6b6b1f;
-  /* Only for the logo. */
-  --brand: #3063ff;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
 :root[data-theme='light'] {
@@ -49,7 +47,6 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
-  --color-brand: var(--brand);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   /* The fonts Windows itself uses: sharp at every scale and nothing to load. */

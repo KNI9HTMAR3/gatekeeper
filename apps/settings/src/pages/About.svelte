@@ -28,8 +28,8 @@
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
     <PageHeader title="About" hint="Gatekeeper {store.info?.version}, link router for Windows.">
-      <!-- Our own file. The dark half of the name takes the colour of the text. -->
-      <div class="w-24 [&>svg]:block">{@html logo.replaceAll('#000c3c', 'currentColor')}</div>
+      <!-- Our own file. Its two colours follow the theme. -->
+      <div class="w-24 [&>svg]:block">{@html logo.replaceAll('#15181d', 'currentColor').replaceAll('#18794e', 'var(--accent)')}</div>
     </PageHeader>
 
     {#if update?.version}

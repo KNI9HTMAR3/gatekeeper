@@ -152,6 +152,18 @@ pub struct Rule {
     pub extra: Map<String, Value>,
 }
 
+impl Rule {
+    /// The app and the link it applies to, as the settings show them.
+    pub fn condition(&self) -> String {
+        let (app, link) = match self.kind {
+            RuleKind::App => (&self.pattern, ""),
+            RuleKind::AppDomain => (&self.app, self.domain.as_str()),
+            _ => (&self.app, self.pattern.as_str()),
+        };
+        format!("{app} {link}").trim().to_owned()
+    }
+}
+
 impl Default for Rule {
     fn default() -> Self {
         Self {

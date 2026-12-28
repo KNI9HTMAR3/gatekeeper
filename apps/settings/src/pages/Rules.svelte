@@ -1,14 +1,16 @@
 <script lang="ts">
   import { untrack } from 'svelte';
   import { api } from '../lib/api';
-  import { describeRule, destinationProblem, KINDS, labelOf } from '../lib/logic';
-  import { store } from '../lib/store.svelte';
+  import { conditionOf, describeRule, destinationProblem, hostOf, isSameRule, KINDS, labelOf } from '../lib/logic';
+  import { readSite } from '../lib/ruleForm';
+  import { type NewRule, store } from '../lib/store.svelte';
   import type { Rule, TestResult } from '../lib/types';
   import ProgramIcon from '../components/ProgramIcon.svelte';
   import Icon from '../components/Icon.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Reorder from '../components/Reorder.svelte';
   import RuleEditor from '../components/RuleEditor.svelte';
+  import RuleIdeas from '../components/RuleIdeas.svelte';
   import Toggle from '../components/Toggle.svelte';
 
   const TEST_DELAY_MS = 120;
@@ -50,19 +52,31 @@
     if (!wanted) return;
     untrack(() => {
       store.newRule = null;
-      add(wanted.match, wanted.ask);
+      add(wanted);
     });
   });
 
-  function add(match = '', ask = false) {
-    const target = ask ? { browser: '', ask } : { browser: c.default_browser };
-    editing = { id: crypto.randomUUID().slice(0, 8), enabled: true, type: 'domain', match, ...target };
+  $effect(() => {
+    const wanted = store.shownRule;
+    if (!wanted) return;
+    untrack(() => {
+      store.shownRule = null;
+      editing = c.rules.find((r) => r.id === wanted) ?? null;
+    });
+  });
+
+  /** Where it leads stays open: the default browser would make it pointless. */
+  function add({ match, app, ask }: NewRule = {}) {
+    const condition = app === undefined ? { type: 'domain' as const, match: match ?? '' } : { type: 'app' as const, match: app };
+    editing = { id: crypto.randomUUID().slice(0, 8), enabled: true, ...condition, browser: '', ...(ask ? { ask } : {}) };
   }
 
   function commit(rule: Rule) {
-    const isKnown = c.rules.some((r) => r.id === rule.id);
-    store.patch({ rules: isKnown ? c.rules.map((r) => (r.id === rule.id ? rule : r)) : [rule, ...c.rules] });
     editing = null;
+    const known = c.rules.find((r) => r.id === rule.id);
+    // Otherwise there would be something to save after changing nothing.
+    if (known && isSameRule(known, rule)) return;
+    store.patch({ rules: known ? c.rules.map((r) => (r === known ? rule : r)) : [rule, ...c.rules] });
   }
 
   function problemOf(rule: Rule, index: number): string {
@@ -72,14 +86,14 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="Rules" hint="Checked from top to bottom. The first match decides.">
+    <PageHeader title="Rules" hint="Send certain links to certain browsers. If several rules match, the top one decides.">
       <button type="button" class="btn btn-primary" onclick={() => add()}><Icon name="plus" size={14} />Add rule</button>
     </PageHeader>
 
     <div class="bg-bg border-line mb-5 rounded-lg border p-3">
       <div class="flex gap-2">
-        <input class="field flex-1" placeholder="Paste a link to test your rules" aria-label="Link to test" spellcheck="false" bind:value={url} />
-        <input class="field w-44" placeholder="from any app" aria-label="App it comes from, such as Slack.exe" spellcheck="false" bind:value={app} />
+        <input class="field h-10 flex-1" placeholder="Paste a link to see where it opens" aria-label="Link to test" spellcheck="false" bind:value={url} />
+        <input class="field h-10 w-44" placeholder="from any app" aria-label="App it comes from, such as Slack.exe" spellcheck="false" bind:value={app} />
       </div>
       {#if result !== undefined}
         <p class="mt-2.5 flex items-center gap-2 px-0.5" aria-live="polite">
@@ -101,6 +115,9 @@
               <span class="text-danger">nothing, because there are no browsers</span>
             {/if}
             <span class="text-muted">{result.rule !== null ? `because of rule ${result.rule + 1}` : result.app ? 'because it always takes these links' : 'because no rule matches'}</span>
+            {#if result.rule === null && !result.app && hostOf(testUrl)}
+              <button type="button" class="text-accent ml-auto shrink-0 hover:underline" onclick={() => add({ match: readSite(testUrl).host })}>Make a rule for it</button>
+            {/if}
           {/if}
         </p>
         {#if result && result.offers.length > 0 && !result.app}
@@ -116,7 +133,7 @@
       items={c.rules}
       label="Rules"
       keyOf={(r) => r.id}
-      nameOf={(r) => Object.values(describeRule(r)).filter(Boolean).join(' ')}
+      nameOf={conditionOf}
       onmove={(rules) => store.patch({ rules })}
     >
       {#snippet row(rule, index)}
@@ -168,9 +185,11 @@
       {/snippet}
     </Reorder>
     {#if c.rules.length === 0}
-      <p class="text-muted py-14 text-center">
-        No rules yet, so every link opens in {c.default_browser ? labelOf(c, c.default_browser) : 'the default browser'}.
-      </p>
+      <RuleIdeas
+        fallback={c.default_browser ? labelOf(c, c.default_browser) : 'the default browser'}
+        popupKey={c.popup_enabled ? c.popup_keybind : ''}
+        onpick={add}
+      />
     {/if}
   </div>
 </div>

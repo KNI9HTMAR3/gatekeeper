@@ -2,7 +2,7 @@
   import { prefersReducedMotion } from 'svelte/motion';
   import { slide } from 'svelte/transition';
   import type { IconName } from '../lib/icons';
-  import { describeRule, fuzzy, labelOf } from '../lib/logic';
+  import { conditionOf, fuzzy, labelOf } from '../lib/logic';
   import { PAGES } from '../lib/pages';
   import { store } from '../lib/store.svelte';
   import Icon from './Icon.svelte';
@@ -22,7 +22,7 @@
   const entries = $derived<Entry[]>([
     ...PAGES.map((p) => ({ label: p.label, group: 'Go to', icon: p.icon, run: () => (store.page = p.id) })),
     { label: 'Add a rule', group: 'Action', icon: 'plus', run: () => {
-      store.newRule = { match: '' };
+      store.newRule = {};
       store.page = 'rules';
     } },
     { label: store.draft.paused ? 'Resume routing' : 'Pause routing', group: 'Action', icon: 'pause', run: () => void store.togglePause() },
@@ -38,10 +38,12 @@
     ...Object.values(store.draft.apps).map((app) => ({
       label: app.name, group: 'App', icon: 'apps' as const, run: () => (store.page = 'apps'),
     })),
-    ...store.draft.rules.map((r) => {
-      const { app, link } = describeRule(r);
-      return { label: [app, link].filter(Boolean).join(' '), group: 'Rule', icon: 'rules' as const, run: () => (store.page = 'rules') };
-    }),
+    ...store.draft.rules.map((r) => ({
+      label: conditionOf(r), group: 'Rule', icon: 'rules' as const, run: () => {
+        store.shownRule = r.id;
+        store.page = 'rules';
+      },
+    })),
   ]);
   const found = $derived(
     entries
@@ -94,26 +96,26 @@
 </script>
 
 <!-- The box in the title bar is the field itself. It grows into the results. -->
-<div class="relative h-7 w-[clamp(288px,40vw,460px)]" role="search">
-  <div class={['bg-bg/60 fixed inset-x-0 top-10 bottom-0 transition-opacity duration-150', !isOpen && 'pointer-events-none opacity-0']}></div>
+<div class="relative h-9 w-72" role="search">
+  <div class={['bg-bg/60 fixed inset-x-0 top-12 bottom-0 transition-opacity duration-150', !isOpen && 'pointer-events-none opacity-0']}></div>
   <div
     class={[
       'bg-surface absolute top-0 left-1/2 -translate-x-1/2 overflow-hidden rounded-md border transition-[width,border-color,box-shadow] duration-200 ease-(--ease)',
       isOpen
-        ? 'border-line-strong w-[min(640px,calc(100vw-308px))] shadow-2xl'
-        : 'border-line hover:border-line-strong has-focus-visible:border-accent w-full',
+        ? 'border-line-strong w-[min(520px,calc(100vw-308px))] shadow-2xl'
+        : 'border-line hover:border-line-strong has-focus-visible:border-accent w-72',
     ]}
   >
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions (the field takes the keys) -->
     <label
-      class="text-muted flex h-6.5 items-center gap-2 px-2.5"
+      class="text-muted flex h-8.5 items-center gap-2.5 px-3"
       onpointerdown={() => (isOpen = true)}
       onmousedown={(e) => {
         // Pressing beside the field must not take the focus from it.
         if (e.target !== input) e.preventDefault();
       }}
     >
-      <Icon name="search" size={14} />
+      <Icon name="search" size={16} />
       <input
         bind:this={input}
         bind:value={query}

@@ -13,7 +13,7 @@ use gatekeeper_core::{
     registry::{command_for, Registry},
     route::{self, Action},
     rules::{CompiledRules, Target},
-    spool,
+    spool, sys,
     transfer::{self, Incoming},
     update, weburl,
 };
@@ -288,6 +288,12 @@ fn max_entries() -> u32 {
     config::load(&paths::config_file()).map_or(config::DEFAULT_HISTORY_LIMIT, |s| {
         s.config.history.max_entries
     })
+}
+
+/// Programs to suggest for a rule: those that have a window open.
+#[tauri::command(async)]
+pub fn open_apps() -> Vec<String> {
+    sys::open_apps()
 }
 
 /// Links per day, which is enough to lay out the whole list.

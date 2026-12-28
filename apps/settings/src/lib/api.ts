@@ -36,6 +36,7 @@ export const api = {
   checkApp: (app: LinkApp) => invoke<string | null>('check_app', { app }),
   programIcon: (command: string, link: string, args: readonly string[]) =>
     invoke<string | null>('program_icon', { command, link, args }),
+  openApps: () => invoke<string[]>('open_apps'),
   historyDays: (search: string) => invoke<HistoryDay[]>('history_days', { search }),
   historyPage: (search: string, limit: number, offset: number) =>
     invoke<HistoryRow[]>('history_page', { search, limit, offset }),

@@ -5,6 +5,13 @@ import type { AppState, Config, Page, Problem } from './types';
 const TOAST_MS = 5000;
 const SETUP_KEY = 'setup-finished';
 
+/** What is known about a rule before its editor opens. */
+export interface NewRule {
+  match?: string;
+  app?: string;
+  ask?: boolean;
+}
+
 interface Toast {
   text: string;
   isError: boolean;
@@ -26,7 +33,9 @@ class Store {
   toast = $state.raw<Toast | null>(null);
   problems = $state.raw<Problem[]>([]);
   /** Rule to open in the editor when the Rules page shows. */
-  newRule = $state.raw<{ match: string; ask?: boolean } | null>(null);
+  newRule = $state.raw<NewRule | null>(null);
+  /** Likewise, but one that exists, by its id. */
+  shownRule = $state<string | null>(null);
 
   #saved = $state.raw<Config | null>(null);
   #stamp = '';

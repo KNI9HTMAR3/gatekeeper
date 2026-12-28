@@ -180,3 +180,28 @@ test('says when updates were last checked', () => {
   expect(l.formatChecked(at(28), now)).toMatch(/^Last checked: today, .*9:05/);
   expect(l.formatChecked(at(27), now)).toMatch(/^Last checked: yesterday/);
 });
+
+describe('the rule that opened a link', () => {
+  const rules = [rule({ id: '1', match: 'x.com' }), rule({ id: '2', type: 'app+domain', domain: 'a.com', app: 'Slack.exe' })];
+
+  test('is found where it is now', () => {
+    expect(l.usedRule(rules, 'Rule #7: Slack.exe a.com')).toEqual({ number: '2', condition: 'Slack.exe a.com', id: '2' });
+  });
+  test('is told apart from others with the same condition', () => {
+    const twins = [rule({ id: 'app', match: 'x.com' }), rule({ id: 'browser', match: 'x.com' })];
+    expect(l.usedRule(twins, 'Rule #2: x.com')?.id).toBe('browser');
+  });
+  test('keeps its old number if it is gone, or if the entry does not name it', () => {
+    expect(l.usedRule(rules, 'Rule #7: gone.com')).toEqual({ number: '7', condition: 'gone.com' });
+    expect(l.usedRule(rules, 'Rule #1')).toEqual({ number: '1', condition: '' });
+  });
+  test('is none for other reasons', () => {
+    for (const reason of ['Default', 'Popup', 'Paused', '', 'Rule Match']) expect(l.usedRule(rules, reason)).toBeNull();
+  });
+});
+
+test('rules are compared without regard to the order of their fields', () => {
+  const a: Rule = { id: '1', enabled: true, type: 'domain', match: 'x.com', browser: 'a' };
+  expect(l.isSameRule(a, { browser: 'a', match: 'x.com', type: 'domain', enabled: true, id: '1' })).toBe(true);
+  expect(l.isSameRule(a, { ...a, enabled: false })).toBe(false);
+});

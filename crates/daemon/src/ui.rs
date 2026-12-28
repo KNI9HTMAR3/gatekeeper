@@ -20,7 +20,8 @@ use windows::{
             CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetMessageW,
             PostMessageW, PostQuitMessage, RegisterClassExW, RegisterWindowMessageW, SetTimer,
             TranslateMessage, MSG, WINDOW_EX_STYLE, WM_APP, WM_CLOSE, WM_CONTEXTMENU, WM_DESTROY,
-            WM_ENDSESSION, WM_LBUTTONUP, WM_RBUTTONUP, WM_TIMER, WNDCLASSEXW, WS_OVERLAPPED,
+            WM_ENDSESSION, WM_LBUTTONUP, WM_RBUTTONUP, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSEXW,
+            WS_OVERLAPPED,
         },
     },
 };
@@ -229,6 +230,8 @@ fn dispatch(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM, state: &
             popup::config_changed();
             tray::update(window, WM_TRAY, state.app.active().config.paused);
         }
+        // Perhaps the taskbar went from dark to light, which needs another icon.
+        WM_SETTINGCHANGE => tray::update(window, WM_TRAY, state.app.active().config.paused),
         WM_ENDSESSION if wparam.0 != 0 => state.app.shut_down(popup::take_all(), false),
         // SAFETY: our own window, on its own thread.
         WM_CLOSE => unsafe {

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
   import { api } from '../lib/api';
-  import { formatDay, formatTime, hostOf, programName, splitUrl, targetLabel } from '../lib/logic';
+  import { formatDay, formatTime, programName, splitUrl, targetLabel, usedRule } from '../lib/logic';
+  import { readSite } from '../lib/ruleForm';
   import { store } from '../lib/store.svelte';
   import { type Group, HEADING, layOut, ROW, rowCount, slicesBetween, topOfRow, totalHeight } from '../lib/timeline';
   import type { HistoryDay, HistoryRow } from '../lib/types';
@@ -17,6 +18,8 @@
   /** Fetched this many rows before they come into view. */
   const AHEAD = 60;
   const SEARCH_DELAY_MS = 150;
+  /** Why a link went where it did, if no rule decided. */
+  const WITHOUT_RULE: Record<string, string> = { Default: 'No rule', Popup: 'Popup', Paused: 'Paused' };
 
   let search = $state('');
   let days = $state.raw<HistoryDay[]>([]);
@@ -179,7 +182,12 @@
   }
 
   function makeRule(row: HistoryRow) {
-    store.newRule = { match: hostOf(row.url) };
+    store.newRule = { match: readSite(row.url).host };
+    store.page = 'rules';
+  }
+
+  function showRule(id: string) {
+    store.shownRule = id;
     store.page = 'rules';
   }
 
@@ -194,8 +202,8 @@
 <div class="flex h-full flex-col px-10 pt-8">
   <div class="mx-auto w-full max-w-220">
     <PageHeader title="History" hint={countLinks(total, search.trim() !== '')}>
-      <input bind:this={searchBox} class="field w-[clamp(220px,calc(100vw-660px),420px)]" type="search" placeholder="Search links and apps" aria-label="Search history" spellcheck="false" bind:value={search} />
-      <button type="button" class="btn btn-delete" disabled={total === 0} onclick={() => (isClearing = true)}><Icon name="trash" size={16} />Clear all</button>
+      <input bind:this={searchBox} class="field h-10 w-60" type="search" placeholder="Search links and apps" aria-label="Search history" spellcheck="false" bind:value={search} />
+      <button type="button" class="btn btn-delete h-10" disabled={total === 0} onclick={() => (isClearing = true)}><Icon name="trash" size={16} />Clear all</button>
     </PageHeader>
   </div>
 
@@ -255,6 +263,7 @@
             >
               {#if row}
                 {const link = $derived(splitUrl(row.url))}
+                {const used = $derived(usedRule(store.draft.rules, row.reason))}
                 <span role="gridcell" class="text-muted w-18 shrink-0 text-xs whitespace-nowrap tabular-nums">{formatTime(row.time)}</span>
                 <span role="gridcell" class="min-w-0 flex-1 truncate" data-tip={row.url}
                   ><span class="font-medium">{link.host}</span><span class="text-muted">{link.rest}</span></span
@@ -268,7 +277,23 @@
                   {/if}
                 </span>
                 <span role="gridcell" class="text-muted w-24 shrink-0 truncate text-xs max-[860px]:hidden" data-tip={row.app}>{programName(row.app)}</span>
-                <span role="gridcell" class="flex w-32 shrink-0 items-center gap-2 text-xs" data-tip={row.reason}>
+                <span role="gridcell" class="text-muted w-16 shrink-0 text-xs whitespace-nowrap">
+                  {#if used?.id !== undefined}
+                    <button
+                      type="button"
+                      tabindex={isActive ? 0 : -1}
+                      class="bg-raised hover:text-accent -ml-1.5 rounded px-1.5 py-0.5 transition-colors duration-100"
+                      data-tip="{used.condition} (show the rule)"
+                      aria-label="Rule {used.number}, {used.condition}. Show it"
+                      onclick={() => showRule(used.id ?? '')}>Rule {used.number}</button
+                    >
+                  {:else if used}
+                    <span data-tip={used.condition ? `${used.condition} (changed or deleted since)` : 'The number it had when the link was opened'}>Rule {used.number}</span>
+                  {:else}
+                    {WITHOUT_RULE[row.reason] ?? ''}
+                  {/if}
+                </span>
+                <span role="gridcell" class="flex w-32 shrink-0 items-center gap-2 text-xs">
                   <ProgramIcon browser={store.draft.browsers[row.target]} app={row.target in store.draft.browsers ? undefined : store.draft.apps[row.target]} size={16} />
                   <span class="truncate">{targetLabel(store.draft, row.target)}</span>
                 </span>

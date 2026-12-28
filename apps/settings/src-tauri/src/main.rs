@@ -33,6 +33,7 @@ fn main() {
             commands::detect_apps,
             commands::check_app,
             commands::program_icon,
+            commands::open_apps,
             commands::history_days,
             commands::history_page,
             commands::history_remove,

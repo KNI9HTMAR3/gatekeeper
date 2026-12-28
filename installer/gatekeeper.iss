@@ -41,11 +41,14 @@ CloseApplications=no
 OutputDir=..\target\installer
 OutputBaseFilename={#AppName}-Setup-{#AppVersion}
 SetupIconFile=..\assets\gatekeeper.ico
-WizardSmallImageFile=logo.png
-WizardSmallImageFileDynamicDark=logo.png
+WizardSmallImageFile=mark.png
 UninstallDisplayIcon={app}\{#Daemon}
 UninstallDisplayName={#AppName}
-WizardStyle=modern dynamic
+; Dark like Gatekeeper itself. window.iss draws the rest.
+WizardStyle=modern dark hidebevels
+WizardBackColor=#14171c
+WizardSizePercent=100
+WizardResizable=no
 Compression=lzma2/ultra64
 SolidCompression=yes
 
@@ -55,6 +58,7 @@ ReadyLabel2b=It installs for your user only. Your default browser changes only w
 FinishedLabel=Gatekeeper is installed. Open it to choose your browsers and to make it your default for links.
 
 [Files]
+Source: "logo-*.png"; Flags: dontcopy
 Source: "{#Built}\gatekeeper-shim.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; Clicking a link meanwhile starts it again, so it is stopped once more.
 Source: "{#Built}\gatekeeperd.exe"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: StopAgain
@@ -84,6 +88,8 @@ const
 
 var
   WasStopped, IsDone: Boolean;
+
+#include "window.iss"
 
 { The exit code, or -1 if the program could not be started. }
 function RunDaemon(Command: String): Integer;
@@ -142,6 +148,29 @@ begin
   WasStopped := IsInstalled;
   if WasStopped and (RunDaemon('--stop') <> 0) then
     Result := 'Gatekeeper is still running. Right-click its icon in the notification area, choose Exit, and try again.';
+  if Result <> '' then
+    ShowFailure(Result);
+end;
+
+procedure InitializeWizard;
+begin
+  CreateOwnLook;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  ShowPage(CurPageID);
+end;
+
+procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
+begin
+  { Nothing is left to interrupt then. }
+  Confirm := not HasFailed;
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+begin
+  ShowProgress(CurProgress, MaxProgress);
 end;
 
 { After cancelling or a failure, the earlier version keeps working. }

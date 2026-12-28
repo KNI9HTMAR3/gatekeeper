@@ -90,9 +90,13 @@ pub fn apply_rules(
     rules: &CompiledRules,
 ) -> Action {
     let decision = rules.evaluate(&url, source_app, config);
-    let reason = decision
-        .rule
-        .map_or_else(|| "Default".into(), |i| format!("Rule #{}", i + 1));
+    let reason = decision.rule.and_then(|i| Some((i, config.rules.get(i)?)));
+    // The settings read this back. The number alone would soon be wrong,
+    // because rules move.
+    let reason = reason.map_or_else(
+        || "Default".into(),
+        |(i, rule)| format!("Rule #{}: {}", i + 1, rule.condition()),
+    );
     Action::Open {
         url,
         decision,
@@ -255,6 +259,40 @@ mod tests {
             run(&c, "https://a.com", Modifiers::default()),
             Action::Open { .. }
         ));
+    }
+
+    #[test]
+    fn the_reason_names_the_rule() {
+        use crate::config::{Rule, RuleKind};
+        let rule = |kind, pattern: &str, app: &str, domain: &str| Rule {
+            kind,
+            pattern: pattern.into(),
+            app: app.into(),
+            domain: domain.into(),
+            ..Rule::default()
+        };
+        let c = Config {
+            rules: vec![
+                rule(RuleKind::Domain, "other.com", "", ""),
+                rule(RuleKind::AppDomain, "", "Slack.exe", "a.com"),
+                rule(RuleKind::App, "Code.exe", "", ""),
+                rule(RuleKind::Url, "a.com/x", "", ""),
+            ],
+            ..Config::default()
+        };
+        let compiled = CompiledRules::new(&c.rules);
+        for (url, app, expected) in [
+            ("https://a.com", "slack.exe", "Rule #2: Slack.exe a.com"),
+            ("https://a.com", "Code.exe", "Rule #3: Code.exe"),
+            ("https://a.com/x", "", "Rule #4: a.com/x"),
+            ("https://a.com", "", "Default"),
+        ] {
+            let action = apply_rules(url.into(), Some(app), &c, &compiled);
+            let Action::Open { reason, .. } = action else {
+                panic!("expected Open");
+            };
+            assert_eq!(reason, expected);
+        }
     }
 
     #[test]
