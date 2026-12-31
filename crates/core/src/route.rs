@@ -8,6 +8,9 @@ use crate::{
     weburl,
 };
 
+/// Reason in the history for a link whose browser was picked in the popup.
+pub const CHOSEN_BY_HAND: &str = "Popup";
+
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Modifiers {
     pub shift: bool,
@@ -43,6 +46,8 @@ pub enum Action {
         /// Apply the rules if the popup is dismissed.
         fallback: bool,
     },
+    /// A rule keeps it from opening.
+    Block { url: String },
     Open {
         url: String,
         decision: Decision,
@@ -58,19 +63,26 @@ pub fn decide(request: &Request, config: &Config, rules: &CompiledRules) -> Acti
         return Action::Open {
             url: request.url.clone(),
             decision: Decision {
-                target: Target::Browser(config.default_browser.clone()),
+                target: Target::Browser(
+                    config.default_browser_in(config.active_space()).to_owned(),
+                ),
                 rule: None,
+                is_private: false,
             },
             reason: "Paused".into(),
         };
     }
     let url = cleaned(&request.url, config);
-    if let Some(fallback) = popup_mode(request, config) {
-        return Action::Popup { url, fallback };
-    }
+    let popup = popup_mode(request, config);
     match apply_rules(url, request.source_app.as_deref(), config, rules) {
+        // Even before the popup, which would otherwise be a way around it.
+        Action::Block { url } => Action::Block { url },
+        Action::Open { url, .. } if popup.is_some() => Action::Popup {
+            url,
+            fallback: popup.unwrap_or_default(),
+        },
         Action::Open { url, decision, .. }
-            if decision.target == Target::Ask && config.popup_enabled =>
+            if decision.target == Target::Ask && config.is_popup_on_in(config.active_space()) =>
         {
             Action::Popup {
                 url,
@@ -90,6 +102,24 @@ pub fn apply_rules(
     rules: &CompiledRules,
 ) -> Action {
     let decision = rules.evaluate(&url, source_app, config);
+    if decision.target == Target::Block {
+        return Action::Block { url };
+    }
+    open(url, decision, config)
+}
+
+/// Route a blocked link after all, by the other rules.
+pub fn apply_unblocked(
+    url: String,
+    source_app: Option<&str>,
+    config: &Config,
+    rules: &CompiledRules,
+) -> Action {
+    let decision = rules.evaluate_unblocked(&url, source_app, config);
+    open(url, decision, config)
+}
+
+fn open(url: String, decision: Decision, config: &Config) -> Action {
     let reason = decision.rule.and_then(|i| Some((i, config.rules.get(i)?)));
     // The settings read this back. The number alone would soon be wrong,
     // because rules move.
@@ -117,13 +147,14 @@ pub fn cleaned(url: &str, config: &Config) -> String {
 
 /// `Some(fallback)` if the popup should be shown.
 fn popup_mode(request: &Request, config: &Config) -> Option<bool> {
-    if !config.popup_enabled {
+    let space = config.active_space();
+    if !config.is_popup_on_in(space) {
         return None;
     }
-    if request.modifiers.holds(config.popup_keybind) {
-        return Some(config.keybind_click_action == ClickAction::PopupFallback);
+    if request.modifiers.holds(config.popup_key_in(space)) {
+        return Some(config.key_action_in(space) == ClickAction::PopupFallback);
     }
-    match config.default_click_action {
+    match config.click_action_in(space) {
         ClickAction::Rules => None,
         ClickAction::PopupOnly => Some(false),
         ClickAction::PopupFallback => Some(true),
@@ -216,6 +247,46 @@ mod tests {
     }
 
     #[test]
+    fn each_space_decides_when_the_popup_shows() {
+        let work = crate::spaces::Space {
+            id: "w".into(),
+            popup_enabled: Some(false),
+            default_browser: "b".into(),
+            ..Default::default()
+        };
+        let c = Config {
+            browsers: [("b".to_owned(), crate::config::Browser::default())].into(),
+            spaces: vec![work.clone()],
+            space: "w".into(),
+            paused: true,
+            ..Config::default()
+        };
+        let Action::Open { decision, .. } = run(&c, "https://a.com", SHIFT) else {
+            panic!("expected Open");
+        };
+        assert_eq!(decision.target, Target::Browser("b".into()));
+        let with = |space| Config {
+            spaces: vec![space],
+            paused: false,
+            ..c.clone()
+        };
+        let is_open = |c: &Config| matches!(run(c, "https://a.com", SHIFT), Action::Open { .. });
+        assert!(is_open(&with(work.clone())));
+        let other_key = crate::spaces::Space {
+            popup_enabled: Some(true),
+            popup_keybind: Some(Modifier::Alt),
+            ..work.clone()
+        };
+        assert!(is_open(&with(other_key)));
+        let falls_back = crate::spaces::Space {
+            popup_enabled: Some(true),
+            keybind_click_action: Some(ClickAction::PopupFallback),
+            ..work
+        };
+        assert_eq!(run(&with(falls_back), "https://a.com", SHIFT), popup(true));
+    }
+
+    #[test]
     fn only_the_configured_modifier_counts() {
         let c = Config {
             popup_keybind: Modifier::Alt,
@@ -259,6 +330,47 @@ mod tests {
             run(&c, "https://a.com", Modifiers::default()),
             Action::Open { .. }
         ));
+    }
+
+    #[test]
+    fn a_block_comes_before_the_popup_but_not_while_paused() {
+        let rule = |browser: &str, block| crate::config::Rule {
+            pattern: "a.com".into(),
+            browser: browser.into(),
+            block,
+            ..Default::default()
+        };
+        let c = Config {
+            rules: vec![rule("", true), rule("b", false)],
+            ..Config::default()
+        };
+        let blocked = Action::Block {
+            url: "https://a.com".into(),
+        };
+        assert_eq!(run(&c, "https://a.com", Modifiers::default()), blocked);
+        assert_eq!(run(&c, "https://a.com", SHIFT), blocked);
+        // Opening it anyway follows the other rules.
+        let compiled = CompiledRules::new(&c.rules);
+        let action = apply_unblocked("https://a.com".into(), None, &c, &compiled);
+        let Action::Open {
+            decision, reason, ..
+        } = action
+        else {
+            panic!("expected Open");
+        };
+        assert_eq!(decision.target, Target::Browser("b".into()));
+        assert_eq!(reason, "Rule #2: a.com");
+        // A rule above it wins, as always.
+        let allowed = Config {
+            rules: vec![rule("b", false), rule("", true)],
+            ..Config::default()
+        };
+        let is_open = |c: &Config| {
+            let action = run(c, "https://a.com", Modifiers::default());
+            matches!(action, Action::Open { .. })
+        };
+        assert!(is_open(&allowed));
+        assert!(is_open(&Config { paused: true, ..c }));
     }
 
     #[test]

@@ -1,6 +1,8 @@
 <!-- Shows what a settings file would do, before any of it is used. -->
 <script lang="ts">
-  import { describeRule, destinationOf, labelOf } from '../lib/logic';
+  import { describeRule, destinationOf, formatClock, labelOf } from '../lib/logic';
+  import { describeSchedule } from '../lib/schedule';
+  import { either, spaceNames } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import { merge, type Program, programsIn, type RulesMode, visible } from '../lib/transfer';
   import type { Config, Detected, DetectedApp, Incoming, Rule } from '../lib/types';
@@ -43,6 +45,7 @@
       merged.browsers && count(merged.browsers, 'browser'),
       merged.apps && count(merged.apps, 'app'),
       merged.rules && count(merged.rules, 'rule'),
+      merged.spaces && count(merged.spaces, 'space'),
     ]
       .filter(Boolean)
       .join(', '),
@@ -50,14 +53,15 @@
 
   function condition(rule: Rule): string {
     const { app, link } = describeRule(rule);
-    return visible([link, app && `from ${app}`].filter(Boolean).join(' ')) || 'Every link';
+    return visible([link, app && `from ${app}`, rule.spaces?.length && `in ${either(spaceNames(merged.config, rule.spaces))}`, rule.schedule && describeSchedule(rule.schedule, formatClock)].filter(Boolean).join(' ')) || 'Every link';
   }
 
   function destination(rule: Rule): string {
     if (rule.type === 'protocol') return visible(rule.protocol ?? '');
     const to = destinationOf(rule);
     if (to === 'ask') return 'Ask';
-    return visible(rule.open_app ? (merged.config.apps[rule.open_app]?.name ?? '') : labelOf(merged.config, rule.browser));
+    if (to === 'block') return 'Blocked';
+    return visible(rule.open_app ? (merged.config.apps[rule.open_app]?.name ?? '') : `${labelOf(merged.config, rule.browser)}${rule.private ? ', private window' : ''}`);
   }
 </script>
 
@@ -97,7 +101,7 @@
   <label class="border-line flex min-h-13 items-center gap-3 border-t">
     <span class="flex-1">
       <span class="block font-medium">Preferences</span>
-      <span class="text-muted block text-xs">Default browser, popup, click actions, link cleaning and theme</span>
+      <span class="text-muted block text-xs">Default browser, popup, click actions, spaces, link cleaning and theme</span>
     </span>
     <input type="checkbox" class="accent-accent size-4" bind:checked={hasPreferences} />
   </label>

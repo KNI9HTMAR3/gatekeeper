@@ -8,6 +8,7 @@
   import SaveBar from './components/SaveBar.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import Setup from './components/Setup.svelte';
+  import NewSpace from './components/NewSpace.svelte';
   import Titlebar from './components/Titlebar.svelte';
   import Toast from './components/Toast.svelte';
   import Tooltip from './components/Tooltip.svelte';
@@ -15,6 +16,7 @@
   import { labelOf } from './lib/logic';
   import { PAGES } from './lib/pages';
   import { loadIcons } from './lib/programIcons.svelte';
+  import { colorOf } from './lib/spaces';
   import { store } from './lib/store.svelte';
   import type { Page } from './lib/types';
   import About from './pages/About.svelte';
@@ -25,6 +27,8 @@
   import Popup from './pages/Popup.svelte';
   import Rules from './pages/Rules.svelte';
 
+  /** Often enough for schedules, which count in minutes. */
+  const TICK_MS = 5_000;
   const COLLAPSED_KEY = 'sidebar-collapsed';
   /** Difference between the wide and the narrow sidebar, in pixels. */
   const SLIDE = 144;
@@ -46,6 +50,10 @@
       if (!document.querySelector('dialog[open]')) store.page = payload;
     });
     await store.load();
+    setInterval(() => {
+      store.now = new Date();
+      if (!document.hidden) void store.poll();
+    }, TICK_MS);
     // The window starts hidden, so that it never shows an empty page.
     requestAnimationFrame(async () => {
       await getCurrentWindow().show();
@@ -54,7 +62,11 @@
   });
 
   $effect(() => {
-    if (store.info) document.documentElement.dataset.theme = store.draft.theme;
+    if (!store.info) return;
+    const root = document.documentElement;
+    root.dataset.theme = store.draft.theme;
+    // The window has the colour of the space that is on.
+    root.style.setProperty('--accent', colorOf(store.space.color, store.draft.theme));
   });
 
   $effect(() => {
@@ -72,6 +84,25 @@
         (e: unknown) => store.notify(String(e), true),
       ),
     );
+  });
+
+  // Again whenever the settings change, or the window comes back to the front.
+  $effect(() => {
+    if (!store.info || store.isSettingUp) return;
+    const config = store.draft;
+    // Each space has suggestions of its own.
+    void store.space.id;
+    untrack(() => {
+      // Only a hint, so the window works just as well without it.
+      api.suggestions(config).then(
+        (found) => config === store.draft && (store.suggestions = found),
+        () => (store.suggestions = []),
+      );
+      api.privateBrowsers(config).then(
+        (found) => config === store.draft && (store.privateBrowsers = found),
+        (e: unknown) => store.notify(String(e), true),
+      );
+    });
   });
 
   async function saveAndClose() {
@@ -138,7 +169,7 @@
             <span class="text-accent grid"><Icon name="pause" size={16} /></span>
             <p class="min-w-0 flex-1">
               <strong class="font-semibold">Gatekeeper is paused.</strong>
-              Every link opens in {labelOf(store.draft, store.draft.default_browser) || 'the default browser'}.
+              Every link opens in {labelOf(store.draft, store.own.default_browser) || 'the default browser'}.
             </p>
             <button type="button" class="btn" onclick={() => store.togglePause()}>Resume</button>
           </div>
@@ -147,6 +178,7 @@
         <SaveBar />
       </main>
     </div>
+    {#if store.isAddingSpace}<NewSpace onclose={() => (store.isAddingSpace = false)} />{/if}
     {#if isClosing}
       <Modal title="Save your changes?" onclose={() => (isClosing = false)} onsubmit={saveAndClose}>
         <p class="text-muted">Closing now would lose them.</p>

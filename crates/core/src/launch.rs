@@ -235,6 +235,23 @@ fn last_resorts(is_isolated: bool) -> Vec<detect::Detected> {
 /// Carry out a decision and return the name of what was opened. A target that
 /// cannot start degrades to another browser, so a click is never lost.
 pub fn execute(url: &str, decision: &Decision, config: &Config) -> io::Result<String> {
+    if decision.target == Target::Block {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "one of your rules blocks this link",
+        ));
+    }
+    if let (true, Target::Browser(key)) = (decision.is_private, &decision.target) {
+        // The one exception: a window that is not private would be worse.
+        let browser = config.browsers.get(key).ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "the browser of this rule was removed",
+            )
+        })?;
+        return open_private(browser, url).map(|()| key.clone());
+    }
+    let default = config.default_browser_in(config.active_space());
     let first_error = match &decision.target {
         Target::Protocol(prefix) => match open_protocol(&protocol_address(prefix, url), url) {
             Ok(()) => return Ok(prefix.clone()),
@@ -248,13 +265,14 @@ pub fn execute(url: &str, decision: &Decision, config: &Config) -> io::Result<St
             Ok(()) => return Ok(key.clone()),
             Err(e) => e,
         },
-        Target::Ask => match open_key(&config.default_browser, url, config) {
+        Target::Ask | Target::Block => match open_key(default, url, config) {
             Ok(name) => return Ok(name),
             Err(e) => e,
         },
     };
     crate::log::write(&format!("target failed, trying others: {first_error}"));
-    let others = std::iter::once(config.default_browser.as_str())
+    let others = [default, &config.default_browser]
+        .into_iter()
         .chain(config.browsers.keys().map(String::as_str));
     for key in others {
         if let Ok(name) = open_key(key, url, config) {
@@ -287,6 +305,39 @@ fn open_key(key: &str, url: &str, config: &Config) -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_private_link_never_opens_in_another_way() {
+        // Would start, if anything fell back to it.
+        let normal = Browser {
+            command: r"C:\Windows\System32\where.exe".into(),
+            ..Browser::default()
+        };
+        let config = Config {
+            browsers: [("a".to_owned(), normal)].into_iter().collect(),
+            default_browser: "a".into(),
+            ..Config::default()
+        };
+        for key in ["a", "removed"] {
+            let decision = Decision {
+                target: Target::Browser(key.into()),
+                rule: Some(0),
+                is_private: true,
+            };
+            assert!(execute("https://a.test", &decision, &config).is_err());
+        }
+    }
+
+    #[test]
+    fn a_blocked_link_opens_nothing() {
+        let decision = Decision {
+            target: Target::Block,
+            rule: Some(0),
+            is_private: false,
+        };
+        let result = execute("https://a.test", &decision, &Config::default());
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+    }
 
     fn browser(command: &str) -> Browser {
         Browser {

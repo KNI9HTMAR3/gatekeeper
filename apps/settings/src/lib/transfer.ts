@@ -1,6 +1,7 @@
 /** Taking over settings from a file. The file may come from anyone. */
 import { brandOf, cleanRule, prettify, uniqueKey } from './logic';
-import type { Browser, Config, Detected, DetectedApp, Incoming, LinkApp, Rule } from './types';
+import { activeSpace, allSpaces, HOME, settingsIn, withOwn } from './spaces';
+import type { Browser, Config, Detected, DetectedApp, Incoming, LinkApp, PopupItem, Rule, Space } from './types';
 
 export type RulesMode = 'add' | 'replace' | 'skip';
 
@@ -27,6 +28,7 @@ export interface Merged {
   browsers: number;
   apps: number;
   rules: number;
+  spaces: number;
   /** Rules that need a program that was not allowed. */
   leftOut: number;
   /** Apps that are set up here for other sites than in the file. */
@@ -141,66 +143,143 @@ const essence = (rule: Rule) => {
   return JSON.stringify(Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)));
 };
 
-/** The preferences of a file, without what belongs to this computer. */
-function preferences(own: Config, theirs: Config, browsers: ReadonlyMap<string, string>): Config {
-  const items = theirs.popup_items.flatMap((i) => {
+/** From a key in the file to the one here. */
+type Keys = ReadonlyMap<string, string>;
+const here = (theirs: readonly string[], keys: Keys): string[] => [...new Set(theirs.flatMap((k) => keys.get(k) ?? []))];
+
+/** The popup list of a file with the browsers here, or null if none of them is. */
+function placedItems(theirs: readonly PopupItem[], browsers: Keys): PopupItem[] | null {
+  const items = theirs.flatMap((i) => {
     const browser = browsers.get(i.browser);
     return browser ? [{ ...i, browser }] : [];
   });
-  const popup_items = items.filter((i, at) => items.findIndex((o) => o.browser === i.browser) === at);
+  const once = items.filter((i, at) => items.findIndex((o) => o.browser === i.browser) === at);
+  return once.length > 0 ? once : null;
+}
+
+/** Those the file leaves unused, and those here that it knows nothing about. */
+function placedUnused(own: readonly string[], theirs: readonly string[], keys: Keys): string[] {
+  const known = new Set(keys.values());
+  return [...own.filter((k) => !known.has(k)), ...here(theirs, keys)];
+}
+
+/** The preferences of a file, without what belongs to this computer. */
+function preferences(own: Config, theirs: Config, browsers: Keys, apps: Keys): Config {
+  const default_browser = browsers.get(theirs.default_browser) ?? own.default_browser;
   return {
     ...own,
-    popup_items: popup_items.length > 0 ? popup_items : own.popup_items,
-    default_browser: browsers.get(theirs.default_browser) ?? own.default_browser,
+    popup_items: placedItems(theirs.popup_items, browsers) ?? own.popup_items,
+    default_browser,
+    unused_browsers: placedUnused(own.unused_browsers, theirs.unused_browsers, browsers).filter((k) => k !== default_browser),
+    unused_apps: placedUnused(own.unused_apps, theirs.unused_apps, apps),
     popup_enabled: theirs.popup_enabled,
     popup_keybind: theirs.popup_keybind,
     default_click_action: theirs.default_click_action,
     keybind_click_action: theirs.keybind_click_action,
+    copied_link_key: theirs.copied_link_key,
+    next_space_key: theirs.next_space_key,
     theme: theirs.theme,
     skip_redirects: theirs.skip_redirects,
     strip_params: theirs.strip_params,
   };
 }
 
-export function merge(own: Config, theirs: Config, choice: Choice): Merged {
+/** Only what tells a space apart, for when the preferences are not wanted. */
+const bare = ({ id, name, icon, color }: Space): Space => ({ id, name, icon, color });
+
+/** A space with the browsers and apps here. What it does not say is taken from the first one. */
+function placedSpace(space: Space, browsers: Keys, apps: Keys): Space {
+  const { default_browser = '', popup_items, unused_browsers, unused_apps, always_apps, ...rest } = space;
+  const browser = browsers.get(default_browser);
+  const items = popup_items && placedItems(popup_items, browsers);
+  return {
+    ...rest,
+    ...(browser ? { default_browser: browser } : {}),
+    ...(items ? { popup_items: items } : {}),
+    ...(unused_browsers ? { unused_browsers: here(unused_browsers, browsers) } : {}),
+    ...(unused_apps ? { unused_apps: here(unused_apps, apps) } : {}),
+    ...(always_apps ? { always_apps: here(always_apps, apps) } : {}),
+  };
+}
+
+/** Where each space of the file ends up here, by name, and those that are new. */
+function placedSpaces(own: Config, wanted: readonly Space[], browsers: Keys, apps: Keys) {
+  const keys = new Map<string, string>([[HOME, HOME]]);
+  const added: Space[] = [];
+  const nameOf = (s: Space) => s.name.trim().toLowerCase();
+  for (const space of wanted) {
+    const known = [own.home, ...own.spaces, ...added].find((s) => nameOf(s) === nameOf(space));
+    const next = known ?? { ...placedSpace(space, browsers, apps), id: crypto.randomUUID().slice(0, 8) };
+    if (!known) added.push(next);
+    keys.set(space.id, next.id);
+  }
+  return { keys, added };
+}
+
+/** New programs are for one space, as when they are added by hand. A space without a browser needs them. */
+function withUnused(config: Config, own: Config, id: string, browsers: readonly string[], apps: readonly string[]): Config {
+  return allSpaces(own).filter((s) => s.id !== id).reduce((c, s) => {
+    const { default_browser, unused_browsers, unused_apps } = settingsIn(own, s);
+    const hasBrowser = Object.hasOwn(own.browsers, default_browser);
+    return withOwn(c, s.id, { unused_browsers: [...unused_browsers, ...(hasBrowser ? browsers : [])], unused_apps: [...unused_apps, ...apps] });
+  }, config);
+}
+
+export function merge(own: Config, theirs: Config, choice: Choice, now = new Date()): Merged {
   const taken = { ...own.browsers, ...own.apps };
   const browsers = placed(theirs.browsers, 'browser', (k, b) => ownBrowser(own, k, b), (k, b) => b.display_name || k, taken, choice.programs);
   const apps = placed(theirs.apps, 'app', (k, a) => ownApp(own, k, a), (k, a) => a.name || k, { ...taken, ...browsers.added }, choice.programs);
   const knownAddresses = new Set(own.rules.map(addressOf));
 
+  const isUsed = (s: Space) => choice.rules !== 'skip' && theirs.rules.some((r) => r.spaces?.includes(s.id));
+  const spaces = placedSpaces(own, choice.hasPreferences ? theirs.spaces : theirs.spaces.filter(isUsed).map(bare), browsers.keys, apps.keys);
+
+  /** Without any of its spaces a rule would always apply, so it is turned off. */
+  const inSpaces = (rule: Rule): Rule => {
+    if (!rule.spaces?.length) return rule;
+    const { spaces: ids, ...rest } = rule;
+    const here = ids.flatMap((id) => spaces.keys.get(id) ?? []);
+    return here.length > 0 ? { ...rest, spaces: here } : { ...rest, enabled: false };
+  };
+
   /** The rule as it works here, or null if something it needs is missing. */
   const adapt = (rule: Rule): Rule | null => {
     const address = addressOf(rule);
     if (rule.type === 'protocol') return knownAddresses.has(address) || choice.programs.includes(`address:${address}`) ? rule : null;
-    if (rule.ask) return rule;
+    if (rule.ask || rule.block) return rule;
     const app = rule.open_app && apps.keys.get(rule.open_app);
     if (rule.open_app) return app ? { ...rule, open_app: app } : null;
     const browser = browsers.keys.get(rule.browser);
     return browser ? { ...rule, browser } : null;
   };
   const wanted = choice.rules === 'skip' ? [] : theirs.rules;
-  const usable = wanted.map(adapt).filter((r) => r !== null);
+  const usable = wanted.map(adapt).filter((r) => r !== null).map(inSpaces);
   const kept = choice.rules === 'replace' ? [] : own.rules;
   const existing = new Set(kept.map(essence));
   const fresh = usable.filter((r) => !existing.has(essence(r))).map((r) => ({ ...r, id: crypto.randomUUID().slice(0, 8) }));
 
-  const base = choice.hasPreferences ? preferences(own, theirs, browsers.keys) : own;
+  const base = choice.hasPreferences ? preferences(own, theirs, browsers.keys, apps.keys) : own;
   const keptApps = Object.entries(theirs.apps).flatMap(([key, app]) => {
     const mine = own.apps[ownApp(own, key, app) ?? ''];
     const isSame = !mine || (mine.always === app.always && [...mine.sites].sort().join() === [...app.sites].sort().join());
     return isSame ? [] : [mine.name];
   });
+  const config: Config = {
+    ...base,
+    browsers: { ...own.browsers, ...browsers.added },
+    apps: { ...own.apps, ...apps.added },
+    default_browser: base.default_browser || (Object.keys(browsers.added)[0] ?? ''),
+    rules: [...kept, ...fresh],
+    spaces: [...own.spaces, ...spaces.added],
+  };
+  // The preferences are those of the first space.
+  const target = choice.hasPreferences ? HOME : activeSpace(own, now).id;
   return {
-    config: {
-      ...base,
-      browsers: { ...own.browsers, ...browsers.added },
-      apps: { ...own.apps, ...apps.added },
-      default_browser: base.default_browser || (Object.keys(browsers.added)[0] ?? ''),
-      rules: [...kept, ...fresh],
-    },
+    config: withUnused(config, own, target, Object.keys(browsers.added), Object.keys(apps.added)),
     browsers: Object.keys(browsers.added).length,
     apps: Object.keys(apps.added).length,
     rules: fresh.length,
+    spaces: spaces.added.length,
     leftOut: wanted.length - usable.length,
     keptApps,
   };

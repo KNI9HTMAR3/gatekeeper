@@ -2,16 +2,22 @@
   import { onMount, untrack } from 'svelte';
   import { api } from '../lib/api';
   import type { IconName } from '../lib/icons';
-  import { destinationOf, destinationProblem, labelOf, programName, withDestination } from '../lib/logic';
+  import { destinationOf, destinationProblem, formatClock, labelOf, programName, withDestination } from '../lib/logic';
+  import { cleanSchedule, describeSchedule, scheduleProblem, WORK_HOURS } from '../lib/schedule';
+  import { allSpaces, either, spaceNames } from '../lib/spaces';
   import { formOf, missingIn, type Mode, readSite, ruleOf, suggestApps, suggestSites, toPattern } from '../lib/ruleForm';
   import { store } from '../lib/store.svelte';
   import type { HistoryRow, Rule } from '../lib/types';
   import DestinationSelect from './DestinationSelect.svelte';
+  import Chip from './Chip.svelte';
   import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
   import PatternFields from './PatternFields.svelte';
+  import ScheduleFields from './ScheduleFields.svelte';
   import Segmented from './Segmented.svelte';
+  import SpaceIcon from './SpaceIcon.svelte';
   import Suggestions from './Suggestions.svelte';
+  import Toggle from './Toggle.svelte';
   let {
     rule,
     isNew,
@@ -31,6 +37,8 @@
   let edited = $state<Rule>(untrack(() => ({ ...rule })));
   let form = $state(untrack(() => formOf(rule)));
   let hasApp = $state(untrack(() => form.app !== ''));
+  let hasTimes = $state(untrack(() => rule.schedule !== undefined));
+  let schedule = $state.raw(untrack(() => rule.schedule ?? WORK_HOURS));
   let problem = $state('');
   let recent = $state.raw<HistoryRow[]>([]);
   let open = $state.raw<string[]>([]);
@@ -40,17 +48,21 @@
   const sites = $derived(suggestSites(recent, c.rules));
   const apps = $derived(suggestApps(recent, open, c.browsers));
   const target = $derived(edited.open_app ? c.apps[edited.open_app]?.name : edited.browser in c.browsers ? labelOf(c, edited.browser) : undefined);
-  const isReady = $derived(missingIn(form) === '' && (edited.ask || target !== undefined));
+  const isBrowser = $derived(!edited.ask && !edited.block && !edited.open_app && edited.browser in c.browsers && !(form.mode === 'pattern' && edited.type === 'protocol'));
+  const canBePrivate = $derived(isBrowser && (store.privateBrowsers?.includes(edited.browser) ?? true));
+  const isPrivate = $derived(isBrowser && !!edited.private);
+  const chosen = $derived(edited.spaces ?? []);
+  const isReady = $derived(missingIn(form) === '' && (edited.ask || edited.block || target !== undefined));
 
   // What was wrong may be right after any change.
   $effect(() => {
-    void [Object.values(form), Object.values(edited)];
+    void [Object.values(form), Object.values(edited), hasTimes, schedule];
     problem = '';
   });
 
   onMount(async () => {
     // Only for suggestions, so the editor works just as well without them.
-    const [rows, running] = await Promise.allSettled([api.historyPage('', RECENT, 0), api.openApps()]);
+    const [rows, running] = await Promise.allSettled([api.historyPage({ search: '', space: null }, RECENT, 0), api.openApps()]);
     if (rows.status === 'fulfilled') recent = rows.value;
     if (running.status === 'fulfilled') open = running.value;
   });
@@ -63,15 +75,19 @@
     hasApp = form.app.trim() !== '';
   }
 
+  function toggleSpace(id: string) {
+    edited = { ...edited, spaces: chosen.includes(id) ? chosen.filter((s) => s !== id) : [...chosen, id] };
+  }
+
   async function submit() {
-    problem = missingIn(form);
+    problem = missingIn(form) || (hasTimes ? scheduleProblem(schedule) : '');
     if (problem) return;
-    const next = ruleOf($state.snapshot(form), $state.snapshot(edited));
+    const next = ruleOf($state.snapshot(form), { ...$state.snapshot(edited), private: isPrivate, schedule: hasTimes ? cleanSchedule(schedule) : undefined });
     await store.attempt(async () => {
       const [found] = await api.checkRules([{ ...next, enabled: true }]);
-      const hasTarget = next.type === 'protocol' || next.ask || next.open_app || next.browser in c.browsers;
+      const hasTarget = next.type === 'protocol' || next.ask || next.block || next.open_app || next.browser in c.browsers;
       problem = found?.message ?? (hasTarget ? '' : 'Choose where it opens');
-      if (!problem && next.open_app) problem = destinationProblem(c, next);
+      if (!problem && (next.open_app || next.private)) problem = destinationProblem(c, next, store.privateBrowsers);
       if (!problem) oncommit(next);
     });
   }
@@ -140,12 +156,55 @@
     {#if form.mode !== 'pattern' || edited.type !== 'protocol'}
       <div class="grid gap-1"><span class="font-medium">Where should they open?</span>
         <DestinationSelect value={destinationOf(edited)} onchange={(value) => (edited = withDestination(edited, value))} />
-        {#if edited.ask && !c.popup_enabled}
+        {#if edited.ask && !store.own.popup_enabled}
           <span class="text-muted text-xs">The popup is turned off, so the default browser opens instead</span>
+        {:else if edited.block}
+          <span class="text-muted text-xs">This cannot stop addresses you type in a browser</span>
         {:else if edited.open_app}
           <span class="text-muted text-xs">Only for links this app can open. Others go on to the next rule.</span>
+        {/if}
+        {#if isBrowser}
+          <label class={['mt-1.5 flex items-center gap-2.5 justify-self-start', !canBePrivate && !isPrivate && 'opacity-60']}>
+            <input
+              type="checkbox"
+              class="accent-accent size-4"
+              disabled={!canBePrivate && !isPrivate}
+              checked={isPrivate}
+              onchange={(e) => (edited = { ...edited, private: e.currentTarget.checked })}
+            />
+            <span class="text-muted grid"><Icon name="private" size={16} /></span>
+            <span>Always in a private window</span>
+          </label>
+          {#if !canBePrivate}
+            <span class="text-muted text-xs">Gatekeeper cannot open private windows in {target}</span>
+          {:else if isPrivate}
+            <span class="text-muted text-xs">These links are left out of the history</span>
+          {/if}
         {/if}</div>
     {/if}
+
+    {#if c.spaces.length > 0 || chosen.length > 0}
+      <div role="group" aria-label="In which spaces?" class="grid gap-1.5">
+        <span class="font-medium">In which spaces?</span>
+        <div class="flex flex-wrap gap-1.5">
+          <Chip isOn={chosen.length === 0} onclick={() => (edited = { ...edited, spaces: [] })}>All spaces</Chip>
+          {#each allSpaces(c) as space (space.id)}
+            <Chip isOn={chosen.includes(space.id)} onclick={() => toggleSpace(space.id)}><SpaceIcon icon={space.icon} size={14} /><span class="truncate">{space.name}</span></Chip>
+          {/each}
+        </div>
+      </div>
+    {/if}
+
+    <div class="grid gap-3">
+      <div class="flex items-center justify-between gap-6">
+        <div>
+          <p class="font-medium">Only at certain times</p>
+          <p class="text-muted text-xs">At other times this rule is skipped</p>
+        </div>
+        <Toggle checked={hasTimes} label="Only at certain times" onchange={(on) => (hasTimes = on)} />
+      </div>
+      {#if hasTimes}<ScheduleFields bind:schedule />{/if}
+    </div>
 
     {#if form.mode !== 'pattern' && isReady && !problem}
       <p class="border-accent bg-bg rounded-r-md border-l-2 px-3 py-2" aria-live="polite">
@@ -156,11 +215,15 @@
           {#if form.isPart && site.path}and everything below it{:else}and its subdomains{/if}{#if form.app.trim()}, if you click them in
             <strong class="font-semibold">{programName(form.app.trim())}</strong>,{/if}
         {/if}
-        {#if edited.ask}
+        {#if edited.block}
+          {form.mode === 'app' ? 'is' : 'are'} blocked. You can still choose to open one.
+        {:else if edited.ask}
           {form.mode === 'app' ? 'shows' : 'show'} the popup, so you choose each time.
         {:else}
-          {form.mode === 'app' ? 'opens' : 'open'} in <strong class="font-semibold">{target}</strong>.
+          {form.mode === 'app' ? 'opens' : 'open'} in <strong class="font-semibold">{target}</strong>{#if isPrivate}{' '}in a private window{/if}.
         {/if}
+        {#if chosen.length > 0}Only while {either(spaceNames(c, chosen))} is on.{/if}
+        {#if hasTimes && !scheduleProblem(schedule)}{describeSchedule(schedule, formatClock)}.{/if}
       </p>
     {/if}
     {#if problem}<p class="text-danger text-xs whitespace-pre-wrap select-text" role="alert">{problem}</p>{/if}

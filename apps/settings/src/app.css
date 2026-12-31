@@ -11,8 +11,10 @@
   --line-strong: #ffffff29;
   --text: #e8eaed;
   --muted: #959ca8;
-  --accent: #4cc38a;
-  --accent-soft: #4cc38a21;
+  /* The logo keeps it, while the accent follows the space that is on. */
+  --brand: #4cc38a;
+  --accent: var(--brand);
+  --accent-soft: color-mix(in srgb, var(--accent) 13%, transparent);
   --on-accent: #08130d;
   --danger: #ff8b8b;
   --danger-soft: #ff6b6b1f;
@@ -28,8 +30,7 @@
   --line-strong: #00000038;
   --text: #15181d;
   --muted: #59616e;
-  --accent: #18794e;
-  --accent-soft: #18794e1c;
+  --brand: #147a4b;
   --on-accent: #ffffff;
   --danger: #b42323;
   --danger-soft: #b4232314;
@@ -44,6 +45,7 @@
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
   --color-muted: var(--muted);
+  --color-brand: var(--brand);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
@@ -299,6 +301,10 @@
     height: 16px;
     background: var(--muted);
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E");
+  }
+  /* Typed like any other field, without the browser's own list. */
+  input[type='time'].field::-webkit-calendar-picker-indicator {
+    display: none;
   }
   textarea.field {
     height: auto;

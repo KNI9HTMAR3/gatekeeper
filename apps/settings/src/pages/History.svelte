@@ -3,13 +3,16 @@
   import { api } from '../lib/api';
   import { formatDay, formatTime, programName, splitUrl, targetLabel, usedRule } from '../lib/logic';
   import { readSite } from '../lib/ruleForm';
+  import { colorOf, rulesIn, spaceOfEntry } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import { type Group, HEADING, layOut, ROW, rowCount, slicesBetween, topOfRow, totalHeight } from '../lib/timeline';
-  import type { HistoryDay, HistoryRow } from '../lib/types';
+  import type { HistoryDay, HistoryFilter, HistoryRow, Rule } from '../lib/types';
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import PageHeader from '../components/PageHeader.svelte';
+  import Segmented from '../components/Segmented.svelte';
   import ProgramIcon from '../components/ProgramIcon.svelte';
+  import SpaceIcon from '../components/SpaceIcon.svelte';
 
   const CHUNK = 100;
   /** Rows change in steps this tall, not on every pixel scrolled. */
@@ -22,6 +25,12 @@
   const WITHOUT_RULE: Record<string, string> = { Default: 'No rule', Popup: 'Popup', Paused: 'Paused' };
 
   let search = $state('');
+  let scope = $state<'space' | 'all'>('space');
+  const hasSpaces = $derived(store.draft.spaces.length > 0);
+  const isEverything = $derived(!hasSpaces || scope === 'all');
+  const [spaceId, spaceName] = $derived([store.space.id, store.space.name]);
+  const filter = $derived<HistoryFilter>({ search: search.trim(), space: isEverything ? null : { id: spaceId, name: spaceName } });
+  const NOTHING: HistoryFilter = { search: '', space: null };
   let days = $state.raw<HistoryDay[]>([]);
   let isLoaded = $state(false);
   /** Scroll position, rounded down to a step. */
@@ -30,8 +39,9 @@
   let isClearing = $state(false);
   /** The day about to be deleted. */
   let removing = $state.raw<Group>();
-  /** What `days` was searched for, while `search` may already be ahead. */
-  let shownSearch = $state('');
+  /** What `days` was searched for, while `filter` may already be ahead. */
+  let shown = $state.raw(NOTHING);
+  const where = $derived(shown.space ? ` in ${shown.space.name}` : hasSpaces ? ' in all spaces' : '');
   let viewport = $state<HTMLElement>();
   let searchBox = $state<HTMLElement>();
   /** Loaded parts of the list by position. Replaced on each change. */
@@ -58,12 +68,14 @@
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   };
 
+  const isSame = (a: HistoryFilter, b: HistoryFilter) => a.search === b.search && a.space?.id === b.space?.id;
+
   async function fetchChunk(chunk: number) {
     if (pending.has(chunk)) return;
     pending.add(chunk);
     const asked = version;
     await store.attempt(async () => {
-      const rows = await api.historyPage(search.trim(), CHUNK, chunk * CHUNK);
+      const rows = await api.historyPage(filter, CHUNK, chunk * CHUNK);
       if (asked === version) chunks = new Map(chunks).set(chunk, rows);
     });
     if (asked === version) pending.delete(chunk);
@@ -77,7 +89,7 @@
     const selected = rowAt(current)?.id;
     const wanted = isFromTop ? [0] : chunksBetween(first, last);
     await store.attempt(async () => {
-      const query = search.trim();
+      const query = filter;
       // First, because it also takes in links that were still waiting.
       const nextDays = await api.historyDays(query);
       const pages = await Promise.all(wanted.map((c) => api.historyPage(query, CHUNK, c * CHUNK)));
@@ -88,9 +100,11 @@
       }
       days = nextDays;
       // An open question about a day has to stay true.
-      const asksFor = query === shownSearch ? removing?.day : undefined;
+      const asksFor = isSame(query, shown) ? removing?.day : undefined;
       removing = groups.find((g) => g.day === asksFor);
-      shownSearch = query;
+      // Another space may have turned on. The question was not about that one.
+      if (!isSame(query, shown)) isClearing = false;
+      shown = query;
       chunks = new Map(wanted.map((c, i) => [c, pages[i] ?? []]));
       if (!isFromTop) await follow(selected);
       isLoaded = true;
@@ -110,7 +124,7 @@
   }
 
   $effect(() => {
-    void search;
+    void [search, isEverything, spaceId];
     const timer = setTimeout(() => load(true), untrack(() => isLoaded) ? SEARCH_DELAY_MS : 0);
     return () => clearTimeout(timer);
   });
@@ -169,7 +183,7 @@
   async function removeDay(group: Group) {
     removing = undefined;
     // Reloads even after an error: the links may be gone all the same.
-    await store.attempt(() => api.historyRemoveDay(group.day, shownSearch));
+    await store.attempt(() => api.historyRemoveDay(group.day, shown));
     // The day after it moves up to the same place.
     current = group.first;
     await load(false);
@@ -191,9 +205,15 @@
     store.page = 'rules';
   }
 
+  /** Where the rule stands on the Rules page of the space the link was opened in. */
+  function numberOf(row: HistoryRow, id: string): number {
+    const { own, shared } = rulesIn(store.draft, spaceOfEntry(store.draft, row.space)?.id ?? spaceId);
+    return [...own, ...shared].findIndex((r: Rule) => r.id === id) + 1;
+  }
+
   async function clear() {
     isClearing = false;
-    await store.attempt(api.historyClear);
+    await store.attempt(() => api.historyClear(shown));
     await load(true);
     searchBox?.focus();
   }
@@ -201,9 +221,12 @@
 
 <div class="flex h-full flex-col px-10 pt-8">
   <div class="mx-auto w-full max-w-220">
-    <PageHeader title="History" hint={countLinks(total, search.trim() !== '')}>
-      <input bind:this={searchBox} class="field h-10 w-60" type="search" placeholder="Search links and apps" aria-label="Search history" spellcheck="false" bind:value={search} />
-      <button type="button" class="btn btn-delete h-10" disabled={total === 0} onclick={() => (isClearing = true)}><Icon name="trash" size={16} />Clear all</button>
+    <PageHeader title="History" hint="{countLinks(total, shown.search !== '')}{where}" isShared={isEverything} canWrap={hasSpaces}>
+      {#if hasSpaces}
+        <Segmented label="Which links" value={scope} options={[{ value: 'space', label: 'This space' }, { value: 'all', label: 'All spaces' }]} onchange={(next) => (scope = next)} />
+      {/if}
+      <input bind:this={searchBox} class={['field h-10', hasSpaces ? 'w-52' : 'w-60']} type="search" placeholder="Search links and apps" aria-label="Search history" spellcheck="false" bind:value={search} />
+      <button type="button" class="btn btn-delete h-10" disabled={total === 0} onclick={() => (isClearing = true)}><Icon name="trash" size={16} />{shown.search ? 'Delete matches' : 'Clear all'}</button>
     </PageHeader>
   </div>
 
@@ -242,7 +265,7 @@
                 tabindex={tabStop >= group.first && tabStop < group.first + group.count ? 0 : -1}
                 class="btn-inline opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                 aria-label="Delete the links of {formatDay(group.day)}"
-                onclick={() => (removing = group)}><Icon name="trash" size={14} />{shownSearch ? 'Delete matches' : 'Delete day'}</button
+                onclick={() => (removing = group)}><Icon name="trash" size={14} />{shown.search ? 'Delete matches' : 'Delete day'}</button
               >
             </span>
           </div>
@@ -284,15 +307,21 @@
                       tabindex={isActive ? 0 : -1}
                       class="bg-raised hover:text-accent -ml-1.5 rounded px-1.5 py-0.5 transition-colors duration-100"
                       data-tip="{used.condition} (show the rule)"
-                      aria-label="Rule {used.number}, {used.condition}. Show it"
-                      onclick={() => showRule(used.id ?? '')}>Rule {used.number}</button
+                      aria-label="Rule for {used.condition}. Show it"
+                      onclick={() => showRule(used.id ?? '')}>{numberOf(row, used.id) ? `Rule ${numberOf(row, used.id)}` : 'Rule'}</button
                     >
                   {:else if used}
-                    <span data-tip={used.condition ? `${used.condition} (changed or deleted since)` : 'The number it had when the link was opened'}>Rule {used.number}</span>
+                    <span data-tip={used.condition ? `${used.condition} (changed or deleted since)` : 'Changed or deleted since'}>{hasSpaces ? 'Rule' : `Rule ${used.number}`}</span>
                   {:else}
                     {WITHOUT_RULE[row.reason] ?? ''}
                   {/if}
                 </span>
+                {#if hasSpaces && isEverything}
+                  {const space = $derived(spaceOfEntry(store.draft, row.space))}
+                  <span role="gridcell" class="grid w-4 shrink-0" style:color={space && colorOf(space.color, store.draft.theme)} aria-label={space?.name ?? 'A deleted space'} data-tip={space ? `In ${space.name}` : 'In a space that was deleted'}>
+                    {#if space}<SpaceIcon icon={space.icon} size={14} />{/if}
+                  </span>
+                {/if}
                 <span role="gridcell" class="flex w-32 shrink-0 items-center gap-2 text-xs">
                   <ProgramIcon browser={store.draft.browsers[row.target]} app={row.target in store.draft.browsers ? undefined : store.draft.apps[row.target]} size={16} />
                   <span class="truncate">{targetLabel(store.draft, row.target)}</span>
@@ -305,7 +334,7 @@
     </div>
     {#if isLoaded && total === 0}
       <p class="text-muted py-20 text-center">
-        {search.trim() ? `Nothing matches “${search.trim()}”.` : 'Links you open will show up here.'}
+        {shown.search ? `Nothing matches “${shown.search}”${where}.` : shown.space ? `Links you open while ${shown.space.name} is on will show up here.` : 'Links you open will show up here.'}
       </p>
     {/if}
   </div>
@@ -313,12 +342,12 @@
 
 {#if removing}
   <Modal
-    title="{formatDay(removing.day)}: delete {countLinks(removing.count, shownSearch !== '')}?"
+    title="{formatDay(removing.day)}: delete {countLinks(removing.count, shown.search !== '')}?"
     onclose={() => (removing = undefined)}
     onsubmit={() => removing && removeDay(removing)}
   >
     <p class="text-muted">
-      {shownSearch ? `Only links of that day matching “${shownSearch}” are deleted.` : 'All recorded links of that day are deleted from this computer.'}
+      {shown.search ? `Only links of that day matching “${shown.search}”${where} are deleted.` : `All recorded links of that day${where} are deleted from this computer.`}
       This cannot be undone.
     </p>
     {#snippet actions()}<button class="btn btn-danger">Delete</button>{/snippet}
@@ -326,8 +355,8 @@
 {/if}
 
 {#if isClearing}
-  <Modal title="Clear the whole history?" onclose={() => (isClearing = false)} onsubmit={clear}>
-    <p class="text-muted">All recorded links are deleted from this computer. This cannot be undone.</p>
-    {#snippet actions()}<button class="btn btn-danger">Clear history</button>{/snippet}
+  <Modal title={shown.search ? `Delete ${countLinks(total, true)}?` : shown.space ? `Clear the history of ${shown.space.name}?` : 'Clear the whole history?'} onclose={() => (isClearing = false)} onsubmit={clear}>
+    <p class="text-muted">{shown.search ? `The links matching “${shown.search}”${where} are deleted from this computer.` : `All recorded links${where} are deleted from this computer.`} This cannot be undone.</p>
+    {#snippet actions()}<button class="btn btn-danger">Delete</button>{/snippet}
   </Modal>
 {/if}

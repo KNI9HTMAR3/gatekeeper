@@ -6,9 +6,12 @@
     value,
     label,
     exclude = '',
+    isForAll = false,
     onchange,
-  }: { value: string; label: string; exclude?: string; onchange: (key: string) => void } = $props();
-  const keys = $derived(Object.keys(store.draft.browsers).filter((k) => k !== exclude));
+  }: { value: string; label: string; exclude?: string; /** Also those that are not used in the space that is on. */ isForAll?: boolean; onchange: (key: string) => void } = $props();
+  const keys = $derived(
+    Object.keys(store.draft.browsers).filter((k) => k !== exclude && (isForAll || k === value || !store.own.unused_browsers.includes(k))),
+  );
 </script>
 
 <!-- Each icon has its own span: the closed list only notices changes inside one. -->

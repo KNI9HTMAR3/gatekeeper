@@ -86,7 +86,8 @@ mod tests {
         let pending = Pending {
             request: Default::default(),
             url: url.into(),
-            fallback: false,
+            cause: crate::app::Cause::Again,
+            space: None,
         };
         (pending, Instant::now())
     }

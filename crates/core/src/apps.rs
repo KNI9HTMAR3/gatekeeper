@@ -8,6 +8,7 @@ use windows_registry::CLASSES_ROOT;
 use crate::{
     config::{Config, LinkApp},
     rules::validate_protocol,
+    spaces::Space,
     webapps, weburl,
 };
 
@@ -153,12 +154,12 @@ fn with_found(config: &Config, found: Vec<DetectedApp>) -> Config {
     }
 }
 
-/// Keys of the apps that can open `url`, in the user's order.
-pub fn offers<'a>(config: &'a Config, url: &str) -> Vec<&'a str> {
+/// Keys of the apps used in `space` that can open `url`, in the user's order.
+pub fn offers<'a>(config: &'a Config, space: &Space, url: &str) -> Vec<&'a str> {
     config
         .apps
         .iter()
-        .filter(|(_, app)| can_open(app, url))
+        .filter(|(key, app)| config.uses_app(key, space) && can_open(app, url))
         .map(|(key, _)| key.as_str())
         .collect()
 }

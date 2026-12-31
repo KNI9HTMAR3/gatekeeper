@@ -1,5 +1,6 @@
 /** Pure config edits and text helpers. Nothing here mutates its input. */
-import type { Browser, Config, Detected, DetectedApp, LinkApp, PopupItem, Rule, RuleKind } from './types';
+import { allSpaces, type Own, settingsIn, withOwn } from './spaces';
+import type { Browser, Config, Detected, DetectedApp, LinkApp, PopupItem, Rule, RuleKind, Suggestion } from './types';
 
 const BRANDS = ['chrome', 'edge', 'firefox', 'brave', 'opera', 'vivaldi', 'arc', 'zen'] as const;
 export type Brand = (typeof BRANDS)[number];
@@ -56,39 +57,52 @@ export function uniqueKey(name: string, taken: Record<string, unknown>): string 
 }
 
 export interface Usage {
-  isDefault: boolean;
+  /** Names of the spaces that have it as their default, and of those that use it. */
+  defaultIn: string[];
+  usedIn: string[];
   rules: number;
-  inPopup: boolean;
 }
 
 export function usageOf(config: Config, key: string): Usage {
+  const namesOf = (isIt: (own: Own) => boolean) => allSpaces(config).filter((s) => isIt(settingsIn(config, s))).map((s) => s.name);
   return {
-    isDefault: config.default_browser === key,
+    defaultIn: namesOf((own) => own.default_browser === key),
+    usedIn: namesOf((own) => !own.unused_browsers.includes(key)),
     rules: config.rules.filter((r) => r.type !== 'protocol' && r.browser === key).length,
-    inPopup: config.popup_items.some((i) => i.browser === key),
   };
 }
 
-/** Remove a browser and point the default and rules that used it elsewhere. */
+/** Remove a browser from all spaces and point the defaults and rules that used it elsewhere. */
 export function removeBrowser(config: Config, key: string, replacement: string): Config {
   const { [key]: _removed, ...browsers } = config.browsers;
-  return {
+  const next = {
     ...config,
     browsers,
-    default_browser: config.default_browser === key ? replacement : config.default_browser,
     rules: config.rules.map((r) => (r.browser === key ? { ...r, browser: replacement } : r)),
-    popup_items: config.popup_items.filter((i) => i.browser !== key),
   };
+  return allSpaces(config).reduce((c, space) => {
+    const own = settingsIn(config, space);
+    const isDefault = own.default_browser === key;
+    // The default browser is always one that is used.
+    const isGone = (k: string) => k === key || (isDefault && k === replacement);
+    return withOwn(c, space.id, {
+      ...(isDefault ? { default_browser: replacement } : {}),
+      popup_items: own.popup_items.filter((i) => i.browser !== key),
+      unused_browsers: own.unused_browsers.filter((k) => !isGone(k)),
+    });
+  }, next);
 }
 
 /** Where a rule sends its links, as the value of a select. */
 export function destinationOf(rule: Rule): string {
+  if (rule.block) return 'block';
   if (rule.ask) return 'ask';
   return rule.open_app ? `app:${rule.open_app}` : `browser:${rule.browser}`;
 }
 
 export function withDestination(rule: Rule, value: string): Rule {
-  const { open_app: _app, ask: _ask, ...rest } = rule;
+  const { open_app: _app, ask: _ask, block: _block, ...rest } = rule;
+  if (value === 'block') return { ...rest, browser: '', block: true };
   if (value === 'ask') return { ...rest, browser: '', ask: true };
   const key = value.slice(value.indexOf(':') + 1);
   return value.startsWith('app:') ? { ...rest, browser: '', open_app: key } : { ...rest, browser: key };
@@ -100,15 +114,38 @@ function isSameSite(a: string, b: string): boolean {
   return x.endsWith(y) || y.endsWith(x);
 }
 
-/** What is wrong with where a rule leads, or an empty string. */
-export function destinationProblem(config: Config, rule: Rule): string {
-  if (rule.type === 'protocol') return '';
-  if (rule.ask) return config.popup_enabled ? '' : 'The popup is off, so the default browser opens instead';
+const siteOf = (rule: Rule) => (rule.type === 'domain' ? rule.match : rule.type === 'app+domain' ? rule.domain : undefined)?.trim().toLowerCase();
+
+/**
+ * The rule for all spaces that blocks a site before a space's own rule for it
+ * can apply, as decided by the core crate: only those higher in the whole list.
+ */
+export function blockerOf(config: Config, rule: Rule): Rule | undefined {
+  const site = siteOf(rule);
+  if (!rule.spaces?.length || !site || rule.block) return undefined;
+  return config.rules
+    .slice(0, config.rules.findIndex((r) => r.id === rule.id))
+    .find((r) => r.enabled && r.block && !r.spaces?.length && r.type === 'domain' && `.${site}`.endsWith(`.${siteOf(r)}`));
+}
+
+/**
+ * What is wrong with where a rule leads, or an empty string. `privates` are the
+ * browsers that can open private windows, or null while that is not known.
+ * `isPopupOn` is whether the space that is on has a popup.
+ */
+export function destinationProblem(config: Config, rule: Rule, privates: readonly string[] | null = null, isPopupOn = true): string {
+  if (rule.type === 'protocol' || rule.block) return '';
+  if (rule.ask) return isPopupOn ? '' : 'The popup is off, so the default browser opens instead';
   if (rule.open_app) {
     const app = config.apps[rule.open_app];
     if (!app) return 'Its app was removed, so the default browser opens instead';
     const site = rule.type === 'domain' ? rule.match : rule.type === 'app+domain' ? rule.domain : undefined;
     return !site || app.sites.some((s) => isSameSite(s, site)) ? '' : `${app.name} is not set up for this site. Add it under Apps first`;
+  }
+  if (rule.private) {
+    if (!(rule.browser in config.browsers)) return 'Its browser was removed, so these links do not open';
+    const isKnown = privates?.includes(rule.browser) ?? true;
+    return isKnown ? '' : `Gatekeeper cannot open private windows in ${labelOf(config, rule.browser)}, so these links do not open`;
   }
   return rule.browser in config.browsers ? '' : 'Its browser was removed, so the default opens instead';
 }
@@ -119,9 +156,13 @@ export function removeApp(config: Config, key: string): Config {
   const rules = config.rules.map((r) =>
     r.open_app === key ? withDestination(r, `browser:${config.default_browser}`) : r,
   );
-  return { ...config, apps, apps_found: true, rules };
+  const next = { ...config, apps, apps_found: true, rules };
+  const without = (keys: readonly string[]) => keys.filter((k) => k !== key);
+  return allSpaces(config).reduce((c, space) => {
+    const { unused_apps, always_apps } = settingsIn(config, space);
+    return withOwn(c, space.id, { unused_apps: without(unused_apps), always_apps: without(always_apps) });
+  }, next);
 }
-
 
 /** Sites as people type them, one per line, with or without `https://`. */
 export function parseSites(text: string): string[] {
@@ -211,6 +252,12 @@ export function usedRule(rules: readonly Rule[], reason: string): UsedRule | nul
 /** Same result as `Rule::condition` in the core crate. */
 export const conditionOf = (rule: Rule): string => Object.values(describeRule(rule)).filter(Boolean).join(' ');
 
+/** The rule a suggestion stands for. */
+export function suggestedRule({ site, app, browser, open_app }: Suggestion): Rule {
+  const condition = site ? { type: 'domain' as const, match: site } : { type: 'app' as const, match: app };
+  return { id: crypto.randomUUID().slice(0, 8), enabled: true, ...condition, browser, ...(open_app ? { open_app } : {}) };
+}
+
 /** Whatever order their fields are in. */
 export function isSameRule(a: Rule, b: Rule): boolean {
   const [x, y] = [a, b].map((r) => JSON.stringify(Object.entries(r).sort(([m], [n]) => (m < n ? -1 : 1))));
@@ -219,15 +266,19 @@ export function isSameRule(a: Rule, b: Rule): boolean {
 
 /** Drop fields that do not belong to the rule's type, so they cannot linger. */
 export function cleanRule(rule: Rule): Rule {
-  const { match, app, domain, protocol, open_app, ask, ...rest } = rule;
+  const { match, app, domain, protocol, open_app, ask, block, private: isPrivate, spaces, schedule, ...rest } = rule;
   const trimmed = (key: string, value: string | undefined) =>
     value?.trim() ? { [key]: value.trim() } : {};
   const isPair = rule.type === 'app+domain';
+  const isBrowser = rule.type !== 'protocol' && !block && !ask && !open_app;
+  const other = block ? { block } : ask ? { ask } : open_app ? { open_app } : {};
   return {
     ...rest,
-    browser: rule.type === 'protocol' || ask || open_app ? '' : rule.browser,
-    ...(rule.type !== 'protocol' && ask ? { ask } : {}),
-    ...(rule.type !== 'protocol' && !ask && open_app ? { open_app } : {}),
+    browser: isBrowser ? rule.browser : '',
+    ...(rule.type === 'protocol' ? {} : other),
+    ...(isBrowser && isPrivate ? { private: true } : {}),
+    ...(spaces?.length ? { spaces } : {}),
+    ...(schedule ? { schedule } : {}),
     ...(isPair ? trimmed('domain', domain) : trimmed('match', match)),
     ...(rule.type === 'app' ? {} : trimmed('app', app)),
     ...(rule.type === 'protocol' ? trimmed('protocol', protocol) : {}),
@@ -273,6 +324,12 @@ export function programName(app: string): string {
 
 const clock = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
 export const formatTime = (seconds: number): string => clock.format(seconds * 1000);
+
+/** A time such as `17:00` the way Windows writes it. */
+export function formatClock(time: string): string {
+  const [hour = 0, minute = 0] = time.split(':').map(Number);
+  return Number.isNaN(hour + minute) ? time : clock.format(new Date(2000, 0, 1, hour, minute));
+}
 
 /** Heading for a day such as `2026-12-26`. */
 export function formatDay(day: string, now = new Date()): string {

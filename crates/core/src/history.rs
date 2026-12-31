@@ -2,16 +2,23 @@
 
 use std::{io, path::Path, time::Duration};
 
-use rusqlite::{params, Connection, OpenFlags};
+use rusqlite::{params, Connection, OpenFlags, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
-use crate::spool::Entry;
+use crate::{config::Config, route::CHOSEN_BY_HAND, spaces::HOME, spool::Entry};
 
 const BUSY_TIMEOUT: Duration = Duration::from_secs(3);
 const CHECKPOINT_ATTEMPTS: u32 = 5;
 const CHECKPOINT_DELAY: Duration = Duration::from_millis(100);
 /// SQLite's default of 2 MB is wasteful for a table this small.
 const CACHE_KIB: i32 = 256;
+
+/// Since this version of the database, links are noted with the id of their space.
+const NOTES_IDS: i32 = 1;
+
+/// How far back a choice still says something about what the user wants.
+const CHOICE_AGE_SECS: i64 = 90 * 24 * 3600;
+const MAX_CHOICES: u32 = 2000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum HistoryError {
@@ -39,6 +46,43 @@ pub struct Row {
 pub struct Day {
     pub day: String,
     pub count: u32,
+}
+
+/// Which links to show or to delete. As it is by default, all of them.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(default)]
+pub struct Filter {
+    /// Part of the address, the app or what opened it.
+    pub search: String,
+    pub space: Option<OfSpace>,
+}
+
+/// Decides like `Space::has_opened`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct OfSpace {
+    pub id: String,
+}
+
+/// Takes the parameters of [`Filter::params`].
+const MATCHES: &str = "(?1 = '' OR url LIKE ?2 ESCAPE '\\' OR app LIKE ?2 ESCAPE '\\'
+        OR target LIKE ?2 ESCAPE '\\')
+    AND (?3 IS NULL OR space = ?3 OR ?4 AND space = '')";
+
+impl Filter {
+    /// Whether it leaves nothing out.
+    pub fn is_everything(&self) -> bool {
+        self.search.is_empty() && self.space.is_none()
+    }
+
+    fn params(&self) -> (&str, String, Option<&str>, bool) {
+        let space = self.space.as_ref();
+        (
+            &self.search,
+            like(&self.search),
+            space.map(|s| s.id.as_str()),
+            space.is_some_and(|s| s.id == HOME),
+        )
+    }
 }
 
 /// Row shape of the Python app's `history.json`.
@@ -86,7 +130,30 @@ impl History {
              );
              CREATE INDEX IF NOT EXISTS history_time ON history (time DESC, id DESC);",
         )?;
+        add_space_column(&db)?;
         Ok(Self { db })
+    }
+
+    /// Version 0.7.0 noted the name of a space, which can change and be given to
+    /// another one. Does something only once, while the names are still those.
+    pub fn note_spaces_by_id(&mut self, config: &Config) -> Result<()> {
+        // At once, so that nobody else writes between reading and changing.
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let version: i32 = tx.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        if version >= NOTES_IDS {
+            return Ok(());
+        }
+        // The first one comes last: its id could be the name of another.
+        for space in config.spaces.iter().chain([&config.home]) {
+            tx.execute(
+                "UPDATE history SET space = ?1 WHERE space = ?2",
+                [&space.id, &space.name],
+            )?;
+        }
+        tx.pragma_update(None, "user_version", NOTES_IDS)?;
+        Ok(tx.commit()?)
     }
 
     /// Insert a batch in one transaction, then trim to `max_entries`.
@@ -94,10 +161,11 @@ impl History {
         let tx = self.db.transaction()?;
         {
             let mut insert = tx.prepare_cached(
-                "INSERT INTO history (time, url, app, reason, target) VALUES (?1, ?2, ?3, ?4, ?5)",
+                "INSERT INTO history (time, url, app, reason, target, space)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             )?;
             for e in entries {
-                insert.execute(params![e.time, e.url, e.app, e.reason, e.target])?;
+                insert.execute(params![e.time, e.url, e.app, e.reason, e.target, e.space])?;
             }
             tx.prepare_cached(
                 "DELETE FROM history WHERE id IN
@@ -109,15 +177,14 @@ impl History {
         Ok(())
     }
 
-    /// Newest first. An empty `search` matches everything.
-    pub fn page(&self, search: &str, limit: u32, offset: u32) -> Result<Vec<Row>> {
-        let mut stmt = self.db.prepare_cached(
-            "SELECT id, time, url, app, reason, target FROM history
-             WHERE ?1 = '' OR url LIKE ?2 ESCAPE '\\' OR app LIKE ?2 ESCAPE '\\'
-                OR target LIKE ?2 ESCAPE '\\'
-             ORDER BY time DESC, id DESC LIMIT ?3 OFFSET ?4",
-        )?;
-        let rows = stmt.query_map(params![search, like(search), limit, offset], |r| {
+    /// Newest first.
+    pub fn page(&self, filter: &Filter, limit: u32, offset: u32) -> Result<Vec<Row>> {
+        let mut stmt = self.db.prepare_cached(&format!(
+            "SELECT id, time, url, app, reason, target, space FROM history
+             WHERE {MATCHES} ORDER BY time DESC, id DESC LIMIT ?5 OFFSET ?6"
+        ))?;
+        let (search, like, id, is_home) = filter.params();
+        let rows = stmt.query_map(params![search, like, id, is_home, limit, offset], |r| {
             Ok(Row {
                 id: r.get(0)?,
                 entry: Entry {
@@ -126,22 +193,42 @@ impl History {
                     app: r.get(3)?,
                     reason: r.get(4)?,
                     target: r.get(5)?,
+                    space: r.get(6)?,
                 },
             })
         })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// Links whose browser was picked by hand lately, newest first.
+    pub fn choices(&self) -> Result<Vec<Entry>> {
+        let mut stmt = self.db.prepare_cached(
+            "SELECT time, url, app, reason, target, space FROM history
+             WHERE reason = ?1 AND time > unixepoch() - ?2
+             ORDER BY time DESC, id DESC LIMIT ?3",
+        )?;
+        let limits = params![CHOSEN_BY_HAND, CHOICE_AGE_SECS, MAX_CHOICES];
+        let entries = stmt.query_map(limits, |r| {
+            Ok(Entry {
+                time: r.get(0)?,
+                url: r.get(1)?,
+                app: r.get(2)?,
+                reason: r.get(3)?,
+                target: r.get(4)?,
+                space: r.get(5)?,
+            })
+        })?;
+        Ok(entries.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Matches per day, newest first. Enough to lay out a list of any length
     /// without reading it.
-    pub fn days(&self, search: &str) -> Result<Vec<Day>> {
-        let mut stmt = self.db.prepare_cached(
+    pub fn days(&self, filter: &Filter) -> Result<Vec<Day>> {
+        let mut stmt = self.db.prepare_cached(&format!(
             "SELECT date(time, 'unixepoch', 'localtime') AS day, count(*) FROM history
-             WHERE ?1 = '' OR url LIKE ?2 ESCAPE '\\' OR app LIKE ?2 ESCAPE '\\'
-                OR target LIKE ?2 ESCAPE '\\'
-             GROUP BY day ORDER BY day DESC",
-        )?;
-        let days = stmt.query_map(params![search, like(search)], |r| {
+             WHERE {MATCHES} GROUP BY day ORDER BY day DESC"
+        ))?;
+        let days = stmt.query_map(filter.params(), |r| {
             Ok(Day {
                 day: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
                 count: r.get(1)?,
@@ -150,23 +237,26 @@ impl History {
         Ok(days.collect::<rusqlite::Result<_>>()?)
     }
 
-    pub fn count(&self, search: &str) -> Result<u32> {
-        Ok(self.days(search)?.iter().map(|d| d.count).sum())
+    pub fn count(&self, filter: &Filter) -> Result<u32> {
+        Ok(self.days(filter)?.iter().map(|d| d.count).sum())
     }
 
-    pub fn clear(&self) -> Result<()> {
-        self.db.execute("DELETE FROM history", [])?;
+    /// Delete the links that match.
+    pub fn clear(&self, filter: &Filter) -> Result<()> {
+        let delete = format!("DELETE FROM history WHERE {MATCHES}");
+        self.db.execute(&delete, filter.params())?;
         self.forget_deleted()
     }
 
     /// Delete the links of one day, as named by [`History::days`], that match.
-    pub fn remove_day(&self, day: &str, search: &str) -> Result<()> {
+    pub fn remove_day(&self, day: &str, filter: &Filter) -> Result<()> {
+        let (search, like, id, is_home) = filter.params();
         self.db.execute(
-            "DELETE FROM history
-             WHERE ifnull(date(time, 'unixepoch', 'localtime'), '') = ?3
-               AND (?1 = '' OR url LIKE ?2 ESCAPE '\\' OR app LIKE ?2 ESCAPE '\\'
-                OR target LIKE ?2 ESCAPE '\\')",
-            params![search, like(search), day],
+            &format!(
+                "DELETE FROM history WHERE {MATCHES}
+                 AND ifnull(date(time, 'unixepoch', 'localtime'), '') = ?5"
+            ),
+            params![search, like, id, is_home, day],
         )?;
         self.forget_deleted()
     }
@@ -207,6 +297,7 @@ impl History {
                 app,
                 reason: row.rule_match,
                 target: row.target,
+                space: String::new(),
             });
         }
         self.append(&entries, max_entries)?;
@@ -222,6 +313,20 @@ impl History {
             .query_row("SELECT unixepoch(?1, 'utc')", [iso], |r| r.get(0))?;
         Ok(time.unwrap_or(0))
     }
+}
+
+/// Databases from before there were spaces do not have it.
+fn add_space_column(db: &Connection) -> Result<()> {
+    let has_it = || db.prepare("SELECT space FROM history LIMIT 0").is_ok();
+    if has_it() {
+        return Ok(());
+    }
+    let added = db.execute_batch("ALTER TABLE history ADD COLUMN space TEXT NOT NULL DEFAULT ''");
+    // Another program may have been faster.
+    if has_it() {
+        return Ok(());
+    }
+    Ok(added?)
 }
 
 fn like(search: &str) -> String {
@@ -252,6 +357,14 @@ mod tests {
             app: "Discord.exe".into(),
             reason: "Default".into(),
             target: "Work".into(),
+            space: String::new(),
+        }
+    }
+
+    fn find(search: &str) -> Filter {
+        Filter {
+            search: search.into(),
+            space: None,
         }
     }
 
@@ -266,10 +379,68 @@ mod tests {
         let (_d, mut h) = open();
         let all: Vec<_> = (0..10).map(|i| entry(i, &format!("https://{i}"))).collect();
         h.append(&all, 6).unwrap();
-        assert_eq!(h.count("").unwrap(), 6);
-        let page = h.page("", 2, 1).unwrap();
+        assert_eq!(h.count(&find("")).unwrap(), 6);
+        let page = h.page(&find(""), 2, 1).unwrap();
         let times: Vec<_> = page.iter().map(|r| r.entry.time).collect();
         assert_eq!(times, [8, 7]);
+    }
+
+    #[test]
+    fn an_older_database_gains_the_space() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("h.db");
+        Connection::open(&path)
+            .unwrap()
+            .execute_batch(
+                "CREATE TABLE history (id INTEGER PRIMARY KEY, time INTEGER NOT NULL,
+                 url TEXT NOT NULL, app TEXT NOT NULL, reason TEXT NOT NULL, target TEXT NOT NULL);
+                 INSERT INTO history (time, url, app, reason, target) VALUES (1, 'u', '', '', '');",
+            )
+            .unwrap();
+        for i in 2..4 {
+            let mut h = History::open(&path).unwrap();
+            h.append(&[entry(i, "https://a").in_space("Work")], 99)
+                .unwrap();
+        }
+        let rows = History::open(&path).unwrap().page(&find(""), 9, 0).unwrap();
+        let spaces: Vec<_> = rows.iter().map(|r| r.entry.space.as_str()).collect();
+        assert_eq!(spaces, ["Work", "Work", ""]);
+    }
+
+    #[test]
+    fn names_of_spaces_become_ids_once() {
+        let (_d, mut h) = open();
+        let config = Config::parse(
+            r#"{"home":{"name":"Me"},"spaces":[{"id":"w","name":"Work"},{"id":"x","name":"home"}]}"#,
+        )
+        .unwrap();
+        let noted = ["Me", "Work", "home", "", "Gone"];
+        let all: Vec<_> = (0..)
+            .zip(noted)
+            .map(|(i, name)| entry(-i, "https://a").in_space(name))
+            .collect();
+        h.append(&all, 99).unwrap();
+        let spaces = |h: &History| -> Vec<String> {
+            let rows = h.page(&find(""), 9, 0).unwrap();
+            rows.into_iter().map(|r| r.entry.space).collect()
+        };
+        h.note_spaces_by_id(&config).unwrap();
+        assert_eq!(spaces(&h), [HOME, "w", "x", "", "Gone"]);
+        h.note_spaces_by_id(&config).unwrap();
+        assert_eq!(spaces(&h), [HOME, "w", "x", "", "Gone"]);
+    }
+
+    #[test]
+    fn choices_are_recent_and_made_by_hand() {
+        let (_d, mut h) = open();
+        let now = Entry::now("https://new", None, CHOSEN_BY_HAND, "a");
+        let old = Entry {
+            time: now.time - CHOICE_AGE_SECS - 60,
+            ..now.clone()
+        };
+        let by_rule = Entry::now("https://rule", None, "Rule #1: x", "a");
+        h.append(&[old, now.clone(), by_rule], 99).unwrap();
+        assert_eq!(h.choices().unwrap(), [now]);
     }
 
     #[test]
@@ -279,10 +450,10 @@ mod tests {
         let at = |time| entry(time, "https://a");
         h.append(&[at(DAY * 9), at(DAY * 5), at(DAY * 9 + 1)], 99)
             .unwrap();
-        let days = h.days("").unwrap();
+        let days = h.days(&find("")).unwrap();
         assert_eq!(days.iter().map(|d| d.count).collect::<Vec<_>>(), [2, 1]);
         assert!(days[0].day > days[1].day && days[0].day.starts_with("1970-01-"));
-        assert!(h.days("nothing").unwrap().is_empty());
+        assert!(h.days(&find("nothing")).unwrap().is_empty());
     }
 
     #[test]
@@ -290,10 +461,39 @@ mod tests {
         let (_d, mut h) = open();
         h.append(&[entry(1, "https://a/100%"), entry(2, "https://a/b_c")], 99)
             .unwrap();
-        assert_eq!(h.count("%").unwrap(), 1);
-        assert_eq!(h.count("_").unwrap(), 1);
-        assert_eq!(h.count("discord").unwrap(), 2);
-        assert_eq!(h.page("' OR 1=1 --", 9, 0).unwrap().len(), 0);
+        assert_eq!(h.count(&find("%")).unwrap(), 1);
+        assert_eq!(h.count(&find("_")).unwrap(), 1);
+        assert_eq!(h.count(&find("discord")).unwrap(), 2);
+        assert_eq!(h.page(&find("' OR 1=1 --"), 9, 0).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn each_space_has_its_own_links() {
+        let (_d, mut h) = open();
+        let links: Vec<_> = ["w", "w", "", HOME, "Gone"]
+            .iter()
+            .zip(1..)
+            .map(|(space, time)| entry(time, "https://a").in_space(space))
+            .collect();
+        h.append(&links, 99).unwrap();
+        let of = |id: &str, search: &str| Filter {
+            space: Some(OfSpace { id: id.into() }),
+            ..find(search)
+        };
+        let (work, home) = (of("w", ""), of(HOME, ""));
+        let times = |f: &Filter| {
+            let rows = h.page(f, 9, 0).unwrap();
+            rows.iter().map(|r| r.entry.time).collect::<Vec<_>>()
+        };
+        assert_eq!((times(&work), times(&home)), (vec![2, 1], vec![4, 3]));
+        assert_eq!(times(&find("")).len(), 5);
+        assert!(find("").is_everything() && !home.is_everything() && !find("a").is_everything());
+        assert_eq!(h.count(&of("w", "nothing")).unwrap(), 0);
+        let day = h.days(&work).unwrap()[0].day.clone();
+        h.remove_day(&day, &work).unwrap();
+        assert_eq!(h.count(&find("")).unwrap(), 3);
+        h.clear(&home).unwrap();
+        assert_eq!(h.page(&find(""), 9, 0).unwrap()[0].entry.space, "Gone");
     }
 
     #[test]
@@ -301,11 +501,11 @@ mod tests {
         let (dir, mut h) = open();
         h.append(&[entry(1, "https://secret-one"), entry(2, "https://b")], 99)
             .unwrap();
-        let id = h.page("", 1, 0).unwrap()[0].id;
+        let id = h.page(&find(""), 1, 0).unwrap()[0].id;
         h.remove(id).unwrap();
-        assert_eq!(h.count("").unwrap(), 1);
-        h.clear().unwrap();
-        assert_eq!(h.count("").unwrap(), 0);
+        assert_eq!(h.count(&find("")).unwrap(), 1);
+        h.clear(&find("")).unwrap();
+        assert_eq!(h.count(&find("")).unwrap(), 0);
         for file in std::fs::read_dir(dir.path().join("sub")).unwrap() {
             let bytes = std::fs::read(file.unwrap().path()).unwrap_or_default();
             assert!(!bytes.windows(10).any(|w| w == b"secret-one"));
@@ -323,18 +523,18 @@ mod tests {
             entry(DAY * 9 + 2, "https://bxc"),
         ];
         h.append(&links, 99).unwrap();
-        let day = h.days("").unwrap()[0].day.clone();
+        let day = h.days(&find("")).unwrap()[0].day.clone();
 
-        h.remove_day(&day, "b_c").unwrap();
-        assert_eq!(h.count("").unwrap(), 3);
-        assert_eq!(h.count("b_c").unwrap(), 1);
+        h.remove_day(&day, &find("b_c")).unwrap();
+        assert_eq!(h.count(&find("")).unwrap(), 3);
+        assert_eq!(h.count(&find("b_c")).unwrap(), 1);
 
-        h.remove_day("", "").unwrap();
-        h.remove_day("no such day", "").unwrap();
-        assert_eq!(h.count("").unwrap(), 3);
+        h.remove_day("", &find("")).unwrap();
+        h.remove_day("no such day", &find("")).unwrap();
+        assert_eq!(h.count(&find("")).unwrap(), 3);
 
-        h.remove_day(&day, "discord").unwrap();
-        let left = h.page("", 9, 0).unwrap();
+        h.remove_day(&day, &find("discord")).unwrap();
+        let left = h.page(&find(""), 9, 0).unwrap();
         assert_eq!(left.len(), 1);
         assert_eq!(left[0].entry.url, "https://older/b_c");
         for file in std::fs::read_dir(dir.path().join("sub")).unwrap() {
@@ -351,7 +551,7 @@ mod tests {
             {"timestamp":"2026-12-26 12:05 AM","url":"https://old"}
         ]"#;
         assert_eq!(h.import_legacy(json, 99).unwrap(), 2);
-        let rows = h.page("", 9, 0).unwrap();
+        let rows = h.page(&find(""), 9, 0).unwrap();
         assert_eq!(rows[0].entry.url, "https://new");
         assert_eq!(rows[0].entry.app, "");
         assert_eq!(rows[0].entry.time - rows[1].entry.time, 18 * 3600 + 58 * 60);

@@ -165,7 +165,9 @@ end;
 procedure CancelButtonClick(CurPageID: Integer; var Cancel, Confirm: Boolean);
 begin
   { Nothing is left to interrupt then. }
-  Confirm := not HasFailed;
+  Confirm := not (HasFailed or IsOwnLook);
+  if IsOwnLook and not HasFailed then
+    Cancel := WantsToLeave;
 end;
 
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);

@@ -2,6 +2,7 @@
   import { tick } from 'svelte';
   import { api } from '../lib/api';
   import { newApps, removeApp, uniqueKey } from '../lib/logic';
+  import { withApps } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import type { DetectedApp, LinkApp } from '../lib/types';
   import AppEditor from '../components/AppEditor.svelte';
@@ -10,6 +11,7 @@
   import PageHeader from '../components/PageHeader.svelte';
   import ProgramIcon from '../components/ProgramIcon.svelte';
   import Segmented from '../components/Segmented.svelte';
+  import UnusedList from '../components/UnusedList.svelte';
 
   type When = 'offer' | 'always';
   const WHEN: { value: When; label: string }[] = [
@@ -31,15 +33,33 @@
   let addButton = $state<HTMLElement>();
 
   const c = $derived(store.draft);
-  const apps = $derived(Object.entries(c.apps));
+  const hasSpaces = $derived(c.spaces.length > 0);
+  const isUsed = (key: string) => !store.own.unused_apps.includes(key);
+  const apps = $derived(Object.entries(c.apps).filter(([key]) => isUsed(key)));
+  const unused = $derived(Object.entries(c.apps).filter(([key]) => !isUsed(key)));
   const rulesUsing = (key: string) => c.rules.filter((r) => r.open_app === key).length;
 
   function commit(app: LinkApp) {
     // Browsers share the history's name column, so their keys are taken too.
     const key = editing?.key ?? uniqueKey(app.name, { ...c.browsers, ...c.apps });
-    store.patch({ apps_found: true, apps: { ...c.apps, [key]: app } });
+    if (editing?.key === null) store.draft = withApps(c, store.space.id, { [key]: app });
+    else store.patch({ apps_found: true, apps: { ...c.apps, [key]: app } });
     editing = null;
   }
+
+  function setUsed(key: string, isWanted: boolean) {
+    const others = store.own.unused_apps.filter((k) => k !== key);
+    store.patch({ apps_found: true });
+    store.setOwn({ unused_apps: isWanted ? others : [...others, key] });
+  }
+
+  function setAlways(key: string, isAlways: boolean) {
+    const others = store.own.always_apps.filter((k) => k !== key);
+    store.patch({ apps_found: true });
+    store.setOwn({ always_apps: isAlways ? [...others, key] : others });
+  }
+
+  const mayRemove = (key: string) => (rulesUsing(key) > 0 || hasSpaces ? (removing = key) : remove(key));
 
   function remove(key: string) {
     store.patch(removeApp(c, key));
@@ -60,14 +80,14 @@
 
   function addPicked() {
     const added = (found ?? []).filter((d) => picked.includes(d.key));
-    store.patch({ apps_found: true, apps: { ...c.apps, ...Object.fromEntries(added.map((d) => [d.key, d.app])) } });
+    store.draft = withApps(c, store.space.id, Object.fromEntries(added.map((d) => [d.key, d.app])));
     found = null;
   }
 </script>
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="Apps" hint="Apps that can open links themselves, such as Steam or YouTube.">
+    <PageHeader title="Apps" hint={hasSpaces ? 'Those you use in this space.' : 'Apps that can open links themselves, such as Steam or YouTube.'}>
       <button bind:this={addButton} type="button" class="btn" onclick={() => (editing = { key: null, app: EMPTY })}>Add manually</button>
       <button type="button" class="btn btn-primary" disabled={isDetecting} onclick={detect}>
         {isDetecting ? 'Searching…' : 'Find installed'}
@@ -84,16 +104,22 @@
           </div>
           <Segmented
             label="When a link fits {app.name}"
-            value={app.always ? 'always' : 'offer'}
+            value={store.own.always_apps.includes(key) ? 'always' : 'offer'}
             options={WHEN}
-            onchange={(when) => store.patch({ apps_found: true, apps: { ...c.apps, [key]: { ...app, always: when === 'always' } } })}
+            onchange={(when) => setAlways(key, when === 'always')}
           />
           <button type="button" class="icon-btn" aria-label="Edit {app.name}" onclick={() => (editing = { key, app })}>
             <Icon name="edit" size={16} />
           </button>
-          <button type="button" class="icon-btn" aria-label="Remove {app.name}" onclick={() => (rulesUsing(key) > 0 ? (removing = key) : remove(key))}>
-            <Icon name="trash" size={16} />
-          </button>
+          {#if hasSpaces}
+            <button type="button" class="icon-btn" aria-label="Do not use {app.name} in {store.space.name}" data-tip="Do not use in {store.space.name}" onclick={() => setUsed(key, false)}>
+              <Icon name="close" size={16} />
+            </button>
+          {:else}
+            <button type="button" class="icon-btn" aria-label="Remove {app.name}" onclick={() => mayRemove(key)}>
+              <Icon name="trash" size={16} />
+            </button>
+          {/if}
         </li>
       {:else}
         <li class="text-muted py-16 text-center">No apps yet. “Find installed” adds desktop apps that Gatekeeper knows and web apps from your browsers.</li>
@@ -102,6 +128,9 @@
     {#if apps.length > 0}
       <p class="text-muted mt-4 text-xs">Rules come first: a rule for a site decides even if an app always opens it.</p>
     {/if}
+    <UnusedList items={unused} nameOf={(key) => c.apps[key]?.name ?? key} onuse={(key) => setUsed(key, true)} onremove={mayRemove}>
+      {#snippet icon(app)}<ProgramIcon {app} size={20} />{/snippet}
+    </UnusedList>
   </div>
 </div>
 
@@ -116,7 +145,10 @@
     onclose={() => (removing = null)}
     onsubmit={() => removing && remove(removing)}
   >
-    <p class="text-muted">{count === 1 ? 'One rule opens' : `${count} rules open`} links in it. {count === 1 ? 'It' : 'They'} will use your default browser instead.</p>
+    <p class="text-muted">
+      {hasSpaces ? 'This removes it from all spaces.' : ''}
+      {#if count > 0}{count === 1 ? 'One rule opens' : `${count} rules open`} links in it. {count === 1 ? 'It' : 'They'} will use your default browser instead.{/if}
+    </p>
     {#snippet actions()}<button class="btn btn-danger">Remove</button>{/snippet}
   </Modal>
 {/if}

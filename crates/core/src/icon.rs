@@ -229,6 +229,55 @@ pub fn pixels(icon: HICON) -> Option<Pixels> {
     }
 }
 
+/// The icon with a dot of this colour, `0xRRGGBB`, in its lower right corner.
+pub fn with_dot(icon: HICON, rgb: u32) -> Option<Owned<HICON>> {
+    let mut image = pixels(icon)?;
+    draw_dot(&mut image, rgb);
+    let (width, height) = (image.width as i32, image.height as i32);
+    let bgra: Vec<u8> = image
+        .rgba
+        .chunks_exact(4)
+        .flat_map(|p| [p[2], p[1], p[0], p[3]])
+        .collect();
+    // SAFETY: `bgra` holds every row of a 32-bit bitmap of this size, and the
+    // bitmap lives until the icon has its copy.
+    unsafe {
+        let color = CreateBitmap(width, height, 1, 32, Some(bgra.as_ptr().cast()));
+        if color.is_invalid() {
+            return None;
+        }
+        let color = Owned::new(color);
+        let size = SIZE {
+            cx: width,
+            cy: height,
+        };
+        icon_from(*color, size)
+    }
+}
+
+/// With a transparent ring, so that it stands out from what is below.
+fn draw_dot(image: &mut Pixels, rgb: u32) {
+    const RADIUS: f32 = 0.23;
+    const RING: f32 = 0.08;
+    let side = image.width as f32;
+    let (radius, center) = (side * RADIUS, side * (1.0 - RADIUS));
+    let [_, red, green, blue] = rgb.to_be_bytes();
+    let width = image.width as usize;
+    for (i, pixel) in image.rgba.chunks_exact_mut(4).enumerate() {
+        let at = |n: usize| n as f32 + 0.5 - center;
+        let distance = at(i % width).hypot(at(i / width));
+        // How much of the pixel is inside a circle.
+        let inside = |radius: f32| (radius + 0.5 - distance).clamp(0.0, 1.0);
+        let (dot, ring) = (inside(radius), inside(radius + side * RING));
+        if dot > 0.0 {
+            let alpha = (dot * 255.0).round() as u8;
+            pixel.copy_from_slice(&[red, green, blue, alpha]);
+        } else {
+            pixel[3] = (f32::from(pixel[3]) * (1.0 - ring)).round() as u8;
+        }
+    }
+}
+
 fn to_rgba(bgra: Vec<u8>) -> Vec<u8> {
     // Very old icons carry no transparency, which reads as fully transparent.
     let is_opaque = bgra.chunks_exact(4).all(|p| p[3] == 0);
@@ -249,6 +298,20 @@ mod tests {
         assert_eq!((p.width, p.height, p.rgba.len()), (32, 32, 32 * 32 * 4));
         assert!(p.rgba.chunks_exact(4).any(|c| c[3] == u8::MAX));
         assert!(of_program(r"C:\gone.exe", 32).is_none());
+    }
+
+    #[test]
+    fn a_dot_covers_only_its_corner() {
+        let explorer = format!(r"{}\explorer.exe", std::env::var("WINDIR").unwrap());
+        let icon = of_program(&explorer, 32).unwrap();
+        let (before, after) = (
+            pixels(*icon).unwrap(),
+            pixels(*with_dot(*icon, 0x12_34_56).unwrap()).unwrap(),
+        );
+        let at = |p: &Pixels, x: usize, y: usize| p.rgba[(y * 32 + x) * 4..][..4].to_vec();
+        assert_eq!(at(&after, 24, 24), [0x12, 0x34, 0x56, 0xff]);
+        assert_eq!(at(&after, 8, 16), at(&before, 8, 16));
+        assert_eq!(at(&after, 31, 31)[3], 0);
     }
 
     #[test]

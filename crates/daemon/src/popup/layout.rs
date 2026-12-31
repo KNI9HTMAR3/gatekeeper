@@ -1,6 +1,6 @@
 //! Popup geometry in device-independent pixels, plus screen placement.
 
-use super::model::Remember;
+use super::model::{Face, Model, Remember};
 
 pub const WIDTH: f32 = 340.0;
 pub const PADDING: f32 = 6.0;
@@ -16,6 +16,11 @@ const SITE_CHIP: f32 = 62.0;
 const APP_CHIP: f32 = 62.0;
 const PRIVATE_CHIP: f32 = 62.0;
 const COPY_CHIP: f32 = 70.0;
+const CODE_CHIP: f32 = 34.0;
+const BUTTON: f32 = 62.0;
+/// Side of the white square with the QR code.
+const CODE: f32 = 248.0;
+const CAPTION: f32 = 32.0;
 const CURSOR_GAP: i32 = 14;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -47,6 +52,9 @@ pub enum Hit {
     Remember(Remember),
     Private,
     Copy,
+    Code,
+    /// Index into `Model::buttons`.
+    Button(usize),
     Nothing,
 }
 
@@ -54,17 +62,79 @@ pub enum Hit {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Layout {
     slots: usize,
+    face: Face,
+    buttons: usize,
 }
 
 impl Layout {
-    pub fn new(items: usize) -> Self {
+    fn new(items: usize) -> Self {
         Self {
             slots: items.clamp(1, MAX_ROWS),
+            face: Face::List,
+            buttons: 0,
+        }
+    }
+
+    pub fn of(model: &Model) -> Self {
+        Self::new(model.len()).fitted_to(model)
+    }
+
+    /// For what the popup shows now, with as many rows as before.
+    pub fn fitted_to(self, model: &Model) -> Self {
+        Self {
+            face: model.face(),
+            buttons: model.buttons().len(),
+            ..self
         }
     }
 
     pub fn height(self) -> f32 {
-        HEADER + self.slots as f32 * ROW + PADDING + FOOTER
+        let body = match self.face {
+            Face::List => self.slots as f32 * ROW + PADDING,
+            // Its only button is beside the text.
+            Face::Note if self.buttons < 2 => return HEADER,
+            Face::Note => self.buttons as f32 * ROW + PADDING,
+            Face::Code => CODE + CAPTION,
+        };
+        HEADER + body + FOOTER
+    }
+
+    pub fn code(self) -> Rect {
+        let left = (WIDTH - CODE) / 2.0;
+        Rect {
+            left,
+            top: HEADER,
+            right: left + CODE,
+            bottom: HEADER + CODE,
+        }
+    }
+
+    pub fn caption(self) -> Rect {
+        Rect {
+            left: PADDING,
+            top: HEADER + CODE,
+            right: WIDTH - PADDING,
+            bottom: HEADER + CODE + CAPTION,
+        }
+    }
+
+    /// Below a code the first one is on the right. A message has rows like the
+    /// list, or a single chip.
+    pub fn button(self, index: usize) -> Rect {
+        if self.face == Face::Note {
+            return if self.buttons < 2 {
+                self.copy_chip()
+            } else {
+                self.slot(index)
+            };
+        }
+        let f = self.footer().inset(CHIP_INSET, CHIP_INSET);
+        let right = f.right - index as f32 * (BUTTON + CHIP_GAP);
+        Rect {
+            left: right - BUTTON,
+            right,
+            ..f
+        }
     }
 
     /// First row shown so that `selected` stays visible.
@@ -135,7 +205,32 @@ impl Layout {
         }
     }
 
+    pub fn code_chip(self) -> Rect {
+        let copy = self.copy_chip();
+        Rect {
+            left: copy.left - CHIP_GAP - CODE_CHIP,
+            right: copy.left - CHIP_GAP,
+            ..copy
+        }
+    }
+
     pub fn hit(self, x: f32, y: f32, selected: usize, rows: usize) -> Hit {
+        let button = (0..self.buttons).find(|&i| self.button(i).contains(x, y));
+        if let Some(i) = button {
+            return Hit::Button(i);
+        }
+        if self.face == Face::Note {
+            return Hit::Nothing;
+        }
+        if self.copy_chip().contains(x, y) {
+            return Hit::Copy;
+        }
+        if self.code_chip().contains(x, y) {
+            return Hit::Code;
+        }
+        if self.face == Face::Code {
+            return Hit::Nothing;
+        }
         for which in [Remember::Domain, Remember::App] {
             if self.chip(which).contains(x, y) {
                 return Hit::Remember(which);
@@ -143,9 +238,6 @@ impl Layout {
         }
         if self.private_chip().contains(x, y) {
             return Hit::Private;
-        }
-        if self.copy_chip().contains(x, y) {
-            return Hit::Copy;
         }
         let first = self.scroll(selected);
         (0..self.slots)
@@ -175,10 +267,15 @@ pub fn place(cursor: (i32, i32), size: (i32, i32), area: Area) -> (i32, i32) {
     } else {
         above
     };
+    keep_inside((x, y), size, area)
+}
+
+/// The nearest place to `corner` where all of it is on screen.
+pub fn keep_inside(corner: (i32, i32), size: (i32, i32), area: Area) -> (i32, i32) {
     // `max` last: on a screen smaller than the popup its top left stays visible.
     (
-        x.min(area.right - size.0).max(area.left),
-        y.min(area.bottom - size.1).max(area.top),
+        corner.0.min(area.right - size.0).max(area.left),
+        corner.1.min(area.bottom - size.1).max(area.top),
     )
 }
 
@@ -237,5 +334,46 @@ mod tests {
         assert_eq!(l.hit(170.0, foot, 0, 12), Hit::Remember(Remember::App));
         assert_eq!(l.hit(300.0, foot, 0, 12), Hit::Private);
         assert_eq!(l.hit(300.0, 26.0, 0, 12), Hit::Copy);
+        assert_eq!(l.hit(240.0, 26.0, 0, 12), Hit::Code);
+    }
+
+    #[test]
+    fn a_message_has_rows_or_a_single_chip() {
+        let with = |buttons| Layout {
+            face: Face::Note,
+            buttons,
+            ..Layout::new(3)
+        };
+        // As tall as a list with two browsers.
+        let l = with(2);
+        assert_eq!(l.height(), Layout::new(2).height());
+        assert_eq!(l.hit(50.0, HEADER + 1.0, 0, 3), Hit::Button(0));
+        assert_eq!(l.hit(50.0, HEADER + ROW + 1.0, 0, 3), Hit::Button(1));
+        assert_eq!(l.hit(300.0, 26.0, 0, 3), Hit::Nothing);
+        assert_eq!(l.hit(300.0, l.height() - 9.0, 0, 3), Hit::Nothing);
+        let l = with(1);
+        assert_eq!(l.height(), HEADER);
+        assert_eq!(l.hit(300.0, 26.0, 0, 3), Hit::Button(0));
+        assert_eq!(l.hit(50.0, 26.0, 0, 3), Hit::Nothing);
+    }
+
+    #[test]
+    fn other_faces_have_buttons_instead_of_the_list() {
+        let with = |face| Layout {
+            face,
+            buttons: 2,
+            ..Layout::new(3)
+        };
+        let l = with(Face::Code);
+        let foot = l.height() - FOOTER / 2.0;
+        assert_eq!(l.hit(300.0, foot, 0, 3), Hit::Button(0));
+        assert_eq!(l.hit(240.0, foot, 0, 3), Hit::Button(1));
+        assert_eq!(l.hit(90.0, foot, 0, 3), Hit::Nothing);
+        assert_eq!(l.hit(50.0, HEADER + 1.0, 0, 3), Hit::Nothing);
+        assert_eq!(l.hit(300.0, 26.0, 0, 3), Hit::Copy);
+        // A code at the bottom of the screen moves up as far as it has to.
+        let size = (340, with(Face::Code).height() as i32);
+        assert_eq!(keep_inside((5, 900), size, MAIN), (5, 1032 - size.1));
+        assert_eq!(keep_inside((5, 100), size, MAIN), (5, 100));
     }
 }

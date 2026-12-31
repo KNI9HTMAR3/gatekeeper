@@ -1,9 +1,11 @@
 //! The browser selector. The window is created once, hidden, and reused.
 
-mod clipboard;
+pub mod clipboard;
+mod code;
 mod layout;
 mod model;
 mod render;
+mod window;
 
 use std::{
     cell::RefCell,
@@ -12,39 +14,37 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gatekeeper_core::{config::Theme, launch, log, rules::Target};
+use gatekeeper_core::{config::Config, launch, log, rules::Target};
+pub use window::is_shown_by_any;
 use windows::{
     core::{w, Result, BOOL},
     Win32::{
-        Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
+        Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM},
         Graphics::{
             Dwm::{
-                DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_TRANSITIONS_FORCEDISABLED,
+                DWMWA_BORDER_COLOR, DWMWA_TRANSITIONS_FORCEDISABLED,
                 DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
             },
-            Gdi::{
-                BeginPaint, EndPaint, GetMonitorInfoW, InvalidateRect, MonitorFromPoint,
-                UpdateWindow, MONITORINFO, MONITOR_DEFAULTTONEAREST, PAINTSTRUCT,
-            },
+            Gdi::{BeginPaint, EndPaint, InvalidateRect, UpdateWindow, PAINTSTRUCT},
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
-            HiDpi::{GetDpiForMonitor, GetDpiForSystem, MDT_EFFECTIVE_DPI},
+            Controls::WM_MOUSELEAVE,
+            HiDpi::GetDpiForSystem,
             Input::KeyboardAndMouse::{
-                GetDoubleClickTime, GetKeyState, SendInput, SetFocus, INPUT, INPUT_MOUSE,
+                GetDoubleClickTime, GetKeyState, TrackMouseEvent, TME_LEAVE, TRACKMOUSEEVENT,
                 VIRTUAL_KEY, VK_BACK, VK_CONTROL, VK_DOWN, VK_ESCAPE, VK_NUMPAD0, VK_NUMPAD9,
                 VK_RETURN, VK_TAB, VK_UP,
             },
             WindowsAndMessaging::{
-                CallNextHookEx, CreateWindowExW, DefWindowProcW, EndMenu, FindWindowW,
-                GetForegroundWindow, GetWindowRect, IsWindowVisible, KillTimer, LoadCursorW,
-                PostMessageW, RegisterClassExW, SetForegroundWindow, SetTimer, SetWindowPos,
-                SetWindowsHookExW, ShowWindow, UnhookWindowsHookEx, CS_DROPSHADOW, HHOOK,
-                HWND_TOPMOST, IDC_ARROW, MSLLHOOKSTRUCT, SWP_NOACTIVATE, SW_HIDE, SW_SHOWNA,
-                WA_INACTIVE, WH_MOUSE_LL, WM_ACTIVATE, WM_APP, WM_CHAR, WM_CLOSE, WM_ERASEBKGND,
-                WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEMOVE,
-                WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_SYSCHAR, WM_SYSKEYDOWN, WM_TIMER,
-                WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
+                CallNextHookEx, CreateWindowExW, DefWindowProcW, EndMenu, GetForegroundWindow,
+                GetWindowRect, KillTimer, LoadCursorW, PostMessageW, RegisterClassExW, SetTimer,
+                SetWindowPos, SetWindowsHookExW, ShowWindow, UnhookWindowsHookEx, CS_DROPSHADOW,
+                HHOOK, HWND_TOPMOST, IDC_ARROW, MSLLHOOKSTRUCT, SWP_NOACTIVATE, SWP_NOZORDER,
+                SW_HIDE, SW_SHOWNA, WA_INACTIVE, WH_MOUSE_LL, WM_ACTIVATE, WM_APP, WM_CHAR,
+                WM_CLOSE, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN,
+                WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_RBUTTONDOWN, WM_SYSCHAR, WM_SYSKEYDOWN,
+                WM_TIMER, WNDCLASSEXW, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_POPUP,
             },
         },
     },
@@ -52,11 +52,12 @@ use windows::{
 
 use self::{
     layout::{Area, Hit, Layout, WIDTH},
-    model::{IconSource, Key, Model, Outcome},
-    render::{load_icons, palette, to_px, IconKey, LoadedIcons, Renderer, View},
+    model::{Face, IconSource, Key, Model, Outcome},
+    render::{load_icons, palette, to_px, IconKey, LoadedIcons, Palette, Renderer, View},
+    window::{monitor_at, set_attribute, take_focus},
 };
 use crate::{
-    app::{App, Pending},
+    app::{Active, App, Cause, Pending},
     work::Click,
 };
 
@@ -69,6 +70,8 @@ const WM_ICONS: u32 = WM_APP + 2;
 static LOADED: Mutex<Vec<LoadedIcons>> = Mutex::new(Vec::new());
 /// How long "Copied" stays readable.
 const COPIED_MS: u32 = 500;
+/// How long the name of a space that was turned on stays.
+const NOTICE_MS: u32 = 1200;
 /// Bit of a key message's LPARAM: the key was already down.
 const WAS_DOWN: isize = 1 << 30;
 /// Setting this logs how long the popup took to appear.
@@ -88,9 +91,13 @@ struct Popup {
 
 struct Shown {
     pending: Pending,
+    /// Why there was a popup at first. In another space it can be blocked.
+    origin: Cause,
     model: Model,
     layout: Layout,
-    theme: Theme,
+    /// Top left corner as first shown, and the part of the screen it must stay in.
+    place: ((i32, i32), Area),
+    colors: Palette,
     dpi: u32,
     /// Position when shown. The popup may open under a resting pointer, which
     /// must not change the selection.
@@ -105,6 +112,16 @@ struct Shown {
 }
 
 impl Shown {
+    /// The link went elsewhere, so nothing has to open when the popup closes.
+    fn is_done(&self) -> bool {
+        self.is_copied || self.model.was_scanned
+    }
+
+    /// Only tells the user something, for a moment.
+    fn is_notice(&self) -> bool {
+        self.pending.cause == Cause::Switched
+    }
+
     fn is_settling(&self) -> bool {
         self.settles_at.is_some_and(|t| Instant::now() < t)
     }
@@ -169,19 +186,6 @@ pub fn create(app: Arc<App>) -> Result<()> {
     Ok(())
 }
 
-fn set_attribute<T>(window: HWND, attribute: i32, value: &T) {
-    // SAFETY: `value` is valid for its own size. Older Windows versions reject
-    // unknown attributes, which only affects looks.
-    let _ = unsafe {
-        DwmSetWindowAttribute(
-            window,
-            windows::Win32::Graphics::Dwm::DWMWINDOWATTRIBUTE(attribute),
-            std::ptr::from_ref(value).cast(),
-            size_of::<T>() as u32,
-        )
-    };
-}
-
 /// Refresh what was loaded ahead of time.
 pub fn config_changed() {
     let missing = with(|p| {
@@ -190,8 +194,8 @@ pub fn config_changed() {
         // SAFETY: no arguments.
         let dpi = unsafe { GetDpiForSystem() };
         let browsers = config
-            .popup_items
-            .iter()
+            .all_spaces()
+            .flat_map(|s| config.popup_items_in(s))
             .filter_map(|i| config.browsers.get(&i.browser))
             .map(|b| IconSource::Program(b.command.clone()));
         let apps = config.apps.values().map(IconSource::of);
@@ -200,13 +204,14 @@ pub fn config_changed() {
         let sample = Pending {
             request: Default::default(),
             url: "https://example.com/abcdefghijklmnopqrstuvwxyz?0123456789".into(),
-            fallback: false,
+            cause: Cause::Click { fallback: false },
+            space: None,
         };
         let model = Model::new(&sample, config, 0);
         let view = View {
             model: &model,
-            layout: Layout::new(model.len()),
-            colors: palette(config.theme),
+            layout: Layout::of(&model),
+            colors: &palette(config.theme, &model),
             dpi,
             is_copied: false,
         };
@@ -244,20 +249,16 @@ fn icons_loaded() {
     redraw();
 }
 
-/// The same, asked from another process.
-pub fn is_shown_by_any() -> bool {
-    // SAFETY: a 'static class name, and a window that may already be gone.
-    unsafe { FindWindowW(w!("GatekeeperPopup"), None).is_ok_and(|w| IsWindowVisible(w).as_bool()) }
-}
-
 pub fn is_open() -> bool {
-    with(|p| p.current.is_some()).unwrap_or(false)
+    with(|p| p.current.as_ref().is_some_and(|s| !s.is_notice())).unwrap_or(false)
 }
 
 /// Show the popup for a click, or queue it behind the one already open.
 pub fn show(click: Click) {
     let is_idle = with(|p| {
         p.waiting.push_back(click);
+        // Links do not wait for a notice, and neither does the next one.
+        p.current.take_if(|s| s.is_notice());
         match &mut p.current {
             Some(shown) => {
                 shown.model.queued = p.waiting.len();
@@ -276,7 +277,7 @@ pub fn show(click: Click) {
 /// Stop showing links and return those without an answer.
 pub fn take_all() -> Vec<Pending> {
     with(|p| {
-        let current = p.current.take().filter(|s| !s.is_copied);
+        let current = p.current.take().filter(|s| !s.is_done());
         let shown = current.map(|s| s.pending);
         let waiting = p.waiting.drain(..).map(|(pending, _)| pending);
         shown.into_iter().chain(waiting).collect()
@@ -284,30 +285,53 @@ pub fn take_all() -> Vec<Pending> {
     .unwrap_or_default()
 }
 
+fn model_of(pending: &Pending, active: &Active, queued: usize) -> Model {
+    let config = &active.config;
+    let model = Model::new(pending, config, queued);
+    let source = pending.request.source_app.as_deref();
+    let decision = active.rules.evaluate(&pending.url, source, config);
+    match &decision.target {
+        _ if pending.cause == Cause::Blocked => {
+            let rule = decision.rule.and_then(|i| config.rules.get(i));
+            model.blocked_by(rule, config)
+        }
+        Target::Browser(key) if decision.is_private => model.privately(key, config),
+        _ => model,
+    }
+}
+
 fn show_next(is_follow_up: bool) {
-    // SAFETY: no arguments. An open tray menu would take our key presses; this
-    // fails when there is none.
-    let _ = unsafe { EndMenu() };
+    let takes_keys = with(|p| p.waiting.front().map(|(p, _)| p.cause != Cause::Switched));
+    if takes_keys.flatten() == Some(true) {
+        // SAFETY: no arguments. An open tray menu would take our key presses;
+        // this fails when there is none.
+        let _ = unsafe { EndMenu() };
+    }
     // SAFETY: no arguments.
     let double_click = Duration::from_millis(unsafe { GetDoubleClickTime() }.into());
-    let Some((window, area, theme, received, missing)) = with(|p| {
-        let (pending, received) = p.waiting.pop_front()?;
-        let active = p.app.active();
-        let model = Model::new(&pending, &active.config, p.waiting.len());
-        let layout = Layout::new(model.len());
+    let Some((window, area, border, received, missing, notice)) = with(|p| {
+        let (mut pending, received) = p.waiting.pop_front()?;
+        let active = p.app.active_for(&pending);
+        // What is on screen counts, even if it is time for another space meanwhile.
+        pending.space = Some(active.config.active_space().id.clone());
+        let model = model_of(&pending, &active, p.waiting.len());
+        let layout = Layout::of(&model);
         let (work, dpi) = monitor_at(pending.request.cursor);
         let size = (to_px(WIDTH, dpi), to_px(layout.height(), dpi));
         let (x, y) = layout::place(pending.request.cursor, size, work);
-        let theme = active.config.theme;
+        let colors = palette(active.config.theme, &model);
         // Normally none. A screen with another scale needs other sizes.
         let icons = model.items().iter().map(|i| i.icon.clone());
         let missing = p.renderer.missing_icons(icons, dpi);
         p.generation += 1;
+        let notice = (pending.cause == Cause::Switched).then_some(p.generation);
         p.current = Some(Shown {
+            origin: pending.cause,
             pending,
             model,
             layout,
-            theme,
+            place: ((x, y), work),
+            colors,
             dpi,
             mouse: None,
             pressed: None,
@@ -315,12 +339,12 @@ fn show_next(is_follow_up: bool) {
             is_copied: false,
         });
         let area = (x, y, size.0, size.1);
-        Some((p.window, area, theme, received, missing))
+        let border = COLORREF(colors.border_colorref());
+        Some((p.window, area, border, received, missing, notice))
     })
     .flatten() else {
         return;
     };
-    let border = COLORREF(palette(theme).border_colorref());
     set_attribute(window, DWMWA_BORDER_COLOR.0, &border);
     // SAFETY: our own window, and no borrow of POPUP is held.
     let (painted, has_focus) = unsafe {
@@ -331,6 +355,11 @@ fn show_next(is_follow_up: bool) {
         // Paint first: taking the focus can wait for the app that has it.
         let _ = ShowWindow(window, SW_SHOWNA);
         redraw();
+        // The user goes on with whatever they were doing.
+        if let Some(generation) = notice {
+            SetTimer(Some(window), generation as usize, NOTICE_MS, None);
+            return;
+        }
         let painted = received.elapsed();
         (painted, take_focus(window))
     };
@@ -358,52 +387,6 @@ fn watch_mouse(p: &mut Popup) {
     }
 }
 
-/// Windows only lets the app that received the last input take the focus. A link
-/// opened by a background program carries no such right, so claim it with an
-/// empty mouse event, which moves and clicks nothing.
-fn take_focus(window: HWND) -> bool {
-    let nothing = INPUT {
-        r#type: INPUT_MOUSE,
-        ..Default::default()
-    };
-    // SAFETY: our own window; the input struct is passed with its size.
-    unsafe {
-        let _ = SetForegroundWindow(window);
-        if GetForegroundWindow() != window {
-            SendInput(&[nothing], size_of::<INPUT>() as i32);
-            let _ = SetForegroundWindow(window);
-        }
-        let _ = SetFocus(Some(window));
-        GetForegroundWindow() == window
-    }
-}
-
-fn monitor_at(cursor: (i32, i32)) -> (Area, u32) {
-    let point = POINT {
-        x: cursor.0,
-        y: cursor.1,
-    };
-    let mut info = MONITORINFO {
-        cbSize: size_of::<MONITORINFO>() as u32,
-        ..Default::default()
-    };
-    let (mut dpi, mut dpi_y) = (96, 96);
-    // SAFETY: valid out pointers; on failure the defaults remain.
-    unsafe {
-        let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
-        let _ = GetMonitorInfoW(monitor, &mut info);
-        let _ = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi, &mut dpi_y);
-    }
-    let r = info.rcWork;
-    let area = Area {
-        left: r.left,
-        top: r.top,
-        right: r.right,
-        bottom: r.bottom,
-    };
-    (area, dpi)
-}
-
 fn redraw() {
     if let Some(window) = with(|p| p.window) {
         // SAFETY: our own window. UpdateWindow paints before returning.
@@ -414,8 +397,61 @@ fn redraw() {
     }
 }
 
+/// Another space was turned on: show the link as that one would.
+pub fn space_changed() {
+    let changed = with(|p| {
+        let id = p.app.active().config.active_space().id.clone();
+        let shown = p.current.as_mut().filter(|s| !s.is_copied)?;
+        let pending = p.app.moved(&shown.pending, shown.origin, &id);
+        let active = p.app.active_for(&pending);
+        let model = model_of(&pending, &active, shown.model.queued).after(&shown.model);
+        shown.layout = Layout::of(&model);
+        shown.colors = palette(active.config.theme, &model);
+        (shown.pending, shown.model) = (pending, model);
+        let icons = shown.model.items().iter().map(|i| i.icon.clone());
+        Some((p.window, p.renderer.missing_icons(icons, shown.dpi)))
+    });
+    if let Some(Some((window, missing))) = changed {
+        load_in_background(window, missing);
+        resize();
+    }
+}
+
+/// The popup now shows something of another size.
+fn resize() {
+    let Some(Some((window, (x, y), size))) = with(|p| {
+        let shown = p.current.as_mut()?;
+        shown.layout = shown.layout.fitted_to(&shown.model);
+        // What is under the pointer now was not what it pointed at.
+        shown.mouse = None;
+        let height = to_px(shown.layout.height(), shown.dpi);
+        let size = (to_px(WIDTH, shown.dpi), height);
+        let (corner, area) = shown.place;
+        Some((p.window, layout::keep_inside(corner, size, area), size))
+    }) else {
+        return;
+    };
+    // SAFETY: our own window, and no borrow of POPUP is held.
+    let moved = unsafe {
+        SetWindowPos(
+            window,
+            None,
+            x,
+            y,
+            size.0,
+            size.1,
+            SWP_NOACTIVATE | SWP_NOZORDER,
+        )
+    };
+    if let Err(e) = moved {
+        log::write(&format!("popup not resized: {e}"));
+    }
+    redraw();
+}
+
 enum Close {
     Dismiss,
+    OpenAnyway,
     Choose(Target),
 }
 
@@ -436,6 +472,15 @@ fn close(how: Close) {
         }
         let _ = ShowWindow(window, SW_HIDE);
     }
+    if matches!(how, Close::OpenAnyway) && app.asks_unblocked(&shown.pending) {
+        let cause = Cause::Click { fallback: false };
+        let asked = Pending {
+            cause,
+            ..shown.pending
+        };
+        with(|p| p.waiting.push_front((asked, Instant::now())));
+        return show_next(true);
+    }
     let busy = app.begin_work();
     std::thread::spawn(move || {
         let _busy = busy;
@@ -447,7 +492,8 @@ fn close(how: Close) {
 /// Runs off the UI thread: starting a process and saving a rule can be slow.
 fn finish(app: &App, shown: &Shown, how: Close) {
     let target = match how {
-        Close::Dismiss if shown.is_copied => return,
+        Close::OpenAnyway => return app.open_anyway(&shown.pending),
+        Close::Dismiss if shown.is_done() => return,
         Close::Dismiss => return app.dismissed(&shown.pending),
         Close::Choose(target) => target,
     };
@@ -459,7 +505,15 @@ fn finish(app: &App, shown: &Shown, how: Close) {
         target => app.open_chosen(&shown.pending, target),
     }
     if let Some(rule) = rule {
-        if let Err(e) = app.update(|c| c.with_remembered(rule)) {
+        let remember = |c: &Config| match &shown.pending.space {
+            Some(id) => Config {
+                space: c.space.clone(),
+                picked_at: c.picked_at,
+                ..c.in_space(id).with_remembered(rule)
+            },
+            None => c.with_remembered(rule),
+        };
+        if let Err(e) = app.update(remember) {
             log::write(&format!("choice not remembered: {e}"));
         }
     }
@@ -469,7 +523,9 @@ fn apply(outcome: Outcome) {
     match outcome {
         Outcome::Ignored => {}
         Outcome::Redraw => redraw(),
+        Outcome::Resize => resize(),
         Outcome::Dismiss => close(Close::Dismiss),
+        Outcome::OpenAnyway => close(Close::OpenAnyway),
         Outcome::Copy => copy_link(),
         Outcome::Choose(target) => close(Close::Choose(target)),
     }
@@ -499,7 +555,8 @@ fn copy_link() {
     }
 }
 
-fn copied_long_enough(window: HWND, timer: usize) {
+/// "Copied" or a notice was there long enough to read.
+fn time_is_up(window: HWND, timer: usize) {
     // SAFETY: our own window and timer.
     let _ = unsafe { KillTimer(Some(window), timer) };
     if with(|p| p.current.is_some() && p.generation as usize == timer) == Some(true) {
@@ -527,6 +584,7 @@ fn key_from(vk: VIRTUAL_KEY) -> Option<Key> {
         VIRTUAL_KEY(0x4B) if has_ctrl => Key::Filter,
         VIRTUAL_KEY(0x43) if has_ctrl => Key::Copy,
         VIRTUAL_KEY(0x50) if has_ctrl => Key::Private,
+        VIRTUAL_KEY(0x51) if has_ctrl => Key::Code,
         VIRTUAL_KEY(c @ (0x30..=0x39 | 0x41..=0x5A)) => Key::Char(char::from(c as u8)),
         VIRTUAL_KEY(c) if (VK_NUMPAD0.0..=VK_NUMPAD9.0).contains(&c) => {
             Key::Char(char::from(b'0' + (c - VK_NUMPAD0.0) as u8))
@@ -551,12 +609,26 @@ fn hit(shown: &Shown, at: (i32, i32)) -> Hit {
         .hit(x, y, shown.model.selected, shown.model.len())
 }
 
+/// Ask for `WM_MOUSELEAVE`, which comes once each time.
+fn notice_leaving(window: HWND) {
+    let mut event = TRACKMOUSEEVENT {
+        cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
+        dwFlags: TME_LEAVE,
+        hwndTrack: window,
+        dwHoverTime: 0,
+    };
+    // SAFETY: the struct is complete. A failure only leaves a row highlighted.
+    let _ = unsafe { TrackMouseEvent(&mut event) };
+}
+
 fn mouse_moved(at: (i32, i32)) {
     on_model(|s| {
         let has_moved = s.mouse.is_some_and(|m| m != at);
         s.mouse = Some(at);
         match hit(s, at) {
             Hit::Row(row) if has_moved => s.model.select(row),
+            Hit::Button(i) if has_moved => s.model.point_at(i),
+            _ if has_moved => s.model.point_away(),
             _ => Outcome::Ignored,
         }
     });
@@ -581,6 +653,8 @@ fn released(at: (i32, i32)) {
             Hit::Remember(what) if s.model.can_remember(what) => s.model.toggle_remember(what),
             Hit::Private => s.model.toggle_private(),
             Hit::Copy => Outcome::Copy,
+            Hit::Code => s.model.toggle_code(),
+            Hit::Button(i) => s.model.push(i),
             _ => Outcome::Ignored,
         }
     });
@@ -617,7 +691,7 @@ fn paint(window: HWND) {
             let view = View {
                 model: &shown.model,
                 layout: shown.layout,
-                colors: palette(shown.theme),
+                colors: &shown.colors,
                 dpi: shown.dpi,
                 is_copied: shown.is_copied,
             };
@@ -644,7 +718,7 @@ extern "system" fn window_proc(
         }
         WM_ICONS => icons_loaded(),
         WM_DISMISS => dismissed(window, lparam.0, wparam.0 == 1),
-        WM_TIMER => copied_long_enough(window, wparam.0),
+        WM_TIMER => time_is_up(window, wparam.0),
         WM_CLOSE => close(Close::Dismiss),
         // Alt can be the popup key, which turns key presses into WM_SYSKEYDOWN.
         WM_KEYDOWN | WM_SYSKEYDOWN => match key_from(VIRTUAL_KEY(wparam.0 as u16)) {
@@ -660,10 +734,19 @@ extern "system" fn window_proc(
         }
         // Default handling would beep.
         WM_SYSCHAR => {}
-        WM_MOUSEMOVE => mouse_moved(point_from(lparam)),
+        WM_MOUSEMOVE => {
+            notice_leaving(window);
+            mouse_moved(point_from(lparam));
+        }
+        WM_MOUSELEAVE => on_model(|s| s.model.point_away()),
         WM_LBUTTONDOWN => pressed(point_from(lparam)),
         WM_LBUTTONUP => released(point_from(lparam)),
         WM_MOUSEWHEEL => {
+            // Must not move from "Close" to "Open anyway" unnoticed.
+            let has_list = |s: &mut Shown| s.model.face() == Face::List;
+            if with(|p| p.current.as_mut().is_some_and(has_list)) != Some(true) {
+                return LRESULT(0);
+            }
             let is_up = (wparam.0 >> 16) as u16 as i16 > 0;
             on_model(|s| s.model.press(if is_up { Key::Up } else { Key::Down }));
         }

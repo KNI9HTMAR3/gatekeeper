@@ -1,8 +1,10 @@
 <script lang="ts">
   import { conditionOf, labelOf, nextShortcut, withShortcut } from '../lib/logic';
+  import { rulesIn } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import type { Modifier } from '../lib/types';
   import ProgramIcon from '../components/ProgramIcon.svelte';
+  import HotkeyField from '../components/HotkeyField.svelte';
   import Icon from '../components/Icon.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Reorder from '../components/Reorder.svelte';
@@ -18,14 +20,16 @@
   ];
 
   const c = $derived(store.draft);
+  const isUsed = (key: string) => key in c.browsers && !store.own.unused_browsers.includes(key);
   const items = $derived(
-    c.popup_items.filter(
-      (item, i, all) => item.browser in c.browsers && all.findIndex((o) => o.browser === item.browser) === i,
+    store.own.popup_items.filter(
+      (item, i, all) => isUsed(item.browser) && all.findIndex((o) => o.browser === item.browser) === i,
     ),
   );
-  const hidden = $derived(Object.keys(c.browsers).filter((k) => !items.some((i) => i.browser === k)));
-  const asking = $derived(c.rules.filter((r) => r.ask && r.enabled));
-  const apps = $derived(Object.values(c.apps));
+  const hidden = $derived(Object.keys(c.browsers).filter((k) => isUsed(k) && !items.some((i) => i.browser === k)));
+  const { own, shared } = $derived(rulesIn(c, store.space.id));
+  const asking = $derived([...own, ...shared].filter((r) => r.ask && r.enabled));
+  const apps = $derived(Object.entries(c.apps).filter(([key]) => !store.own.unused_apps.includes(key)).map(([, app]) => app));
   /** The browser whose key is being set. */
   let listening = $state<string | null>(null);
 
@@ -36,7 +40,7 @@
     event.stopPropagation();
     const isClear = event.key === 'Backspace' || event.key === 'Delete';
     if (/^[a-z0-9]$/i.test(event.key) || isClear) {
-      store.patch({ popup_items: withShortcut(items, index, isClear ? '' : event.key.toUpperCase()) });
+      store.setOwn({ popup_items: withShortcut(items, index, isClear ? '' : event.key.toUpperCase()) });
     } else if (event.key !== 'Escape') return;
     listening = null;
   }
@@ -49,7 +53,7 @@
     <div class="grid grid-cols-[minmax(300px,360px)_1fr] gap-10 max-[860px]:grid-cols-1">
       <!-- Looks like the real popup, so what you arrange is what you get. -->
       <div>
-        <div class={['border-line-strong bg-surface overflow-hidden rounded-lg border shadow-lg', !c.popup_enabled && 'opacity-50']}>
+        <div class={['border-line-strong bg-surface overflow-hidden rounded-lg border shadow-lg', !store.own.popup_enabled && 'opacity-50']}>
           <div class="px-4 pt-3 pb-1.5">
             <p class="font-semibold">github.com</p>
             <p class="text-muted text-xs">/KNI9HTMAR3/gatekeeper</p>
@@ -60,7 +64,7 @@
               label="Browsers in the popup"
               keyOf={(i) => i.browser}
               nameOf={(i) => labelOf(c, i.browser)}
-              onmove={(popup_items) => store.patch({ popup_items })}
+              onmove={(popup_items) => store.setOwn({ popup_items })}
             >
               {#snippet row(item, index)}
                 <div class="hover:bg-hover flex h-10 items-center gap-2.5 rounded-md px-1.5">
@@ -70,7 +74,7 @@
                     type="button"
                     class="icon-btn opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                     aria-label="Hide {labelOf(c, item.browser)}"
-                    onclick={() => store.patch({ popup_items: items.filter((i) => i !== item) })}
+                    onclick={() => store.setOwn({ popup_items: items.filter((i) => i !== item) })}
                   >
                     <Icon name="close" size={14} />
                   </button>
@@ -110,7 +114,7 @@
               <button
                 type="button"
                 class="hover:bg-hover group -mx-2 flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left"
-                onclick={() => store.patch({ popup_items: [...items, { browser: key, shortcut: nextShortcut(items) }] })}
+                onclick={() => store.setOwn({ popup_items: [...items, { browser: key, shortcut: nextShortcut(items) }] })}
               >
                 <ProgramIcon browser={c.browsers[key]} />
                 <span class="min-w-0 flex-1 truncate">{labelOf(c, key)}</span>
@@ -127,15 +131,15 @@
     <div class="mt-10">
       <Section title="When it shows">
         <Setting title="Popup" hint="Turn off to always follow your rules">
-          <Toggle checked={c.popup_enabled} label="Popup" onchange={(popup_enabled) => store.patch({ popup_enabled })} />
+          <Toggle checked={store.own.popup_enabled} label="Popup" onchange={(popup_enabled) => store.setOwn({ popup_enabled })} />
         </Setting>
         <Setting title="Hold to show it" hint="Hold this key while clicking a link">
           <Segmented
             label="Popup key"
-            value={c.popup_keybind}
+            value={store.own.popup_keybind}
             options={KEYS}
-            disabled={!c.popup_enabled}
-            onchange={(popup_keybind) => store.patch({ popup_keybind })}
+            disabled={!store.own.popup_enabled}
+            onchange={(popup_keybind) => store.setOwn({ popup_keybind })}
           />
         </Setting>
         <Setting
@@ -159,14 +163,19 @@
         <Setting title="If closed without choosing" hint="When you held the key">
           <Segmented
             label="If closed without choosing"
-            value={c.keybind_click_action === 'popup_fallback' ? 'popup_fallback' : 'popup_only'}
+            value={store.own.keybind_click_action === 'popup_fallback' ? 'popup_fallback' : 'popup_only'}
             options={[
               { value: 'popup_only', label: 'Do nothing' },
               { value: 'popup_fallback', label: 'Follow rules' },
             ]}
-            disabled={!c.popup_enabled}
-            onchange={(keybind_click_action) => store.patch({ keybind_click_action })}
+            disabled={!store.own.popup_enabled}
+            onchange={(keybind_click_action) => store.setOwn({ keybind_click_action })}
           />
+        </Setting>
+      </Section>
+      <Section title={c.spaces.length > 0 ? 'All spaces' : 'Shortcut'}>
+        <Setting title="Open a copied link" hint="Copy a link in any program, then press this">
+          <HotkeyField value={c.copied_link_key} purpose="copied_link" other={c.next_space_key} label="Key for a copied link" onchange={(copied_link_key) => store.patch({ copied_link_key })} />
         </Setting>
       </Section>
     </div>

@@ -4,13 +4,15 @@ use std::collections::HashSet;
 
 use gatekeeper_core::{
     apps,
-    config::{Config, LinkApp, Rule, RuleKind},
+    config::{ClickAction, Config, LinkApp, Rule, RuleKind},
     launch,
     rules::Target,
+    spaces::Space,
     webapps, weburl,
 };
 
-use crate::app::Pending;
+use super::code::Code;
+use crate::app::{Cause, Pending};
 
 const MAX_FILTER: usize = 40;
 
@@ -55,6 +57,44 @@ pub enum Remember {
     App,
 }
 
+/// What the popup shows of the space it is for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Badge {
+    pub name: String,
+    /// In the icon font of Windows.
+    pub glyph: char,
+    /// `0xRRGGBB`
+    pub color: u32,
+}
+
+/// What the popup shows below its title.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Face {
+    /// Where the link can open.
+    List,
+    /// The link as a QR code.
+    Code,
+    /// A message.
+    Note,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Button {
+    Close,
+    OpenAnyway,
+    Back,
+}
+
+impl Button {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Close => "Close",
+            Self::OpenAnyway => "Open anyway",
+            Self::Back => "Back",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
     Up,
@@ -69,6 +109,8 @@ pub enum Key {
     Copy,
     /// Ctrl+P
     Private,
+    /// Ctrl+Q
+    Code,
     /// A letter or digit key by position, regardless of held modifiers. Shift
     /// is often still down from forcing the popup.
     Char(char),
@@ -86,14 +128,19 @@ impl Key {
 pub enum Outcome {
     Ignored,
     Redraw,
+    /// Shows something of another size now.
+    Resize,
     Dismiss,
+    OpenAnyway,
     Copy,
     Choose(Target),
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Model {
     items: Vec<Item>,
+    pub cause: Cause,
+    url: String,
     /// Indices into `items` that pass the filter.
     visible: Vec<usize>,
     pub selected: usize,
@@ -101,28 +148,35 @@ pub struct Model {
     pub remember: Remember,
     /// Open in a private window.
     pub is_private: bool,
+    /// Asked for, even if no browser of this space can do it.
+    wants_private: bool,
     pub host: String,
     pub rest: String,
     pub app: Option<String>,
     pub queued: usize,
+    is_code: bool,
+    /// Made when first asked for. `None` also if the link is too long.
+    pub code: Option<Code>,
+    /// The code was on screen, so the link may be open on a phone.
+    pub was_scanned: bool,
+    /// The one that counts for this link.
+    pub space: Badge,
+    /// What a message says.
+    pub note: String,
+    /// The one Enter presses.
+    pub button: usize,
 }
 
 impl Model {
     pub fn new(pending: &Pending, config: &Config, queued: usize) -> Self {
-        let browsers = config.popup_items.iter().filter_map(|p| {
-            let browser = config.browsers.get(&p.browser)?;
-            let label = config.label(&p.browser);
-            Some(Item {
-                target: Target::Browser(p.browser.clone()),
-                initial: initial(&label),
-                label,
-                shortcut: parse_shortcut(&p.shortcut),
-                icon: IconSource::Program(browser.command.clone()),
-                has_private: launch::private_switch(browser).is_some(),
-            })
-        });
+        let space = config.active_space();
+        let browsers = config
+            .popup_items_in(space)
+            .iter()
+            .filter(|p| config.uses_browser(&p.browser, space))
+            .filter_map(|p| browser_item(config, &p.browser, &p.shortcut));
         // Apps first: they only show up for the few links they understand.
-        let items: Vec<Item> = app_items(&pending.url, config)
+        let items: Vec<Item> = app_items(&pending.url, config, space)
             .into_iter()
             .chain(browsers)
             .collect();
@@ -134,8 +188,152 @@ impl Model {
             host,
             app: pending.request.source_app.clone(),
             queued,
-            ..Self::default()
+            cause: pending.cause,
+            url: pending.url.clone(),
+            space: Badge {
+                name: space.name.clone(),
+                glyph: space.glyph(),
+                color: space.rgb(config.theme),
+            },
+            selected: 0,
+            filter: None,
+            remember: Remember::Off,
+            is_private: false,
+            wants_private: false,
+            is_code: false,
+            code: None,
+            was_scanned: false,
+            note: match pending.cause {
+                Cause::NoLink => "Copy a web address first, then try again.".into(),
+                Cause::Switched => what_happens_in(space, config),
+                _ => String::new(),
+            },
+            button: 0,
         }
+    }
+
+    /// Say which kind of rule keeps the link from opening.
+    pub fn blocked_by(self, rule: Option<&Rule>, config: &Config) -> Self {
+        let note = match rule {
+            Some(r) if !r.spaces.is_empty() => {
+                format!("Blocked while {} is on", config.active_space().name)
+            }
+            Some(r) if r.schedule.is_some() => "Blocked at this time by one of your rules".into(),
+            _ => "Blocked by one of your rules".into(),
+        };
+        Self { note, ..self }
+    }
+
+    /// Keep what the user did before this space was turned on.
+    pub fn after(mut self, before: &Self) -> Self {
+        if before.wants_private && !self.is_private {
+            self.toggle_private();
+            // A space with other browsers brings it back.
+            self.wants_private = true;
+        }
+        if self.can_remember(before.remember) {
+            self.remember = before.remember;
+        }
+        if before.is_code {
+            self.toggle_code();
+        }
+        self.was_scanned |= before.was_scanned;
+        self
+    }
+
+    /// Colour of what is turned on in the popup.
+    pub fn accent(&self) -> Option<u32> {
+        Some(self.space.color)
+    }
+
+    pub fn face(&self) -> Face {
+        match self.cause {
+            Cause::Blocked | Cause::NoLink | Cause::Switched => Face::Note,
+            _ if self.is_code => Face::Code,
+            _ => Face::List,
+        }
+    }
+
+    pub fn buttons(&self) -> &'static [Button] {
+        match self.face() {
+            Face::List => &[],
+            Face::Code => &[Button::Close, Button::Back],
+            Face::Note if self.cause == Cause::Blocked => &[Button::Close, Button::OpenAnyway],
+            Face::Note if self.cause == Cause::Switched => &[],
+            Face::Note => &[Button::Close],
+        }
+    }
+
+    /// The pointer is over a button.
+    pub fn point_at(&mut self, index: usize) -> Outcome {
+        if index >= self.buttons().len() || index == self.button {
+            return Outcome::Ignored;
+        }
+        self.button = index;
+        Outcome::Redraw
+    }
+
+    /// The pointer is over nothing any more. Enter must not open a blocked link
+    /// only because the pointer once crossed that choice.
+    pub fn point_away(&mut self) -> Outcome {
+        match self.face() {
+            Face::Note => self.point_at(0),
+            _ => Outcome::Ignored,
+        }
+    }
+
+    pub fn push(&mut self, index: usize) -> Outcome {
+        match self.buttons().get(index) {
+            Some(Button::Close) => Outcome::Dismiss,
+            Some(Button::OpenAnyway) => Outcome::OpenAnyway,
+            Some(Button::Back) => self.toggle_code(),
+            None => Outcome::Ignored,
+        }
+    }
+
+    /// Only web links mean anything to a phone.
+    pub fn can_show_code(&self) -> bool {
+        matches!(weburl::scheme(&self.url).as_deref(), Some("http" | "https"))
+    }
+
+    pub fn toggle_code(&mut self) -> Outcome {
+        if !self.can_show_code() || self.face() == Face::Note {
+            return Outcome::Ignored;
+        }
+        self.is_code = !self.is_code;
+        self.button = 0;
+        if self.is_code && self.code.is_none() {
+            self.code = Code::of(&self.url);
+            self.was_scanned = self.code.is_some();
+        }
+        Outcome::Resize
+    }
+
+    /// Keys while there are buttons instead of the list.
+    fn press_button(&mut self, key: Key) -> Outcome {
+        let is_code = self.face() == Face::Code;
+        match key {
+            Key::Enter => self.push(self.button),
+            Key::Escape | Key::Code if is_code => self.toggle_code(),
+            Key::Escape => Outcome::Dismiss,
+            Key::Copy if is_code => Outcome::Copy,
+            Key::Tab | Key::Up | Key::Down if self.buttons().len() > 1 => {
+                self.button = (self.button + 1) % self.buttons().len();
+                Outcome::Redraw
+            }
+            _ => Outcome::Ignored,
+        }
+    }
+
+    /// Start with private windows, because a rule wants `browser` to open the
+    /// link in one. The user can still switch that off.
+    pub fn privately(mut self, browser: &str, config: &Config) -> Self {
+        let is_it = |i: &Item| matches!(&i.target, Target::Browser(key) if key == browser);
+        if !self.items.iter().any(is_it) {
+            self.items.extend(browser_item(config, browser, ""));
+        }
+        self.toggle_private();
+        self
     }
 
     pub fn visible(&self) -> impl Iterator<Item = &Item> {
@@ -175,6 +373,7 @@ impl Model {
             return Outcome::Ignored;
         }
         self.is_private = !self.is_private;
+        self.wants_private = self.is_private;
         self.remember = Remember::Off;
         self.set_filter(self.filter.clone())
     }
@@ -201,6 +400,9 @@ impl Model {
     }
 
     pub fn press(&mut self, key: Key) -> Outcome {
+        if self.face() != Face::List {
+            return self.press_button(key);
+        }
         match key {
             Key::Up => self.step(self.len().saturating_sub(1)),
             Key::Down => self.step(1),
@@ -218,6 +420,7 @@ impl Model {
             Key::Escape => Outcome::Dismiss,
             Key::Copy => Outcome::Copy,
             Key::Private => self.toggle_private(),
+            Key::Code => self.toggle_code(),
             Key::Filter => {
                 let next = self.filter.is_none().then(String::new);
                 self.set_filter(next)
@@ -243,7 +446,11 @@ impl Model {
     /// Typed text, which only matters while filtering.
     pub fn type_char(&mut self, c: char) -> Outcome {
         match self.filter.clone() {
-            Some(mut text) if !c.is_control() && text.chars().count() < MAX_FILTER => {
+            Some(mut text)
+                if self.face() == Face::List
+                    && !c.is_control()
+                    && text.chars().count() < MAX_FILTER =>
+            {
                 text.push(c);
                 self.set_filter(Some(text))
             }
@@ -274,7 +481,7 @@ impl Model {
         let (browser, open_app) = match target {
             Target::Browser(key) => (key.clone(), String::new()),
             Target::App(key) => (String::new(), key.clone()),
-            Target::Protocol(_) | Target::Ask => return None,
+            Target::Protocol(_) | Target::Ask | Target::Block => return None,
         };
         let (kind, pattern) = match self.remember {
             Remember::Off => return None,
@@ -291,20 +498,43 @@ impl Model {
     }
 }
 
+fn what_happens_in(space: &Space, config: &Config) -> String {
+    match config.click_action_in(space) {
+        ClickAction::Rules => {
+            let default = config.default_browser_in(space);
+            format!("Default browser: {}", config.label(default))
+        }
+        _ => "Asks where to open links".into(),
+    }
+}
+
 fn initial(name: &str) -> char {
     name.chars().next().unwrap_or('?')
 }
 
-fn app_items(url: &str, config: &Config) -> Vec<Item> {
+fn browser_item(config: &Config, key: &str, shortcut: &str) -> Option<Item> {
+    let browser = config.browsers.get(key)?;
+    let label = config.label(key);
+    Some(Item {
+        target: Target::Browser(key.to_owned()),
+        initial: initial(&label),
+        label,
+        shortcut: parse_shortcut(shortcut),
+        icon: IconSource::Program(browser.command.clone()),
+        has_private: launch::private_switch(browser).is_some(),
+    })
+}
+
+fn app_items(url: &str, config: &Config, space: &Space) -> Vec<Item> {
     /// These mean something else while Ctrl is held, which can be the popup key.
-    const RESERVED: [char; 3] = ['C', 'K', 'P'];
+    const RESERVED: [char; 4] = ['C', 'K', 'P', 'Q'];
     let mut used: HashSet<char> = config
-        .popup_items
+        .popup_items_in(space)
         .iter()
         .filter_map(|p| parse_shortcut(&p.shortcut))
         .chain(RESERVED)
         .collect();
-    apps::offers(config, url)
+    apps::offers(config, space, url)
         .into_iter()
         .filter_map(|key| Some((key, config.apps.get(key)?)))
         .map(|(key, app)| {
@@ -342,149 +572,4 @@ fn rest_of(url: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use gatekeeper_core::route::Request;
-
-    use super::*;
-
-    fn model(app: Option<&str>) -> Model {
-        let config = Config::parse(
-            r#"{"browsers":{"a":{"command":"a"},"Work":{"command":"w"},"c":{"command":"c"}},
-                "popup_items":[{"browser":"a","shortcut":"1"},{"browser":"gone","shortcut":"9"},
-                               {"browser":"Work","shortcut":"w"},{"browser":"c","shortcut":"long"}]}"#,
-        )
-        .unwrap();
-        let pending = Pending {
-            request: Request {
-                source_app: app.map(Into::into),
-                ..Request::default()
-            },
-            url: "https://Sub.a.com/path?q=1".into(),
-            fallback: false,
-        };
-        Model::new(&pending, &config, 0)
-    }
-
-    fn browser(key: &str) -> Target {
-        Target::Browser(key.into())
-    }
-
-    fn chosen(key: &str) -> Outcome {
-        Outcome::Choose(browser(key))
-    }
-
-    fn with_apps(url: &str) -> Model {
-        let config = Config::parse(
-            r#"{"browsers":{"a":{"command":"chrome.exe"},"b":{"command":"tool.exe"}},
-                "popup_items":[{"browser":"a","shortcut":"s"},{"browser":"b","shortcut":"2"}],
-                "apps":{"steam":{"name":"Steam","sites":["steam.test"],"link":"steam:{url}"},
-                        "mpv":{"name":"mpv","sites":["steam.test/video"],"command":"mpv.exe","shortcut":"v"}}}"#,
-        )
-        .unwrap();
-        let pending = Pending {
-            request: Request::default(),
-            url: url.into(),
-            fallback: false,
-        };
-        Model::new(&pending, &config, 0)
-    }
-
-    #[test]
-    fn apps_show_up_only_for_their_links() {
-        let labels = |m: &Model| m.visible().map(|i| i.label.clone()).collect::<Vec<_>>();
-        assert_eq!(labels(&with_apps("https://other.test/")), ["A", "B"]);
-        let mut m = with_apps("https://steam.test/video/1");
-        assert_eq!(labels(&m), ["Open in Steam", "Open in mpv", "A", "B"]);
-        // S belongs to a browser, so Steam gets its next letter.
-        let keys: Vec<_> = m.visible().filter_map(|i| i.shortcut).collect();
-        assert_eq!(keys, ['T', 'V', 'S', '2']);
-        let steam = Target::App("steam".into());
-        assert_eq!(m.press(Key::Char('T')), Outcome::Choose(steam.clone()));
-        m.press(Key::Tab);
-        let rule = m.rule_for(&steam).unwrap();
-        assert_eq!(
-            (rule.open_app.as_str(), rule.browser.as_str()),
-            ("steam", "")
-        );
-    }
-
-    #[test]
-    fn private_leaves_only_browsers_that_can_and_saves_nothing() {
-        let mut m = with_apps("https://steam.test/video/1");
-        m.press(Key::Tab);
-        assert_eq!(m.press(Key::Private), Outcome::Redraw);
-        assert_eq!(m.len(), 1);
-        assert!(m.rule_for(&browser("a")).is_none() && !m.can_remember(Remember::Domain));
-        assert_eq!(m.press(Key::Char('2')), Outcome::Ignored);
-        assert_eq!(m.press(Key::Char('S')), chosen("a"));
-        m.press(Key::Private);
-        assert_eq!(m.len(), 4);
-        // None of these browsers has a known private mode.
-        assert_eq!(model(None).press(Key::Private), Outcome::Ignored);
-    }
-
-    #[test]
-    fn builds_from_config_and_skips_missing_browsers() {
-        let m = model(None);
-        let shortcuts: Vec<_> = m.visible().map(|i| i.shortcut).collect();
-        assert_eq!(shortcuts, [Some('1'), Some('W'), None]);
-        assert_eq!(
-            (m.host.as_str(), m.rest.as_str()),
-            ("sub.a.com", "/path?q=1")
-        );
-    }
-
-    #[test]
-    fn shortcuts_and_arrows_choose() {
-        let mut m = model(None);
-        assert_eq!(m.press(Key::Char('W')), chosen("Work"));
-        assert_eq!(m.press(Key::Char('Z')), Outcome::Ignored);
-        m.press(Key::Up);
-        assert_eq!(m.press(Key::Enter), chosen("c"));
-        m.press(Key::Down);
-        assert_eq!(m.press(Key::Enter), chosen("a"));
-    }
-
-    #[test]
-    fn held_keys_cannot_answer_the_next_link() {
-        for key in [Key::Enter, Key::Escape, Key::Char('1'), Key::Tab, Key::Copy] {
-            assert!(!key.may_repeat(), "{key:?}");
-        }
-        assert!(Key::Down.may_repeat() && Key::Backspace.may_repeat());
-    }
-
-    #[test]
-    fn filtering_takes_over_letters_until_escape() {
-        let mut m = model(None);
-        m.press(Key::Filter);
-        assert_eq!(m.press(Key::Char('1')), Outcome::Ignored);
-        m.type_char('O');
-        assert_eq!(m.len(), 1);
-        assert_eq!(m.press(Key::Enter), chosen("Work"));
-        m.type_char('z');
-        assert_eq!(m.press(Key::Enter), Outcome::Ignored);
-        assert_eq!(m.press(Key::Escape), Outcome::Redraw);
-        assert_eq!(m.len(), 3);
-        assert_eq!(m.press(Key::Escape), Outcome::Dismiss);
-    }
-
-    #[test]
-    fn tab_cycles_only_what_can_be_remembered() {
-        let mut m = model(None);
-        m.press(Key::Tab);
-        assert_eq!(m.remember, Remember::Domain);
-        let rule = m.rule_for(&browser("a")).unwrap();
-        assert_eq!(
-            (rule.kind, rule.pattern.as_str()),
-            (RuleKind::Domain, "sub.a.com")
-        );
-        m.press(Key::Tab);
-        assert_eq!(m.remember, Remember::Off);
-        assert!(m.rule_for(&browser("a")).is_none());
-
-        let mut m = model(Some("Slack.exe"));
-        m.press(Key::Tab);
-        m.press(Key::Tab);
-        assert_eq!(m.rule_for(&browser("a")).unwrap().pattern, "Slack.exe");
-    }
-}
+mod tests;

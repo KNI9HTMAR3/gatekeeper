@@ -82,14 +82,14 @@ describe('merging', () => {
   test('rules follow their browser to its name here', () => {
     const theirs = config({
       browsers: { work: config().browsers.b_two!, a: tool },
-      rules: [rule({ match: 'w.test', browser: 'work' }), rule({ match: 't.test', browser: 'a' }), rule({ match: 'gone.test', browser: 'gone' }), rule({ match: 'ask.test', browser: '', ask: true })],
+      rules: [rule({ match: 'w.test', browser: 'work' }), rule({ match: 't.test', browser: 'a' }), rule({ match: 'gone.test', browser: 'gone' }), rule({ match: 'ask.test', browser: '', ask: true }), rule({ match: 'block.test', browser: '', block: true })],
     });
-    expect(merge(config(), theirs, nothing)).toMatchObject({ rules: 2, leftOut: 2 });
+    expect(merge(config(), theirs, nothing)).toMatchObject({ rules: 3, leftOut: 2 });
     const { config: c, leftOut } = merge(config(), theirs, all(theirs));
     expect(leftOut).toBe(1);
     expect(c.browsers.my_tool).toEqual(tool);
     expect(c.browsers.a).toEqual(config().browsers.a);
-    expect(c.rules.slice(2).map((r) => r.browser)).toEqual(['b_two', 'my_tool', '']);
+    expect(c.rules.slice(2).map((r) => r.browser)).toEqual(['b_two', 'my_tool', '', '']);
     expect(new Set(c.rules.map((r) => r.id)).size).toBe(c.rules.length);
   });
 
@@ -169,4 +169,56 @@ test('setup is for a first start only', () => {
   expect(needsSetup({ ...state, config: empty })).toBe(true);
   expect(needsSetup({ ...state, config: empty, recovered: 'config.broken' })).toBe(false);
   expect(needsSetup({ ...state, config: config() })).toBe(false);
+});
+
+describe('spaces', () => {
+  const look = { icon: 'work', color: 'blue' };
+  const work = { id: 'w', name: 'Work', ...look, default_browser: 'x', popup_items: [{ browser: 'x', shortcut: '1' }, { browser: 'gone', shortcut: '2' }], schedule: { days: [1], from: '09:00', to: '17:00' } };
+  const unused = { id: 'u', name: 'Unused', ...look };
+  const browsers = { x: config().browsers.b_two! };
+  const theirs = config({ browsers, spaces: [work, unused], space: 'w', rules: [rule({ match: 'w.test', browser: 'x', spaces: ['w', 'home'], private: true })] });
+
+  test('those a rule needs come along with it', () => {
+    const { config: next, spaces } = merge(config(), theirs, nothing);
+    expect(spaces).toBe(1);
+    // Without the preferences it must not change where other links go.
+    expect(next.spaces).toEqual([{ id: next.spaces[0]?.id, name: 'Work', ...look }]);
+    expect(next.rules.at(-1)).toMatchObject({ browser: 'b_two', private: true, spaces: [next.spaces[0]?.id, 'home'] });
+    expect(next.space).toBe('');
+    const all = merge(config(), theirs, { ...nothing, hasPreferences: true });
+    expect(all.spaces).toBe(2);
+    expect(all.config.spaces[0]).toMatchObject({ default_browser: 'b_two', popup_items: [{ browser: 'b_two', shortcut: '1' }], schedule: work.schedule });
+    expect(merge(config(), theirs, { ...nothing, rules: 'skip' }).spaces).toBe(0);
+  });
+
+  test('what is not used comes along, under the names here', () => {
+    const more = config({ browsers: { ...browsers, y: { command: 'D:\\chrome.exe', args: ['--profile-directory=Default'] } }, unused_browsers: ['x', 'gone'], unused_apps: ['gone'], default_browser: 'y',
+      spaces: [{ ...work, unused_browsers: ['y'], always_apps: ['gone'], popup_enabled: false }] });
+    const c = merge(config({ unused_apps: ['mine'] }), more, { ...nothing, hasPreferences: true }).config;
+    expect(c).toMatchObject({ unused_browsers: ['b_two'], unused_apps: ['mine'] });
+    expect(c.spaces[0]).toMatchObject({ unused_browsers: [], always_apps: [], popup_enabled: false });
+  });
+
+  test('new programs are for one of the spaces here', () => {
+    const own = config({ spaces: [{ id: 'mine', name: 'Mine', ...look }], space: 'mine' });
+    const more = config({ browsers: { tool }, rules: [] });
+    const c = merge(own, more, all(more)).config;
+    expect([c.unused_browsers, c.spaces[0]?.unused_browsers]).toEqual([['tool'], undefined]);
+    const preferred = merge(own, more, { ...all(more), hasPreferences: true }).config;
+    expect([preferred.unused_browsers, preferred.spaces[0]?.unused_browsers]).toEqual([[], ['tool']]);
+  });
+
+  test('one of the same name is used, and importing twice adds nothing', () => {
+    const once = merge(config({ spaces: [{ id: 'mine', name: 'work', ...look }] }), theirs, nothing).config;
+    expect(once.spaces).toHaveLength(1);
+    expect(once.rules.at(-1)?.spaces).toEqual(['mine', 'home']);
+    expect(merge(once, theirs, nothing)).toMatchObject({ rules: 0, spaces: 0 });
+  });
+
+  test('a rule for an unknown space is turned off', () => {
+    const odd = config({ browsers, rules: [rule({ match: 'o.test', browser: 'x', spaces: ['gone'] })] });
+    const added = merge(config(), odd, nothing).config.rules.at(-1);
+    expect(added).toMatchObject({ enabled: false });
+    expect(added?.spaces).toBeUndefined();
+  });
 });

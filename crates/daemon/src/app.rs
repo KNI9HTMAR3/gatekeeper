@@ -1,7 +1,7 @@
 //! Routing state shared between the pipe, watcher and UI threads.
 
 use std::{
-    sync::{Arc, PoisonError, RwLock},
+    sync::{Arc, Mutex, PoisonError, RwLock},
     time::Duration,
 };
 
@@ -9,10 +9,10 @@ use gatekeeper_core::{
     apps,
     config::{self, Config, ConfigError},
     launch, log, paths,
-    route::{self, Action, Request},
+    route::{self, Action, Request, CHOSEN_BY_HAND},
     rules::{CompiledRules, Decision, Target},
     spool::Entry,
-    sys,
+    sys, weburl,
 };
 
 use crate::{
@@ -26,7 +26,7 @@ const EXIT_TIMEOUT: Duration = Duration::from_secs(5);
 /// One consistent config with its compiled rules.
 pub struct Active {
     pub config: Config,
-    pub rules: CompiledRules,
+    pub rules: Arc<CompiledRules>,
 }
 
 impl Active {
@@ -35,8 +35,32 @@ impl Active {
         for e in rules.errors() {
             log::write(&format!("rule #{} is off: {}", e.index + 1, e.message));
         }
+        let rules = Arc::new(rules);
         Self { config, rules }
     }
+
+    fn in_space(&self, id: &str) -> Self {
+        Self {
+            config: self.config.in_space(id),
+            rules: self.rules.clone(),
+        }
+    }
+}
+
+/// Why there is a popup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cause {
+    /// A click that needs an answer. With `fallback`, the rules decide if the
+    /// user does not.
+    Click { fallback: bool },
+    /// The user brought up a link again. It can be closed without losing one.
+    Again,
+    /// A rule keeps the link from opening.
+    Blocked,
+    /// There was no link to open.
+    NoLink,
+    /// Another space is on. Only says so for a moment.
+    Switched,
 }
 
 /// A click waiting for the user to pick a browser.
@@ -44,35 +68,49 @@ impl Active {
 pub struct Pending {
     pub request: Request,
     pub url: String,
-    pub fallback: bool,
+    pub cause: Cause,
+    /// The space the popup shows it in. Until then, the one that is on counts.
+    pub space: Option<String>,
+}
+
+impl Pending {
+    fn is_click(&self) -> bool {
+        matches!(self.cause, Cause::Click { .. })
+    }
 }
 
 pub struct App {
     active: RwLock<Arc<Active>>,
     history: HistoryWriter,
     work: Arc<Work>,
+    /// The last link that was opened and the app it came from. Never a private
+    /// one, and never written down.
+    last: Mutex<Option<(String, Option<String>)>>,
     pub inbox: Inbox,
 }
 
 impl App {
     pub fn start() -> Self {
-        let config = match config::load_or_recover(&paths::config_file()) {
+        // Without the real names of the spaces, the history has to wait for them.
+        let (config, is_real) = match config::load_or_recover(&paths::config_file()) {
             Ok((snapshot, backup)) => {
                 if let Some(path) = backup {
                     log::write(&format!("unreadable config moved to {}", path.display()));
                 }
-                apps::complete(snapshot.config)
+                (apps::complete(snapshot.config), true)
             }
             Err(e) => {
                 log::write(&format!("using defaults, config not loaded: {e}"));
-                Config::default()
+                (Config::default(), false)
             }
         };
-        let history = HistoryWriter::start(config.history.max_entries);
+        let history =
+            HistoryWriter::start(config.history.max_entries, is_real.then(|| config.clone()));
         Self {
             active: RwLock::new(Arc::new(Active::new(config))),
             history,
             work: Arc::default(),
+            last: Mutex::default(),
             inbox: Inbox::new(),
         }
     }
@@ -88,6 +126,46 @@ impl App {
             .read()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
+    }
+
+    /// The settings that count for this link.
+    pub fn active_for(&self, pending: &Pending) -> Arc<Active> {
+        let active = self.active();
+        match &pending.space {
+            Some(id) => Arc::new(active.in_space(id)),
+            None => active,
+        }
+    }
+
+    /// The same link in another space. `origin` is why there was a popup at first.
+    pub fn moved(&self, pending: &Pending, origin: Cause, space: &str) -> Pending {
+        let moved = Pending {
+            space: Some(space.to_owned()),
+            ..pending.clone()
+        };
+        let active = self.active_for(&moved);
+        let source = moved.request.source_app.as_deref();
+        let decision = active.rules.evaluate(&moved.url, source, &active.config);
+        let cause = match (decision.target, origin) {
+            (Target::Block, _) if !active.config.paused => Cause::Blocked,
+            // Closing the popup opened nothing before, so it still must not.
+            (_, Cause::Blocked) => Cause::Again,
+            _ => origin,
+        };
+        Pending { cause, ..moved }
+    }
+
+    /// Says which space is on now.
+    pub fn announcement(&self) -> Pending {
+        Pending {
+            request: Request {
+                cursor: sys::cursor(),
+                ..Request::default()
+            },
+            url: String::new(),
+            cause: Cause::Switched,
+            space: None,
+        }
     }
 
     fn set_active(&self, config: Config) {
@@ -134,7 +212,16 @@ impl App {
                 return Some(Pending {
                     request,
                     url,
-                    fallback,
+                    cause: Cause::Click { fallback },
+                    space: None,
+                });
+            }
+            Action::Block { url } => {
+                return Some(Pending {
+                    request,
+                    url,
+                    cause: Cause::Blocked,
+                    space: None,
                 });
             }
             Action::Open {
@@ -148,35 +235,131 @@ impl App {
 
     /// The popup was dismissed without a choice.
     pub fn dismissed(&self, pending: &Pending) {
-        if pending.fallback {
+        if pending.cause == (Cause::Click { fallback: true }) {
             self.open_by_rules(pending);
         }
     }
 
-    pub fn open_by_rules(&self, pending: &Pending) {
+    fn last(&self) -> std::sync::MutexGuard<'_, Option<(String, Option<String>)>> {
+        self.last.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn has_last(&self) -> bool {
+        self.last().is_some()
+    }
+
+    /// The last link once more, to open it somewhere else.
+    pub fn last_again(&self) -> Option<Pending> {
+        let (url, source_app) = self.last().clone()?;
+        let cause = self.again(&url, source_app.as_deref());
+        let request = Request {
+            source_app,
+            cursor: sys::cursor(),
+            ..Request::default()
+        };
+        Some(Pending {
+            request,
+            url,
+            cause,
+            space: None,
+        })
+    }
+
+    /// Rules may keep the user from opening a link again, too.
+    fn again(&self, url: &str, source_app: Option<&str>) -> Cause {
         let active = self.active();
+        let decision = active.rules.evaluate(url, source_app, &active.config);
+        match decision.target {
+            Target::Block if !active.config.paused => Cause::Blocked,
+            _ => Cause::Again,
+        }
+    }
+
+    /// A popup for the link in `text`, which the user copied.
+    pub fn copied(&self, text: &str) -> Pending {
+        let active = self.active();
+        let request = Request {
+            cursor: sys::cursor(),
+            ..Request::default()
+        };
+        let Some(link) = weburl::find_link(text) else {
+            return Pending {
+                request,
+                url: String::new(),
+                cause: Cause::NoLink,
+                space: None,
+            };
+        };
+        let url = match active.config.paused {
+            true => link,
+            false => route::cleaned(&link, &active.config),
+        };
+        let cause = self.again(&url, None);
+        Pending {
+            request,
+            url,
+            cause,
+            space: None,
+        }
+    }
+
+    pub fn open_by_rules(&self, pending: &Pending) {
+        let active = self.active_for(pending);
         let app = pending.request.source_app.as_deref();
         let action = route::apply_rules(pending.url.clone(), app, &active.config, &active.rules);
+        self.carry_out(action, pending, &active.config);
+    }
+
+    /// Whether a rule would ask where to open a link that another one blocks.
+    pub fn asks_unblocked(&self, pending: &Pending) -> bool {
+        let active = self.active_for(pending);
+        let app = pending.request.source_app.as_deref();
+        let decision = active
+            .rules
+            .evaluate_unblocked(&pending.url, app, &active.config);
+        decision.target == Target::Ask
+    }
+
+    /// The user wants a blocked link to open after all.
+    pub fn open_anyway(&self, pending: &Pending) {
+        let active = self.active_for(pending);
+        let app = pending.request.source_app.as_deref();
+        let action =
+            route::apply_unblocked(pending.url.clone(), app, &active.config, &active.rules);
+        self.carry_out(action, pending, &active.config);
+    }
+
+    fn carry_out(&self, action: Action, pending: &Pending, config: &Config) {
         if let Action::Open {
             url,
             decision,
             reason,
         } = action
         {
-            self.open(&url, &pending.request, &decision, &reason, &active.config);
+            self.open(&url, &pending.request, &decision, &reason, config);
         }
     }
 
     pub fn open_chosen(&self, pending: &Pending, target: Target) {
-        let decision = Decision { target, rule: None };
-        let config = &self.active().config;
-        self.open(&pending.url, &pending.request, &decision, "Popup", config);
+        let decision = Decision {
+            target,
+            rule: None,
+            is_private: false,
+        };
+        let config = &self.active_for(pending).config;
+        self.open(
+            &pending.url,
+            &pending.request,
+            &decision,
+            CHOSEN_BY_HAND,
+            config,
+        );
     }
 
     /// Leaves no trace in the history, and reports a failure instead of falling
     /// back to a window that is not private.
     pub fn open_privately(&self, pending: &Pending, key: &str) {
-        let active = self.active();
+        let active = self.active_for(pending);
         let Some(browser) = active.config.browsers.get(key) else {
             return log::write("the chosen browser is gone");
         };
@@ -184,7 +367,9 @@ impl App {
             log::write(&format!("could not open a private window: {e}"));
             let text = format!("No private window could be opened.\n\n{e}");
             std::thread::spawn(move || sys::alert(&text));
+            return;
         }
+        *self.last() = None;
     }
 
     fn open(
@@ -196,14 +381,18 @@ impl App {
         config: &Config,
     ) {
         match launch::execute(url, decision, config) {
-            Ok(target) if config.history.enabled => {
-                let app = request.source_app.as_deref();
-                self.history.add(Entry::now(url, app, reason, &target));
+            Ok(_) if decision.is_private => *self.last() = None,
+            Ok(target) => {
+                *self.last() = Some((url.to_owned(), request.source_app.clone()));
+                if config.history.enabled {
+                    let app = request.source_app.as_deref();
+                    self.history
+                        .add(Entry::now(url, app, reason, &target).in_space(config.space_note()));
+                }
             }
-            Ok(_) => {}
             Err(e) => {
                 log::write(&format!("could not open a link: {e}"));
-                let text = format!("No browser could open this link.\n\n{e}");
+                let text = format!("{}\n\n{e}", decision.failure());
                 // Off this thread: it may be the one running the popup.
                 std::thread::spawn(move || sys::alert(&text));
             }
@@ -216,7 +405,8 @@ impl App {
     /// refuses to start programs, so then they can only be counted.
     pub fn shut_down(&self, shown: Vec<Pending>, can_launch: bool) {
         let unseen = self.inbox.close().into_iter().map(|(pending, _)| pending);
-        let left: Vec<_> = shown.into_iter().chain(unseen).collect();
+        let left = shown.into_iter().chain(unseen);
+        let left: Vec<_> = left.filter(Pending::is_click).collect();
         if can_launch {
             left.iter().for_each(|p| self.open_by_rules(p));
         } else if !left.is_empty() {

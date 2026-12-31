@@ -3,6 +3,8 @@
   import type { ClickAction, Theme } from '../lib/types';
   import Backup from '../components/Backup.svelte';
   import BrowserSelect from '../components/BrowserSelect.svelte';
+  import HotkeyField from '../components/HotkeyField.svelte';
+  import SpaceSettings from '../components/SpaceSettings.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Section from '../components/Section.svelte';
   import Segmented from '../components/Segmented.svelte';
@@ -52,28 +54,31 @@
       </div>
     {/if}
 
+    {#key store.space.id}<SpaceSettings space={store.space} />{/key}
+
     <Section title="Links">
-      <Setting title="Route links" hint="Turn off to pause: every link then goes straight to your default browser, without rules or the popup">
-        <Toggle checked={!c.paused} label="Route links" onchange={() => store.togglePause()} />
-      </Setting>
       <Setting title="Default browser" hint="Used when no rule matches">
         <BrowserSelect
-          value={c.default_browser}
+          value={store.own.default_browser}
           label="Default browser"
-          onchange={(default_browser) => store.patch({ default_browser })}
+          onchange={(default_browser) => store.setOwn({ default_browser })}
         />
       </Setting>
-      <Setting title="On click" hint={c.popup_enabled ? '' : 'Asking needs the popup turned on'}>
+      <Setting title="On click" hint={store.own.popup_enabled ? '' : 'Asking needs the popup turned on'}>
         <Segmented
           label="On click"
-          value={c.default_click_action}
+          value={store.own.default_click_action}
           options={CLICK}
-          disabled={!c.popup_enabled}
-          onchange={(default_click_action) => store.patch({ default_click_action })}
+          disabled={!store.own.popup_enabled}
+          onchange={(default_click_action) => store.setOwn({ default_click_action })}
         />
       </Setting>
     </Section>
 
+    {#if c.spaces.length > 0}
+      <h2 class="border-line font-display mt-8 border-t pt-7 text-lg font-semibold">All spaces</h2>
+      <p class="text-muted mb-4">The same whichever one is on.</p>
+    {/if}
     <Section title="Privacy">
       <Setting title="Skip redirect pages" hint="Goes straight to the link behind pages like l.facebook.com, and past any warning they show">
         <Toggle checked={c.skip_redirects} label="Skip redirect pages" onchange={(skip_redirects) => store.patch({ skip_redirects })} />
@@ -119,12 +124,20 @@
     </Section>
 
     <Section title="App">
+      <Setting title="Route links" hint="Turn off to pause: every link then goes straight to your default browser, without rules or the popup">
+        <Toggle checked={!c.paused} label="Route links" onchange={() => store.togglePause()} />
+      </Setting>
       <Setting title="Theme">
         <Segmented label="Theme" value={c.theme} options={THEMES} onchange={(theme) => store.patch({ theme })} />
       </Setting>
       <Setting title="Start with Windows" hint="Keeps the popup ready. Links work either way.">
         <Toggle checked={info?.autostart ?? false} label="Start with Windows" onchange={(on) => store.setAutostart(on)} />
       </Setting>
+      {#if c.spaces.length > 0 || c.next_space_key}
+        <Setting title="Switch to the next space" hint="A key that works in every program">
+          <HotkeyField value={c.next_space_key} purpose="next_space" other={c.copied_link_key} label="Key for the next space" onchange={(next_space_key) => store.patch({ next_space_key })} />
+        </Setting>
+      {/if}
       <Backup />
     </Section>
   </div>

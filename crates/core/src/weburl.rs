@@ -25,6 +25,42 @@ pub fn is_safe(url: &str) -> bool {
         })
 }
 
+/// The first web link in `text`, for example in what was just copied.
+pub fn find_link(text: &str) -> Option<String> {
+    let is_link = |word: &&str| {
+        matches!(scheme(word).as_deref(), Some("http" | "https"))
+            && is_safe(word)
+            && host(word).is_some()
+    };
+    // On its own, everything belongs to it.
+    let whole = Some(text.trim()).filter(|t| !t.contains(char::is_whitespace));
+    let words = text.split_whitespace().map(without_punctuation);
+    whole
+        .into_iter()
+        .chain(words)
+        .find(is_link)
+        .map(str::to_owned)
+}
+
+/// A word without what often surrounds a link but is seldom part of it. A closing
+/// bracket stays if it was opened in the link, as in `/wiki/Rust_(film)`.
+fn without_punctuation(word: &str) -> &str {
+    const AROUND: &[char] = &['<', '>', '(', '[', '"', '\'', ',', ';', '.'];
+    let mut word = word.trim_start_matches(AROUND);
+    loop {
+        let shorter = word.trim_end_matches(AROUND);
+        let is_unopened = |open: char, close: char| {
+            shorter.ends_with(close)
+                && shorter.matches(close).count() > shorter.matches(open).count()
+        };
+        if is_unopened('(', ')') || is_unopened('[', ']') {
+            word = &shorter[..shorter.len() - 1];
+        } else {
+            return shorter;
+        }
+    }
+}
+
 /// Only `file:///C:/...`. A network path would make Windows send the user's
 /// credentials to whatever server the link names.
 fn is_local_file(url: &str) -> bool {
@@ -116,6 +152,28 @@ fn param_matches(pattern: &str, name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_the_link_in_copied_text() {
+        for (text, expected) in [
+            (" https://a.test/x_(y)\r\n", Some("https://a.test/x_(y)")),
+            ("see <https://a.test/x>, or", Some("https://a.test/x")),
+            ("<https://a.test>", Some("https://a.test")),
+            ("a http://b.test. https://c.test", Some("http://b.test")),
+            (
+                "see https://a.test/Foo_(bar), ok",
+                Some("https://a.test/Foo_(bar)"),
+            ),
+            ("(at [https://a.test/y]).", Some("https://a.test/y")),
+            ("hunter2", None),
+            ("javascript:alert(1)", None),
+            ("file:///C:/x", None),
+            ("https://", None),
+            ("", None),
+        ] {
+            assert_eq!(find_link(text).as_deref(), expected, "{text}");
+        }
+    }
 
     #[test]
     fn only_allow_listed_schemes_are_safe() {

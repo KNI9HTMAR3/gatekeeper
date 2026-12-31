@@ -11,6 +11,7 @@ use windows::{
             Cryptography::{BCryptHash, BCRYPT_SHA256_ALG_HANDLE},
             GetTokenInformation, TokenUser, PSID, TOKEN_QUERY, TOKEN_USER,
         },
+        System::SystemInformation::GetLocalTime,
         System::Threading::{
             GetCurrentProcess, OpenMutexW, OpenProcess, OpenProcessToken,
             QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
@@ -34,6 +35,7 @@ use windows_registry::CURRENT_USER;
 use crate::{
     log, paths,
     route::{Modifiers, Request},
+    schedule::{date_of, Moment},
 };
 
 const MAX_IMAGE_PATH: usize = 1024;
@@ -53,6 +55,16 @@ const NOT_APPS: [&str; 6] = [
 pub fn make_dpi_aware() {
     // SAFETY: no pointers. Fails only if already set, which is fine.
     let _ = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+}
+
+pub fn local_moment() -> Moment {
+    // SAFETY: no pointers.
+    let now = unsafe { GetLocalTime() };
+    Moment {
+        // Windows never reports a day that does not exist.
+        date: date_of(now.wYear, now.wMonth, now.wDay).unwrap_or_default(),
+        minute: now.wHour * 60 + now.wMinute,
+    }
 }
 
 /// Capture who clicked, where, and with which keys held. Call this first:

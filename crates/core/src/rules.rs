@@ -8,7 +8,9 @@ use regex::{Regex, RegexBuilder};
 use crate::{
     apps,
     config::{Config, Rule, RuleKind},
-    weburl,
+    schedule::{Moment, Schedule},
+    spaces::Space,
+    sys, weburl,
 };
 
 const REGEX_SIZE_LIMIT: usize = 1 << 20;
@@ -26,6 +28,8 @@ pub enum Target {
     App(String),
     /// Let the user pick in the popup.
     Ask,
+    /// Open nothing.
+    Block,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +37,19 @@ pub struct Decision {
     pub target: Target,
     /// Index into `Config::rules`, or `None` for the default browser.
     pub rule: Option<usize>,
+    /// Only ever in a private window, and without a trace in the history.
+    pub is_private: bool,
+}
+
+impl Decision {
+    /// What to tell the user if nothing opened.
+    pub fn failure(&self) -> &'static str {
+        if self.is_private {
+            "No private window could be opened for this link."
+        } else {
+            "No browser could open this link."
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,8 +65,8 @@ enum Pattern {
     Prefix(String),
 }
 
-/// Indexed rules. The lowest matching index always wins, exactly as if the
-/// list were scanned from top to bottom.
+/// Indexed rules. The lowest matching index wins, exactly as if the list were
+/// scanned from top to bottom, once for the space that is on and once for all.
 #[derive(Debug, Default)]
 pub struct CompiledRules {
     by_host: HashMap<String, Vec<usize>>,
@@ -57,7 +74,10 @@ pub struct CompiledRules {
     patterns: Vec<(usize, Pattern)>,
     /// Lower-cased app condition per rule; empty means any app.
     app_conditions: Vec<String>,
+    /// Rules that apply only in some spaces or at some times.
+    limits: Vec<Option<Rule>>,
     targets: Vec<Target>,
+    is_private: Vec<bool>,
     errors: Vec<RuleError>,
 }
 
@@ -65,7 +85,12 @@ impl CompiledRules {
     pub fn new(rules: &[Rule]) -> Self {
         let mut out = Self {
             app_conditions: rules.iter().map(|r| r.app.trim().to_lowercase()).collect(),
+            limits: rules
+                .iter()
+                .map(|r| r.is_limited().then(|| r.clone()))
+                .collect(),
             targets: rules.iter().map(target_of).collect(),
+            is_private: rules.iter().map(|r| r.private).collect(),
             ..Self::default()
         };
         for (index, rule) in rules.iter().enumerate().filter(|(_, r)| r.enabled) {
@@ -81,6 +106,9 @@ impl CompiledRules {
     }
 
     fn add(&mut self, index: usize, rule: &Rule) -> Result<(), String> {
+        if let Some(problem) = rule.schedule.as_ref().and_then(Schedule::problem) {
+            return Err(problem.into());
+        }
         match &rule.kind {
             RuleKind::Domain => self.add_host(index, &rule.pattern),
             RuleKind::AppDomain => {
@@ -90,7 +118,7 @@ impl CompiledRules {
                 self.add_host(index, &rule.domain)
             }
             RuleKind::Protocol => {
-                if !rule.ask {
+                if !rule.ask && !rule.block {
                     validate_protocol(&rule.protocol)?;
                 }
                 self.add_host(index, &rule.pattern)
@@ -144,12 +172,41 @@ impl CompiledRules {
         app.is_none_or(|a| apps::can_open(a, url))
     }
 
-    /// First matching rule, if any.
-    pub fn find(&self, url: &str, source_app: Option<&str>, config: &Config) -> Option<usize> {
+    /// The rule that decides among those for which `is_wanted` holds, if any. The
+    /// ones for certain spaces come before the ones for all, except that nothing
+    /// gets around a block further up.
+    fn find(
+        &self,
+        url: &str,
+        source_app: Option<&str>,
+        config: &Config,
+        now: Moment,
+        is_wanted: impl Fn(&Target) -> bool,
+    ) -> Option<usize> {
+        let space = config.space_at(now);
         let app = source_app.unwrap_or_default().to_lowercase();
-        let is_ok = |i: usize| self.app_ok(i, &app) && self.target_ok(i, url, config);
+        let first = |is_own: bool| {
+            self.first(url, &app, |i| {
+                let limit = self.limits[i].as_ref();
+                limit.is_some_and(Rule::is_for_a_space) == is_own
+                    && is_wanted(&self.targets[i])
+                    && self.app_ok(i, &app)
+                    && limit.is_none_or(|r| r.applies(space, now))
+                    && self.target_ok(i, url, config)
+            })
+        };
+        match (first(true), first(false)) {
+            (Some(own), Some(shared)) if shared < own && self.targets[shared] == Target::Block => {
+                Some(shared)
+            }
+            (own, shared) => own.or(shared),
+        }
+    }
+
+    /// The first rule that matches the link and for which `is_ok` holds.
+    fn first(&self, url: &str, app: &str, is_ok: impl Fn(usize) -> bool) -> Option<usize> {
         // An unknown source has an empty name, which no rule can have.
-        let by_app = self.by_app.get(&app);
+        let by_app = self.by_app.get(app);
         let mut best = by_app.and_then(|v| v.iter().copied().find(|&i| is_ok(i)));
         let lower = |best: Option<usize>, i: usize| Some(best.map_or(i, |b| b.min(i)));
 
@@ -174,14 +231,43 @@ impl CompiledRules {
     }
 
     pub fn evaluate(&self, url: &str, source_app: Option<&str>, config: &Config) -> Decision {
-        match self.find(url, source_app, config) {
+        self.evaluate_at(url, source_app, config, sys::local_moment())
+    }
+
+    fn evaluate_at(
+        &self,
+        url: &str,
+        source_app: Option<&str>,
+        config: &Config,
+        now: Moment,
+    ) -> Decision {
+        let rule = self.find(url, source_app, config, now, |_| true);
+        self.decide(url, rule, config, now)
+    }
+
+    /// As if no rule blocked anything.
+    pub fn evaluate_unblocked(
+        &self,
+        url: &str,
+        source_app: Option<&str>,
+        config: &Config,
+    ) -> Decision {
+        let now = sys::local_moment();
+        let rule = self.find(url, source_app, config, now, |t| *t != Target::Block);
+        self.decide(url, rule, config, now)
+    }
+
+    fn decide(&self, url: &str, rule: Option<usize>, config: &Config, now: Moment) -> Decision {
+        match rule {
             Some(i) => Decision {
                 target: self.targets[i].clone(),
                 rule: Some(i),
+                is_private: self.is_private[i] && matches!(self.targets[i], Target::Browser(_)),
             },
             None => Decision {
-                target: default_target(url, config),
+                target: default_target(url, config, config.space_at(now)),
                 rule: None,
+                is_private: false,
             },
         }
     }
@@ -189,19 +275,20 @@ impl CompiledRules {
 
 /// Without a matching rule: an app that always takes such links, else the
 /// default browser.
-fn default_target(url: &str, config: &Config) -> Target {
+fn default_target(url: &str, config: &Config, space: &Space) -> Target {
     config
         .apps
         .iter()
-        .find(|(_, app)| app.always && apps::can_open(app, url))
+        .find(|(key, app)| config.always_opens(key, space) && apps::can_open(app, url))
         .map_or_else(
-            || Target::Browser(config.default_browser.clone()),
+            || Target::Browser(config.default_browser_in(space).to_owned()),
             |(key, _)| Target::App(key.clone()),
         )
 }
 
 fn target_of(rule: &Rule) -> Target {
     match rule.kind {
+        _ if rule.block => Target::Block,
         _ if rule.ask => Target::Ask,
         RuleKind::Protocol => Target::Protocol(rule.protocol.trim().to_owned()),
         _ if !rule.open_app.is_empty() => Target::App(rule.open_app.clone()),
@@ -305,7 +392,7 @@ mod tests {
     }
 
     fn find(rules: &[Rule], url: &str, app: Option<&str>) -> Option<usize> {
-        CompiledRules::new(rules).find(url, app, &Config::default())
+        CompiledRules::new(rules).find(url, app, &Config::default(), sys::local_moment(), |_| true)
     }
 
     #[test]
@@ -322,6 +409,116 @@ mod tests {
             "about:blank",
         ] {
             assert_eq!(find(&r, no, None), None, "{no}");
+        }
+    }
+
+    #[test]
+    fn rules_of_a_space_come_first_but_not_around_a_block() {
+        let own = |browser: &str| Rule {
+            spaces: vec!["home".into()],
+            ..rule(RuleKind::Domain, "a.com", browser)
+        };
+        let shared = |browser: &str| rule(RuleKind::Domain, "a.com", browser);
+        let block = || Rule {
+            block: true,
+            ..shared("")
+        };
+        for (rules, expected) in [
+            (vec![shared("s"), own("o")], 1),
+            (vec![block(), own("o")], 0),
+            (vec![own("o"), block()], 0),
+            (vec![shared("s"), block(), own("o")], 2),
+            (vec![shared("s"), block()], 0),
+        ] {
+            assert_eq!(find(&rules, "https://a.com", None), Some(expected));
+        }
+        let c = Config::default();
+        let rules = [block(), shared("s"), own("o")];
+        let anyway = CompiledRules::new(&rules).evaluate_unblocked("https://a.com", None, &c);
+        assert_eq!(anyway.rule, Some(2));
+    }
+
+    #[test]
+    fn rules_for_a_space_wait_for_it() {
+        let only_in = |space: &str, browser: &str| Rule {
+            spaces: vec![space.into()],
+            ..rule(RuleKind::Domain, "a.com", browser)
+        };
+        let config = |picked: &str| {
+            Config {
+                spaces: ["work", "play"]
+                    .map(|id| Space {
+                        id: id.into(),
+                        ..Space::default()
+                    })
+                    .to_vec(),
+                space: picked.into(),
+                rules: vec![
+                    only_in("work", "job"),
+                    only_in("home", "own"),
+                    rule(RuleKind::Domain, "a.com", "any"),
+                ],
+                ..Config::default()
+            }
+            .normalized()
+        };
+        for (picked, expected) in [("work", 0), ("home", 1), ("", 1), ("play", 2)] {
+            let c = config(picked);
+            let rules = CompiledRules::new(&c.rules);
+            let decision = rules.evaluate("https://a.com", None, &c);
+            assert_eq!(decision.rule, Some(expected), "{picked}");
+        }
+    }
+
+    #[test]
+    fn rules_with_times_wait_for_them() {
+        let work_hours = Schedule {
+            days: vec![1, 2, 3, 4, 5],
+            from: "09:00".into(),
+            to: "17:00".into(),
+            last_day: "2026-12-29".into(),
+            ..Schedule::default()
+        };
+        let timed = Rule {
+            schedule: Some(work_hours.clone()),
+            ..rule(RuleKind::Domain, "a.com", "job")
+        };
+        let c = Config::default();
+        let rules = CompiledRules::new(&[timed.clone(), rule(RuleKind::Domain, "a.com", "any")]);
+        // 2026-12-29 is a Tuesday.
+        for (day, hour, expected) in [(29, 10, 0), (29, 18, 1), (27, 10, 1), (30, 10, 1)] {
+            let now = Moment {
+                date: crate::schedule::date_of(2026, 12, day).unwrap(),
+                minute: hour * 60,
+            };
+            let found = rules.evaluate_at("https://a.com", None, &c, now).rule;
+            assert_eq!(found, Some(expected), "{day} {hour}");
+        }
+        // Without a day it would never apply, which is worth saying.
+        let never = Rule {
+            schedule: Some(Schedule {
+                days: Vec::new(),
+                ..work_hours
+            }),
+            ..timed
+        };
+        assert_eq!(CompiledRules::new(&[never]).errors().len(), 1);
+    }
+
+    #[test]
+    fn only_a_browser_can_be_private() {
+        let private = Rule {
+            private: true,
+            ..rule(RuleKind::Domain, "a.com", "b")
+        };
+        let asks = Rule {
+            ask: true,
+            ..private.clone()
+        };
+        for (r, expected) in [(private, true), (asks, false)] {
+            let decision =
+                CompiledRules::new(&[r]).evaluate("https://a.com", None, &Config::default());
+            assert_eq!(decision.is_private, expected);
         }
     }
 
@@ -431,7 +628,7 @@ mod tests {
         let c = CompiledRules::new(&r);
         let bad: Vec<_> = c.errors().iter().map(|e| e.index).collect();
         assert_eq!(bad, [0, 1, 2, 3, 4]);
-        assert_eq!(c.find("https://a.com", None, &Config::default()), Some(5));
+        assert_eq!(find(&r, "https://a.com", None), Some(5));
     }
 
     #[test]
@@ -462,7 +659,8 @@ mod tests {
             c.evaluate("https://z.com", None, &config),
             Decision {
                 target: Target::Browser("def".into()),
-                rule: None
+                rule: None,
+                is_private: false,
             }
         );
     }

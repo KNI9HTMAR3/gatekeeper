@@ -9,6 +9,7 @@
     { icon: 'browsers', title: 'Send a website to one browser', example: 'GitHub always opens in your work profile', rule: {} },
     { icon: 'apps', title: 'Send an app’s links to one browser', example: 'Links you click in Slack open in Edge', rule: { app: '' } },
     { icon: 'popup', title: 'Ask me each time for a website', example: 'YouTube links show the popup first', rule: { ask: true } },
+    { icon: 'block', title: 'Block a website', example: 'Links to it ask before they open anything', rule: { block: true } },
   ];
 </script>
 

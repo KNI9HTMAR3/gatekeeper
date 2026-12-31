@@ -18,11 +18,21 @@ choose for yourself in a small popup next to the cursor.
 
 - **Rules** match by website, by the app you clicked in, by both, or by a
   pattern for the whole address. The first match wins, and a tester shows which
-  rule a link would use.
+  rule a link would use. A rule can also open links in a private window,
+  or block them.
+- **Suggested rules** come from what you keep picking in the popup.
+- **Spaces**, such as Work or Gaming, have their own browsers, apps, popup,
+  rules and history. Switch in the settings or the notification area, with a key,
+  or by schedule.
+- **Schedules**: a rule can apply only on certain days, times and dates.
 - **Web apps** you installed from Chrome, Edge and other Chromium browsers can open
   links too, such as YouTube links in the YouTube window.
 - **Popup** with your browsers and the apps that can open the link. It can also
-  copy the link, open it in a private window, or remember your choice.
+  copy the link, show it as a QR code for your phone, open it in a private window,
+  or remember your choice.
+- **Copied links**: press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>G</kbd> in any program
+  to choose where the link you copied opens. You can change the key.
+- **Second chance**: open the last link somewhere else, from the notification area.
 - **Browser profiles** of Chrome, Edge, Brave, Firefox and others are found for
   you.
 - **Cleaner links**, if you turn it on: skip redirect pages and remove tracking
@@ -40,6 +50,7 @@ choose for yourself in a small popup next to the cursor.
 | <kbd>Ctrl</kbd>+<kbd>K</kbd> | Filters the list |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copies the link |
 | <kbd>Ctrl</kbd>+<kbd>P</kbd> | Switches to a private window |
+| <kbd>Ctrl</kbd>+<kbd>Q</kbd> | Shows a QR code of the link |
 | <kbd>Tab</kbd> | Remembers the choice for this site or app |
 | <kbd>Esc</kbd> | Closes the popup |
 
@@ -94,13 +105,18 @@ does. You can turn this off under **About**.
 
 These stay in `%APPDATA%\Gatekeeper` on your computer:
 
-- **Settings:** your browsers, apps and rules.
-- **History:** the time, the full address, the app it came from and where it was
-  opened. Full addresses can contain private information, such as sign-in links.
-  You can turn history off in Settings.
+- **Settings:** your browsers, apps, rules and spaces.
+- **History:** the time, the full address, the app it came from, the space that was on and
+  where it was opened. Full addresses can contain private information, such as sign-in links.
+  You can turn history off in Settings. Links that you or a rule open in a
+  private window are left out. Suggested rules are worked out from the history,
+  on your computer.
 - **Updates:** what the last check found, and a downloaded setup file.
 - **Log:** errors and technical events, for problem reports. You see a report
   before you copy it, and nothing is sent.
+
+Two things are never saved: the last link, which is kept in memory so you can open
+it again, and what you copied, which is read only when you press the key for it.
 
 The settings window is drawn by Microsoft's WebView2, which can send its own
 diagnostic data and crash reports to Microsoft. See

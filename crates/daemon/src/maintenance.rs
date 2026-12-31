@@ -10,7 +10,7 @@ use std::{
 
 use gatekeeper_core::{
     config,
-    history::History,
+    history::{Filter, History},
     log, paths,
     registry::{GivenBack, Registry},
 };
@@ -99,7 +99,7 @@ fn import(folder: &Path) -> Outcome {
     if old_history.is_file() && !marker.exists() {
         fs::create_dir_all(paths::data_dir())?;
         let mut history = History::open(&paths::history_db())?;
-        if history.count("")? == 0 {
+        if history.count(&Filter::default())? == 0 {
             let limit = config::load(&new_config).map_or(config::DEFAULT_HISTORY_LIMIT, |s| {
                 s.config.history.max_entries
             });

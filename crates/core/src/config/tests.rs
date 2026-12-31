@@ -278,3 +278,165 @@ fn apps_survive_a_round_trip_and_bad_ones_are_skipped() {
     assert_eq!(Config::parse(&c.to_json()).unwrap(), c);
     assert!(!Config::default().to_json().contains("open_app"));
 }
+
+#[test]
+fn focus_modes_become_spaces() {
+    let text = r#"{
+        "modes": [
+            {"id": "w", "name": "Work", "default_browser": "a", "future": 1,
+             "schedule": {"days": [1, 5], "from": "09:00", "to": "17:00"}},
+            {"id": "w", "name": "Twin"}, {"name": "New"}
+        ],
+        "mode": "w",
+        "rules": [{"id": "1", "type": "domain", "match": "x.com", "browser": "a", "private": true, "modes": ["w"]}]
+    }"#;
+    // Nothing is lost, so no copy of the old file has to be kept.
+    let (c, is_lossy) = Config::parse_checked(text).unwrap();
+    assert!(!is_lossy);
+    let ids: Vec<_> = c.spaces.iter().map(|s| s.id.as_str()).collect();
+    assert_eq!(ids, ["w", "s3", "s4"]);
+    assert_eq!((c.space.as_str(), c.spaces[0].icon.as_str()), ("w", "work"));
+    assert_eq!(c.spaces[0].extra["future"], 1);
+    assert!(c.rules[0].private && c.rules[0].spaces == ["w"]);
+    assert_eq!(Config::parse(&c.to_json()).unwrap(), c);
+    assert!(!c.to_json().contains("mode"));
+    let off = Config::parse(r#"{"modes": [{"id": "w"}], "mode": "off"}"#).unwrap();
+    assert_eq!(off.space, HOME);
+    // Rules without them look the same in the file as before.
+    let plain = serde_json::to_string(&Rule::default()).unwrap();
+    assert!(!plain.contains("private") && !plain.contains("space") && !plain.contains("sched"));
+}
+
+#[test]
+fn spaces_keep_what_differs_and_nobody_takes_the_first_ones_place() {
+    let text = r#"{
+        "home": {"id": "x", "name": "Mine", "color": "pink", "default_browser": "a"},
+        "spaces": [{"id": "home", "name": "Fake"},
+                   {"id": "w", "name": "Work", "icon": 7, "popup_items": [{"browser": "a", "shortcut": "1"}],
+                    "default_click_action": "popup_only"},
+                   {"id": "o", "name": "Odd", "popup_items": "all", "default_click_action": "dance"}],
+        "rules": [{"id": "1", "type": "domain", "match": "x.com", "browser": "a",
+                   "schedule": {"days": [1], "from": "09:00", "to": "10:00", "last_day": "2026-12-31"}}]
+    }"#;
+    let c = Config::parse(text).unwrap();
+    assert_eq!((c.home.id.as_str(), c.home.name.as_str()), (HOME, "Mine"));
+    assert_eq!(
+        (c.home.color.as_str(), c.home.default_browser.as_str()),
+        ("pink", "")
+    );
+    assert_ne!(c.spaces[0].id, HOME);
+    assert_eq!(c.popup_items_in(&c.spaces[1]).len(), 1);
+    assert_eq!(c.click_action_in(&c.spaces[1]), ClickAction::PopupOnly);
+    assert_eq!(c.spaces[1].icon, "work");
+    assert!(
+        c.popup_items_in(&c.spaces[2]).is_empty()
+            && c.click_action_in(&c.spaces[2]) == ClickAction::Rules
+    );
+    assert_eq!(c.rules[0].schedule.as_ref().unwrap().last_day, "2026-12-31");
+    assert_eq!(Config::parse(&c.to_json()).unwrap(), c);
+}
+
+#[test]
+fn remembering_respects_rules_for_a_space_or_time() {
+    let rule = |browser: &str, spaces: &[&str]| Rule {
+        pattern: "x.com".into(),
+        browser: browser.into(),
+        spaces: spaces.iter().map(|s| (*s).to_owned()).collect(),
+        ..Rule::default()
+    };
+    let remembered = |space: &str, rules: &[Rule]| {
+        let c = Config {
+            spaces: vec![Space {
+                id: "w".into(),
+                ..Space::default()
+            }],
+            space: space.into(),
+            rules: rules.to_vec(),
+            ..Config::default()
+        };
+        let next = c.with_remembered(rule("c", &[]));
+        let found = next.rules.into_iter().map(|r| (r.browser, r.spaces.len()));
+        found.collect::<Vec<_>>()
+    };
+    let both = [rule("b", &[]), rule("a", &["w"])];
+    assert_eq!(
+        remembered(HOME, &both),
+        [("a".into(), 1), ("c".into(), 1), ("b".into(), 0)]
+    );
+    // Without a rule of its own, the first space gets one like any other.
+    let shared = [rule("b", &[])];
+    assert_eq!(
+        remembered(HOME, &shared),
+        [("c".into(), 1), ("b".into(), 0)]
+    );
+    // In the space, it is its own rule that the user disagrees with.
+    assert_eq!(remembered("w", &both), [("c".into(), 1), ("b".into(), 0)]);
+    // A choice there says nothing about the other spaces.
+    let shared = [rule("b", &[])];
+    assert_eq!(remembered("w", &shared), [("c".into(), 1), ("b".into(), 0)]);
+
+    let timed = |days: &[u8]| Rule {
+        schedule: Some(crate::schedule::Schedule {
+            days: days.to_vec(),
+            from: "00:00".into(),
+            to: "00:00".into(),
+            ..Default::default()
+        }),
+        ..rule("t", &[])
+    };
+    // One for all spaces stays as it is, whatever the time.
+    let now = remembered(HOME, &[timed(&[1, 2, 3, 4, 5, 6, 7])]);
+    assert_eq!(now, [("t".into(), 0), ("c".into(), 1)]);
+    let another_time = remembered(HOME, &[timed(&[])]);
+    assert_eq!(another_time, [("t".into(), 0), ("c".into(), 1)]);
+
+    // With only one space there is nothing to tell apart.
+    let alone = Config {
+        rules: vec![timed(&[1, 2, 3, 4, 5, 6, 7])],
+        ..Config::default()
+    };
+    let next = alone.with_remembered(rule("c", &[]));
+    assert_eq!(next.rules.len(), 1);
+    assert!(next.rules[0].browser == "c" && next.rules[0].schedule.is_some());
+    let next = Config::default().with_remembered(rule("c", &[]));
+    assert!(next.rules[0].spaces.is_empty());
+}
+
+#[test]
+fn the_key_for_copied_links_can_be_turned_off_but_is_on_at_first() {
+    let key = |json: &str| Config::parse(json).unwrap().copied_link_key;
+    assert_eq!(key("{}"), "Ctrl+Alt+G");
+    assert_eq!(key(r#"{"copied_link_key":""}"#), "");
+    assert_eq!(key(r#"{"copied_link_key":7}"#), "Ctrl+Alt+G");
+    assert!(crate::hotkey::Hotkey::parse(&key("{}")).is_some());
+}
+
+#[test]
+fn remembering_does_not_get_ahead_of_what_is_blocked() {
+    let rule = |kind, pattern: &str, block| Rule {
+        kind,
+        pattern: pattern.into(),
+        block,
+        ..Rule::default()
+    };
+    let c = Config {
+        rules: vec![
+            rule(RuleKind::Url, "github.com/bad", true),
+            rule(RuleKind::Domain, "fun.test", true),
+            rule(RuleKind::Domain, "other.test", false),
+        ],
+        ..Config::default()
+    };
+    let after = |c: &Config, pattern: &str| {
+        let next = c.with_remembered(rule(RuleKind::Domain, pattern, false));
+        next.rules.iter().position(|r| r.pattern == pattern)
+    };
+    assert_eq!(after(&c, "github.com"), Some(1));
+    assert_eq!(after(&c, "www.fun.test"), Some(2));
+    // Rules for other websites do not matter.
+    let sites = Config {
+        rules: c.rules[1..].to_vec(),
+        ..c
+    };
+    assert_eq!(after(&sites, "github.com"), Some(0));
+}

@@ -11,6 +11,7 @@ use std::{
 };
 
 use gatekeeper_core::{
+    config::Config,
     history::{History, HistoryError},
     log, paths, spool,
     spool::Entry,
@@ -32,13 +33,14 @@ pub struct HistoryWriter {
 }
 
 impl HistoryWriter {
-    pub fn start(limit: u32) -> Self {
+    /// `config` tells the spaces that older links were noted under.
+    pub fn start(limit: u32, config: Option<Config>) -> Self {
         let (sender, receiver) = mpsc::channel();
         let limit = Arc::new(AtomicU32::new(limit));
         let shared = limit.clone();
         let thread = std::thread::Builder::new()
             .name("history".into())
-            .spawn(move || run(&receiver, &shared))
+            .spawn(move || run(&receiver, &shared, config))
             .map_err(|e| log::write(&format!("history is off: {e}")))
             .ok();
         Self {
@@ -73,8 +75,16 @@ impl HistoryWriter {
     }
 }
 
-fn run(receiver: &Receiver<Message>, limit: &AtomicU32) {
+fn run(receiver: &Receiver<Message>, limit: &AtomicU32, config: Option<Config>) {
+    // First, since older links may still wait there.
     import_spool(limit.load(Ordering::Relaxed));
+    if let Some(config) = config {
+        let result =
+            History::open(&paths::history_db()).and_then(|mut h| h.note_spaces_by_id(&config));
+        if let Err(e) = result {
+            log::write(&format!("spaces in the history not updated yet: {e}"));
+        }
+    }
     while let Ok(Message::Add(first)) = receiver.recv() {
         let mut batch = vec![first];
         let mut open = true;

@@ -1,7 +1,9 @@
 <script lang="ts">
   import license from '../../../../LICENSE?raw';
   import { api } from '../lib/api';
+  import { REPOSITORY } from '../lib/links';
   import { store } from '../lib/store.svelte';
+  import Icon from './Icon.svelte';
   import Modal from './Modal.svelte';
   import Section from './Section.svelte';
   import Setting from './Setting.svelte';
@@ -28,6 +30,9 @@
 </script>
 
 <Section title="Gatekeeper">
+  <Setting title="GitHub" hint="Source code, all versions and a place to report problems">
+    <button type="button" class="btn" data-tip={REPOSITORY} onclick={() => store.attempt(() => api.openLink(REPOSITORY))}><Icon name="open" size={16} />Open on GitHub</button>
+  </Setting>
   <Setting title="Licence" hint="Free and open source, © 2026 KNI9HTMAR3">
     <button type="button" class="btn" onclick={() => (isLicenseOpen = true)}>MIT licence</button>
   </Setting>

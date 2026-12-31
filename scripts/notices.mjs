@@ -72,6 +72,7 @@ function withGaps(found) {
   const missing = {
     'alloc-stdlib': () => textOf('alloc-no-stdlib'),
     selectors: () => textOf('cssparser'),
+    qrcodegen: () => [extra('qrcodegen.txt')],
     'webview2-com': () => [extra('webview2-com.txt')],
     'webview2-com-macros': () => [extra('webview2-com.txt')],
     'webview2-com-sys': () => [extra('webview2-com.txt')],

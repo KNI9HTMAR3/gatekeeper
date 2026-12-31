@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api } from '../lib/api';
   import { labelOf, newlyDetected, profileOf, removeBrowser, uniqueKey, usageOf } from '../lib/logic';
+  import { withBrowsers, withoutBrowserIn } from '../lib/spaces';
   import { loadIcons } from '../lib/programIcons.svelte';
   import { store } from '../lib/store.svelte';
   import type { Browser, Detected } from '../lib/types';
@@ -9,6 +10,7 @@
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import PageHeader from '../components/PageHeader.svelte';
+  import UnusedList from '../components/UnusedList.svelte';
 
   /** `key` is null for a new browser. */
   let editing = $state<{ key: string | null; name: string; command: string; args: string } | null>(null);
@@ -17,8 +19,12 @@
   let picked = $state<string[]>([]);
   let isDetecting = $state(false);
 
+  const both = (names: string[]) => new Intl.ListFormat('en').format(names);
   const c = $derived(store.draft);
-  const keys = $derived(Object.keys(c.browsers));
+  const hasSpaces = $derived(c.spaces.length > 0);
+  const isUsed = (key: string) => !store.own.unused_browsers.includes(key);
+  const keys = $derived(Object.keys(c.browsers).filter(isUsed));
+  const unused = $derived(Object.entries(c.browsers).filter(([key]) => !isUsed(key)));
 
   function edit(key: string | null) {
     const b = key === null ? undefined : c.browsers[key];
@@ -40,18 +46,22 @@
       args: editing.args.split('\n').map((a) => a.trim()).filter(Boolean),
       display_name: name,
     };
-    store.patch({
-      browsers: { ...c.browsers, [key]: browser },
-      default_browser: c.default_browser || key,
-    });
+    if (editing.key === null) store.draft = withBrowsers(c, store.space.id, { [key]: browser });
+    else store.patch({ browsers: { ...c.browsers, [key]: browser } });
     editing = null;
   }
 
   function remove(key: string) {
     const usage = usageOf(c, key);
-    const other = keys.find((k) => k !== key) ?? '';
-    if (!usage.isDefault && usage.rules === 0) return store.patch(removeBrowser(c, key, other));
-    removing = { key, replacement: usage.isDefault || !(c.default_browser in c.browsers) ? other : c.default_browser };
+    const others = Object.keys(c.browsers).filter((k) => k !== key);
+    const isElsewhere = hasSpaces && usage.usedIn.length > 0;
+    if (usage.defaultIn.length === 0 && usage.rules === 0 && !isElsewhere) return store.patch(removeBrowser(c, key, ''));
+    const { default_browser } = store.own;
+    removing = { key, replacement: others.find((k) => k === default_browser) ?? others.find(isUsed) ?? others[0] ?? '' };
+  }
+
+  function use(key: string) {
+    store.setOwn({ unused_browsers: store.own.unused_browsers.filter((k) => k !== key) });
   }
 
   async function detect() {
@@ -68,15 +78,14 @@
 
   function addPicked() {
     const added = (found ?? []).filter((d) => picked.includes(d.key));
-    const browsers = { ...c.browsers, ...Object.fromEntries(added.map((d) => [d.key, d.browser])) };
-    store.patch({ browsers, default_browser: c.default_browser || (added[0]?.key ?? '') });
+    store.draft = withBrowsers(c, store.space.id, Object.fromEntries(added.map((d) => [d.key, d.browser])));
     found = null;
   }
 </script>
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="Browsers" hint="Browsers, profiles and other programs that can open links.">
+    <PageHeader title="Browsers" hint={hasSpaces ? 'Those you use in this space.' : 'Browsers, profiles and other programs that can open links.'}>
       <button type="button" class="btn" onclick={() => edit(null)}>Add manually</button>
       <button type="button" class="btn btn-primary" disabled={isDetecting} onclick={detect}>
         {isDetecting ? 'Searching…' : 'Find installed'}
@@ -86,7 +95,7 @@
     <ul>
       {#each keys as key (key)}
         {const browser = $derived(c.browsers[key])}
-        {const isDefault = $derived(c.default_browser === key)}
+        {const isDefault = $derived(store.own.default_browser === key)}
         {#if browser}
           <li class="border-line group hover:bg-hover -mx-3 flex h-13 items-center gap-3 border-b px-3">
             <ProgramIcon {browser} size={20} />
@@ -100,21 +109,37 @@
               <button
                 type="button"
                 class="text-muted hover:text-text text-xs opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                onclick={() => store.patch({ default_browser: key })}>Make default</button
+                onclick={() => store.setOwn({ default_browser: key })}>Make default</button
               >
             {/if}
             <button type="button" class="icon-btn" aria-label="Edit {labelOf(c, key)}" onclick={() => edit(key)}>
               <Icon name="edit" size={16} />
             </button>
-            <button type="button" class="icon-btn" aria-label="Remove {labelOf(c, key)}" onclick={() => remove(key)}>
-              <Icon name="trash" size={16} />
-            </button>
+            {#if !hasSpaces}
+              <button type="button" class="icon-btn" aria-label="Remove {labelOf(c, key)}" onclick={() => remove(key)}>
+                <Icon name="trash" size={16} />
+              </button>
+            {:else}
+              <button
+                type="button"
+                class="icon-btn aria-disabled:opacity-30"
+                aria-label="Do not use {labelOf(c, key)} in {store.space.name}"
+                aria-disabled={isDefault}
+                data-tip={isDefault ? 'Choose another default browser first' : `Do not use in ${store.space.name}`}
+                onclick={() => (store.draft = withoutBrowserIn(c, store.space.id, key))}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            {/if}
           </li>
         {/if}
       {:else}
         <li class="text-muted py-16 text-center">No browsers yet. “Find installed” adds yours, with their profiles.</li>
       {/each}
     </ul>
+    <UnusedList items={unused} nameOf={(key) => labelOf(c, key)} onuse={use} onremove={remove}>
+      {#snippet icon(browser)}<ProgramIcon {browser} size={20} />{/snippet}
+    </UnusedList>
   </div>
 </div>
 
@@ -144,13 +169,18 @@
     }}
   >
     <p class="text-muted mb-3">
-      It is {[usage.isDefault && 'the default browser', usage.rules > 0 && `used by ${usage.rules} ${usage.rules === 1 ? 'rule' : 'rules'}`]
+      It is {[
+        usage.defaultIn.length > 0 && (hasSpaces ? `the default browser of ${both(usage.defaultIn)}` : 'the default browser'),
+        usage.rules > 0 && `used by ${usage.rules} ${usage.rules === 1 ? 'rule' : 'rules'}`,
+        hasSpaces && usage.usedIn.length > 0 && `in use in ${both(usage.usedIn)}`,
+      ]
         .filter(Boolean)
-        .join(' and ')}. Choose what takes over.
+        .join(', ')}. {hasSpaces ? 'This removes it from all spaces. ' : ''}Choose what takes over.
     </p>
     <BrowserSelect
       value={removing.replacement}
       exclude={removing.key}
+      isForAll
       label="Replacement"
       onchange={(key) => removing && (removing.replacement = key)}
     />

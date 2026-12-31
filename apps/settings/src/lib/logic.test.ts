@@ -27,7 +27,7 @@ describe('browsers', () => {
   });
 
   test('usage counts what a removal would affect', () => {
-    expect(l.usageOf(config(), 'a')).toEqual({ isDefault: true, rules: 1, inPopup: true });
+    expect(l.usageOf(config(), 'a')).toEqual({ defaultIn: ['Home'], usedIn: ['Home'], rules: 1 });
   });
 
   test('a detected profile that exists under another name is not new', () => {
@@ -105,7 +105,7 @@ describe('apps', () => {
     for (const fine of ['steam.test', 'shop.steam.test', 'test']) expect(at(fine)).toBe('');
     for (const wrong of ['notsteam.test', 'other.test']) expect(at(wrong)).toContain('Steam is not set up');
     expect(l.destinationProblem(withApp, toPopup)).toBe('');
-    expect(l.destinationProblem({ ...withApp, popup_enabled: false }, toPopup)).toContain('popup is off');
+    expect(l.destinationProblem(withApp, toPopup, null, false)).toContain('popup is off');
     expect(l.destinationProblem(withApp, rule({ browser: 'gone' }))).toContain('browser was removed');
   });
 
@@ -204,4 +204,68 @@ test('rules are compared without regard to the order of their fields', () => {
   const a: Rule = { id: '1', enabled: true, type: 'domain', match: 'x.com', browser: 'a' };
   expect(l.isSameRule(a, { browser: 'a', match: 'x.com', type: 'domain', enabled: true, id: '1' })).toBe(true);
   expect(l.isSameRule(a, { ...a, enabled: false })).toBe(false);
+});
+
+describe('private rules', () => {
+  const secret = rule({ match: 's.test', private: true });
+
+  test('say when nothing would open', () => {
+    expect(l.destinationProblem(config(), secret, ['a'])).toBe('');
+    expect(l.destinationProblem(config(), secret, null)).toBe('');
+    expect(l.destinationProblem(config(), secret, [])).toContain('cannot open private windows');
+    expect(l.destinationProblem(config(), { ...secret, browser: 'gone' }, ['a'])).toContain('do not open');
+  });
+
+  test('only a browser stays private', () => {
+    expect(l.cleanRule(secret).private).toBe(true);
+    expect(l.cleanRule({ ...secret, ask: true })).not.toHaveProperty('private');
+    expect(l.cleanRule({ ...secret, open_app: 'steam' })).not.toHaveProperty('private');
+    expect(l.cleanRule({ ...secret, private: false })).not.toHaveProperty('private');
+  });
+});
+
+test('a rule keeps its spaces, and none means all', () => {
+  expect(l.cleanRule(rule({ match: 'x', spaces: ['w'] })).spaces).toEqual(['w']);
+  expect(l.cleanRule(rule({ match: 'x', spaces: [] }))).not.toHaveProperty('spaces');
+});
+
+test('removing a browser also replaces it in spaces', () => {
+  const own = config({ spaces: [{ id: 'w', name: 'Work', icon: '', color: '', default_browser: 'b_two', popup_items: [{ browser: 'b_two', shortcut: '1' }] }] });
+  expect(l.usageOf(own, 'b_two')).toMatchObject({ defaultIn: ['Work'], usedIn: ['Home', 'Work'] });
+  // What takes over is used from then on.
+  const unused = { ...own, spaces: [{ ...own.spaces[0]!, unused_browsers: ['a', 'b_two'] }] };
+  expect(l.removeBrowser(unused, 'b_two', 'a').spaces[0]?.unused_browsers).toEqual([]);
+  expect(l.removeBrowser(own, 'b_two', 'a').spaces[0]).toMatchObject({ default_browser: 'a', popup_items: [] });
+});
+
+test('a block for all spaces that is higher up is named', () => {
+  const block = rule({ id: 'b', match: 'x.com', block: true });
+  const own = rule({ id: 'o', match: 'shop.x.com', spaces: ['w'] });
+  const find = (rules: Rule[], wanted = own) => l.blockerOf(config({ rules }), wanted)?.id;
+  expect(find([block, own])).toBe('b');
+  expect(find([own, block])).toBeUndefined();
+  expect(find([{ ...block, enabled: false }, own])).toBeUndefined();
+  expect(find([{ ...block, spaces: ['w'] }, own])).toBeUndefined();
+  expect(find([{ ...block, match: 'op.x.com' }, own])).toBeUndefined();
+  // Without a space the place in the list says it all.
+  const shared = rule({ id: 'o', match: 'x.com' });
+  expect(find([block, shared], shared)).toBeUndefined();
+});
+
+test('a suggestion becomes a rule', () => {
+  const base = { id: 'x', site: '', app: '', browser: '', open_app: '', count: 3, total: 3 };
+  expect(l.suggestedRule({ ...base, site: 'figma.com', browser: 'a' })).toMatchObject({ type: 'domain', match: 'figma.com', browser: 'a', enabled: true });
+  expect(l.suggestedRule({ ...base, app: 'Slack.exe', browser: 'a' })).toMatchObject({ type: 'app', match: 'Slack.exe' });
+  expect(l.suggestedRule({ ...base, site: 'f.com', open_app: 'figma' })).toMatchObject({ browser: '', open_app: 'figma' });
+});
+
+test('a rule that blocks leads nowhere and keeps nothing else', () => {
+  const blocked = l.withDestination(rule({ match: 'x.com', ask: true, private: true }), 'block');
+  expect(l.destinationOf(blocked)).toBe('block');
+  expect(l.destinationProblem(config(), blocked)).toBe('');
+  const { id: _id, ...clean } = l.cleanRule(blocked);
+  expect(clean).toEqual({ enabled: true, type: 'domain', match: 'x.com', browser: '', block: true });
+  // And back again.
+  expect(l.withDestination(blocked, 'browser:a')).not.toHaveProperty('block');
+  expect(l.withDestination(blocked, 'ask')).not.toHaveProperty('block');
 });

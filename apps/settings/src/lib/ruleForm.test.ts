@@ -4,7 +4,7 @@ import { formOf, missingIn, readSite, type RuleForm, ruleOf, suggestApps, sugges
 import type { HistoryRow } from './types';
 
 const form = (f: Partial<RuleForm>): RuleForm => ({ mode: 'site', site: '', isPart: false, app: '', ...f });
-const row = (url: string, app = ''): HistoryRow => ({ id: 1, time: 1, url, app, reason: '', target: '' });
+const row = (url: string, app = ''): HistoryRow => ({ id: 1, time: 1, url, app, reason: '', target: '', space: '' });
 
 test.each([
   ['github.com', 'github.com', ''],
@@ -93,4 +93,9 @@ test('suggests apps from the history, then open ones, but no browsers', () => {
   const rows = [row('https://a', 'Code.exe'), row('https://a', 'Slack.exe'), row('https://a', 'slack.exe'), row('https://a')];
   const browsers = { c: { command: 'C:\\x\\Chrome.exe', args: [] } };
   expect(suggestApps(rows, ['chrome.exe', 'Discord.exe', 'code.exe'], browsers)).toEqual(['Code.exe', 'Slack.exe', 'Discord.exe']);
+});
+
+test('the simple form keeps what else a rule has', () => {
+  const whole = rule({ match: 'x.com', private: true, spaces: ['w'], schedule: { days: [1], from: '09:00', to: '17:00' } });
+  expect(ruleOf(formOf(whole), whole)).toEqual(whole);
 });

@@ -4,6 +4,7 @@
   import type { IconName } from '../lib/icons';
   import { conditionOf, fuzzy, labelOf } from '../lib/logic';
   import { PAGES } from '../lib/pages';
+  import { allSpaces } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import Icon from './Icon.svelte';
   let { isOpen = $bindable(false) }: { isOpen?: boolean } = $props();
@@ -26,14 +27,18 @@
       store.page = 'rules';
     } },
     { label: store.draft.paused ? 'Resume routing' : 'Pause routing', group: 'Action', icon: 'pause', run: () => void store.togglePause() },
+    ...allSpaces(store.draft)
+      .filter((s) => s.id !== store.space.id)
+      .map((s) => ({ label: `Switch to ${s.name}`, group: 'Space', icon: 'spaces' as const, run: () => void store.setSpace(s.id) })),
+    { label: 'New space', group: 'Action', icon: 'plus', run: () => (store.isAddingSpace = true) },
     { label: 'Check for updates', group: 'Action', icon: 'update', run: () => {
       store.page = 'about';
       void store.checkUpdate();
     } },
     { label: 'Switch between dark and light', group: 'Action', icon: 'settings', run: () => store.patch({ theme: store.draft.theme === 'dark' ? 'light' : 'dark' }) },
-    ...Object.keys(store.draft.browsers).map((key) => ({
+    ...Object.keys(store.draft.browsers).filter((key) => !store.own.unused_browsers.includes(key)).map((key) => ({
       label: `Make ${labelOf(store.draft, key)} the default`, group: 'Browser', icon: 'star' as const,
-      run: () => store.patch({ default_browser: key }),
+      run: () => store.setOwn({ default_browser: key }),
     })),
     ...Object.values(store.draft.apps).map((app) => ({
       label: app.name, group: 'App', icon: 'apps' as const, run: () => (store.page = 'apps'),

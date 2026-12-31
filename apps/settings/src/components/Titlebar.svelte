@@ -24,7 +24,7 @@
     >
       <Icon name="sidebar" size={18} />
     </button>{/if}
-    <span class="text-accent pointer-events-none grid"><Icon name="gatekeeper" size={16} /></span>
+    <span class="text-brand pointer-events-none grid"><Icon name="gatekeeper" size={16} /></span>
     <span class="pointer-events-none font-semibold">Gatekeeper</span>
   </div>
   {#if isPlain}<span data-tauri-drag-region></span>{:else}<Search bind:isOpen={isSearching} />{/if}

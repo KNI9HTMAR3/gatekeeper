@@ -1,8 +1,13 @@
 //! Tray icon and its menu.
 
-use gatekeeper_core::{config::Config, log, paths, sys};
+use std::cell::RefCell;
+
+use gatekeeper_core::{
+    config::{Config, Theme},
+    icon, log, paths, sys,
+};
 use windows::{
-    core::{w, Result, HSTRING, PCWSTR},
+    core::{w, Owned, Result, HSTRING, PCWSTR},
     Win32::{
         Foundation::{HWND, POINT},
         System::LibraryLoader::GetModuleHandleW,
@@ -10,12 +15,13 @@ use windows::{
             Shell::{
                 Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_SHOWTIP, NIF_TIP,
                 NIIF_RESPECT_QUIET_TIME, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
+                NOTIFY_ICON_MESSAGE,
             },
             WindowsAndMessaging::{
                 AppendMenuW, CreatePopupMenu, DestroyMenu, GetCursorPos, GetSystemMetrics,
                 LoadImageW, SetForegroundWindow, TrackPopupMenu, HICON, HMENU, IMAGE_ICON,
-                LR_SHARED, MF_CHECKED, MF_POPUP, MF_SEPARATOR, MF_STRING, SM_CXSMICON,
-                TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON,
+                LR_SHARED, MENU_ITEM_FLAGS, MF_CHECKED, MF_GRAYED, MF_POPUP, MF_SEPARATOR,
+                MF_STRING, SM_CXSMICON, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON,
             },
         },
     },
@@ -29,30 +35,54 @@ const SETTINGS: usize = 1;
 const PAUSE: usize = 2;
 const EXIT: usize = 3;
 const UPDATE: usize = 4;
+const AGAIN: usize = 7;
 const FIRST_BROWSER: usize = 100;
+/// Far above any number of browsers.
+const FIRST_SPACE: usize = 40_000;
+
+thread_local! {
+    /// The tooltip and the dot as Windows has them.
+    static SHOWN: RefCell<(String, Option<u32>)> = const { RefCell::new((String::new(), None)) };
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
     Settings,
     Update,
+    /// Open the last link once more.
+    Again,
     TogglePause,
     SetDefault(String),
+    /// Turn on the space with this id.
+    SetSpace(String),
     Exit,
 }
 
-fn data(window: HWND, message: u32, is_paused: bool) -> NOTIFYICONDATAW {
-    let tip = if is_paused {
-        "Gatekeeper (paused)"
-    } else {
-        "Gatekeeper"
+/// The tooltip, and the colour of the dot on the icon.
+fn look(config: &Config) -> (String, Option<u32>) {
+    if config.paused {
+        return ("Gatekeeper (paused)".into(), None);
+    }
+    if config.spaces.is_empty() {
+        return ("Gatekeeper".into(), None);
+    }
+    let space = config.active_space();
+    let theme = match sys::is_taskbar_light() {
+        true => Theme::Light,
+        false => Theme::Dark,
     };
+    let tip = format!("Gatekeeper ({})", space.name);
+    (tip, Some(space.rgb(theme)))
+}
+
+fn data(window: HWND, message: u32, tip: &str, icon: HICON) -> NOTIFYICONDATAW {
     let mut out = NOTIFYICONDATAW {
         cbSize: size_of::<NOTIFYICONDATAW>() as u32,
         hWnd: window,
         uID: ICON_ID,
         uFlags: NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP,
         uCallbackMessage: message,
-        hIcon: load_icon().unwrap_or_default(),
+        hIcon: icon,
         ..Default::default()
     };
     copy(tip, &mut out.szTip);
@@ -88,18 +118,37 @@ fn load_icon() -> Result<HICON> {
     }
 }
 
-pub fn add(window: HWND, message: u32, is_paused: bool) {
-    // SAFETY: the struct is fully initialized with its size.
-    let is_added = unsafe { Shell_NotifyIconW(NIM_ADD, &data(window, message, is_paused)) };
-    if !is_added.as_bool() {
+/// Add or change the icon to fit the settings.
+fn show(window: HWND, message: u32, how: NOTIFY_ICON_MESSAGE, config: &Config) -> bool {
+    let (tip, dot) = look(config);
+    let plain = load_icon().unwrap_or_default();
+    // Windows makes its own copy, so this may go afterwards.
+    let dotted: Option<Owned<HICON>> = dot.and_then(|rgb| icon::with_dot(plain, rgb));
+    let icon = dotted.as_deref().copied().unwrap_or(plain);
+    // SAFETY: the struct is fully initialized with its size, and the icon lives
+    // until after the call.
+    let is_done = unsafe { Shell_NotifyIconW(how, &data(window, message, &tip, icon)) };
+    SHOWN.set((tip, dot));
+    is_done.as_bool()
+}
+
+pub fn add(window: HWND, message: u32, config: &Config) {
+    if !show(window, message, NIM_ADD, config) {
         // Explorer may still be starting; it broadcasts TaskbarCreated later.
         log::write("tray icon not added yet");
     }
 }
 
-pub fn update(window: HWND, message: u32, is_paused: bool) {
-    // SAFETY: as in `add`.
-    let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &data(window, message, is_paused)) };
+pub fn update(window: HWND, message: u32, config: &Config) {
+    show(window, message, NIM_MODIFY, config);
+}
+
+/// The pointer is over the icon, so the tooltip is about to show. Another space
+/// can have begun since it was set, for example while the computer slept.
+pub fn hovered(window: HWND, message: u32, config: &Config) {
+    if SHOWN.with_borrow(|shown| *shown != look(config)) {
+        update(window, message, config);
+    }
 }
 
 /// A Windows notification. Clicking it sends `NIN_BALLOONUSERCLICK`.
@@ -109,26 +158,31 @@ pub fn notify(window: HWND, message: u32, title: &str, text: &str) {
     if paths::has_own_data_dir() {
         return;
     }
-    let mut out = data(window, message, false);
+    let mut out = data(window, message, "", HICON::default());
     out.uFlags = NIF_INFO;
     out.dwInfoFlags = NIIF_RESPECT_QUIET_TIME;
     copy(title, &mut out.szInfoTitle);
     copy(text, &mut out.szInfo);
-    // SAFETY: as in `add`.
+    // SAFETY: as in `show`.
     if !unsafe { Shell_NotifyIconW(NIM_MODIFY, &out) }.as_bool() {
         log::write("notification not shown");
     }
 }
 
 pub fn remove(window: HWND) {
-    // SAFETY: as in `add`.
-    let _ = unsafe { Shell_NotifyIconW(NIM_DELETE, &data(window, 0, false)) };
+    // SAFETY: as in `show`.
+    let _ = unsafe { Shell_NotifyIconW(NIM_DELETE, &data(window, 0, "", HICON::default())) };
 }
 
 /// Show the menu at the cursor and return what was picked. `update` is a newer
-/// version to offer.
-pub fn menu(window: HWND, config: &Config, update: Option<&str>) -> Option<Command> {
-    let picked = match track(window, config, update) {
+/// version to offer, and `has_last` means there is a link to open again.
+pub fn menu(
+    window: HWND,
+    config: &Config,
+    update: Option<&str>,
+    has_last: bool,
+) -> Option<Command> {
+    let picked = match track(window, config, update, has_last) {
         Ok(id) => id,
         Err(e) => {
             log::write(&format!("tray menu failed: {e}"));
@@ -138,8 +192,13 @@ pub fn menu(window: HWND, config: &Config, update: Option<&str>) -> Option<Comma
     match picked {
         SETTINGS => Some(Command::Settings),
         UPDATE => Some(Command::Update),
+        AGAIN => Some(Command::Again),
         PAUSE => Some(Command::TogglePause),
         EXIT => Some(Command::Exit),
+        id if id >= FIRST_SPACE => {
+            let space = config.all_spaces().nth(id - FIRST_SPACE)?;
+            Some(Command::SetSpace(space.id.clone()))
+        }
         id => {
             let index = id.checked_sub(FIRST_BROWSER)?;
             let (key, _) = config.browsers.get_index(index)?;
@@ -148,11 +207,11 @@ pub fn menu(window: HWND, config: &Config, update: Option<&str>) -> Option<Comma
     }
 }
 
-fn track(window: HWND, config: &Config, update: Option<&str>) -> Result<usize> {
+fn track(window: HWND, config: &Config, update: Option<&str>, has_last: bool) -> Result<usize> {
     // SAFETY: the menu lives until DestroyMenu, which also frees the submenu.
     unsafe {
         let menu = CreatePopupMenu()?;
-        let result = fill(menu, config, update).map(|()| {
+        let result = fill(menu, config, update, has_last).map(|()| {
             let mut at = POINT::default();
             let _ = GetCursorPos(&mut at);
             // Otherwise the menu would not close when clicking elsewhere.
@@ -165,8 +224,34 @@ fn track(window: HWND, config: &Config, update: Option<&str>) -> Result<usize> {
     }
 }
 
-fn fill(menu: HMENU, config: &Config, update: Option<&str>) -> Result<()> {
-    let check = |on| if on { MF_CHECKED } else { MF_STRING };
+fn check(is_on: bool) -> MENU_ITEM_FLAGS {
+    if is_on {
+        MF_CHECKED
+    } else {
+        MF_STRING
+    }
+}
+
+/// A single & would underline the next letter.
+fn label(text: &str) -> HSTRING {
+    HSTRING::from(text.replace('&', "&&"))
+}
+
+fn fill_spaces(menu: HMENU, config: &Config) -> Result<()> {
+    let active = config.active_space();
+    // SAFETY: a valid menu and strings that outlive each call.
+    unsafe {
+        for (i, space) in config.all_spaces().enumerate() {
+            let is_on = check(space.id == active.id);
+            AppendMenuW(menu, is_on, FIRST_SPACE + i, &label(&space.name))?;
+        }
+    }
+    Ok(())
+}
+
+fn fill(menu: HMENU, config: &Config, update: Option<&str>, has_last: bool) -> Result<()> {
+    let active = config.active_space();
+    let default = config.default_browser_in(active);
     // SAFETY: valid menus and strings that outlive each call.
     unsafe {
         if let Some(version) = update {
@@ -174,15 +259,31 @@ fn fill(menu: HMENU, config: &Config, update: Option<&str>) -> Result<()> {
             AppendMenuW(menu, MF_STRING, UPDATE, &label)?;
             AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
         }
+        let again = if has_last { MF_STRING } else { MF_GRAYED };
+        AppendMenuW(menu, again, AGAIN, w!("Open last link somewhere else"))?;
+        AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
         AppendMenuW(menu, MF_STRING, SETTINGS, w!("Settings"))?;
         AppendMenuW(menu, check(config.paused), PAUSE, w!("Pause routing"))?;
+        if !config.spaces.is_empty() {
+            let submenu = CreatePopupMenu()?;
+            let title = label(&format!("Space: {}", config.active_space().name));
+            AppendMenuW(menu, MF_POPUP, submenu.0 as usize, &title)?;
+            fill_spaces(submenu, config)?;
+        }
         let browsers = CreatePopupMenu()?;
-        AppendMenuW(menu, MF_POPUP, browsers.0 as usize, w!("Default browser"))?;
+        let title = match config.spaces.is_empty() {
+            true => label("Default browser"),
+            false => label(&format!("Default browser in {}", active.name)),
+        };
+        AppendMenuW(menu, MF_POPUP, browsers.0 as usize, &title)?;
         for (i, key) in config.browsers.keys().enumerate() {
-            // A single & would underline the next letter.
-            let label = HSTRING::from(config.label(key).replace('&', "&&"));
-            let is_default = *key == config.default_browser;
-            AppendMenuW(browsers, check(is_default), FIRST_BROWSER + i, &label)?;
+            let id = FIRST_BROWSER + i;
+            AppendMenuW(
+                browsers,
+                check(key == default),
+                id,
+                &label(&config.label(key)),
+            )?;
         }
         AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
         AppendMenuW(menu, MF_STRING, EXIT, w!("Exit"))

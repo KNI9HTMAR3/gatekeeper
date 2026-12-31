@@ -1,0 +1,29 @@
+{
+  "icons": {
+    "home": "E80F",
+    "work": "E821",
+    "game": "E7FC",
+    "person": "E77B",
+    "people": "E716",
+    "study": "E7BE",
+    "code": "E943",
+    "shop": "E7BF",
+    "music": "E8D6",
+    "film": "E8B2",
+    "travel": "E709",
+    "mail": "E715",
+    "world": "E774",
+    "heart": "EB51",
+    "star": "E734",
+    "moon": "E708"
+  },
+  "colors": {
+    "green": { "dark": "4cc38a", "light": "147a4b" },
+    "blue": { "dark": "7cacff", "light": "1d5fc4" },
+    "violet": { "dark": "b79cfa", "light": "6a42c2" },
+    "pink": { "dark": "f58bb8", "light": "b02a68" },
+    "orange": { "dark": "f5a35c", "light": "a14a06" },
+    "yellow": { "dark": "e6c65c", "light": "7a5a00" },
+    "teal": { "dark": "55cdd0", "light": "0b6b70" }
+  }
+}

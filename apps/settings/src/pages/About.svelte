@@ -9,11 +9,12 @@
   import Setting from '../components/Setting.svelte';
   import { api } from '../lib/api';
   import { formatChecked, formatDate } from '../lib/logic';
+  import { REPOSITORY } from '../lib/links';
   import { parseChangelog, parseNotes } from '../lib/notes';
   import { store } from '../lib/store.svelte';
   import type { UpdateMode } from '../lib/types';
 
-  const RELEASES = 'https://github.com/KNI9HTMAR3/gatekeeper/releases';
+  const RELEASES = `${REPOSITORY}/releases`;
   const MODES: { value: UpdateMode; label: string; hint: string }[] = [
     { value: 'ask', label: 'Ask me', hint: 'Looks once a day and tells you. You decide when to install.' },
     { value: 'auto', label: 'Automatic', hint: 'Looks once a day and installs it while this window is closed.' },
@@ -27,9 +28,9 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="About" hint="Gatekeeper {store.info?.version}, link router for Windows.">
+    <PageHeader isShared title="About" hint="Gatekeeper {store.info?.version}, link router for Windows.">
       <!-- Our own file. Its two colours follow the theme. -->
-      <div class="w-24 [&>svg]:block">{@html logo.replaceAll('#15181d', 'currentColor').replaceAll('#18794e', 'var(--accent)')}</div>
+      <div class="w-24 [&>svg]:block">{@html logo.replaceAll('#15181d', 'currentColor').replaceAll('#18794e', 'var(--brand)')}</div>
     </PageHeader>
 
     {#if update?.version}

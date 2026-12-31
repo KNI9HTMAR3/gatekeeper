@@ -20,12 +20,18 @@ const
   Samples = 4;
   FocusMargin = 2;
   CaptionColor = 35;
+  CornerPreference = 33;
+  RoundCorners = 2;
+  QuestionWidth = 380;
+  QuestionHeight = 176;
+  QuestionMargin = 24;
 
 var
-  IsOwnLook, HasFailed: Boolean;
+  IsOwnLook, HasFailed, IsLeaving: Boolean;
   Cover, FooterPanel, Track, Bar: TPanel;
   Heading, Body: TNewStaticText;
-  Primary, Secondary: TBitmapButton;
+  Primary, Secondary, Leave: TBitmapButton;
+  Question: TSetupForm;
 
 function DwmSetWindowAttribute(Window: HWND; Attribute: Cardinal; var Value: Cardinal; Size: Cardinal): Integer;
 external 'DwmSetWindowAttribute@dwmapi.dll stdcall delayload setuponly';
@@ -212,9 +218,18 @@ begin
     WizardForm.CancelButton.OnClick(WizardForm.CancelButton);
 end;
 
+{ Enter goes to the button that has the frame, else to the green one. }
+procedure EnterInSetup(Sender: TObject);
+begin
+  if Secondary.Visible and (WizardForm.ActiveControl = Secondary) then
+    SecondaryClicked(Sender)
+  else if Primary.Visible then
+    PrimaryClicked(Sender);
+end;
+
 function NewPanel(Parent: TWinControl; Left, Top, Width, Height: Integer; Color: TColor): TPanel;
 begin
-  Result := TPanel.Create(WizardForm);
+  Result := TPanel.Create(Parent);
   Result.Parent := Parent;
   Result.StyleElements := [];
   Result.ParentBackground := False;
@@ -223,10 +238,10 @@ begin
   Result.SetBounds(Left, Top, Width, Height);
 end;
 
-function NewText(Top, Size: Integer; Color: TColor): TNewStaticText;
+function NewText(Parent: TPanel; Left, Top, Size: Integer; Color: TColor): TNewStaticText;
 begin
-  Result := TNewStaticText.Create(WizardForm);
-  Result.Parent := Cover;
+  Result := TNewStaticText.Create(Parent);
+  Result.Parent := Parent;
   Result.StyleElements := [];
   Result.AutoSize := False;
   Result.WordWrap := True;
@@ -234,15 +249,15 @@ begin
   Result.Color := Surface;
   Result.Font.Color := Color;
   Result.Font.Size := Size;
-  Result.SetBounds(ScaleX(Margin), Top, Cover.Width - 2 * ScaleX(Margin), ScaleY(28));
+  Result.SetBounds(Left, Top, Parent.Width - 2 * Left, ScaleY(28));
 end;
 
-function NewButton(OnClick: TNotifyEvent): TBitmapButton;
+function NewButton(Parent: TPanel; OnClick: TNotifyEvent): TBitmapButton;
 begin
-  Result := TBitmapButton.Create(WizardForm);
-  Result.Parent := FooterPanel;
+  Result := TBitmapButton.Create(Parent);
+  Result.Parent := Parent;
   Result.BackColor := Footer;
-  Result.Top := (FooterPanel.Height - ScaleY(ButtonHeight)) div 2 - FocusMargin;
+  Result.Top := (Parent.Height - ScaleY(ButtonHeight)) div 2 - FocusMargin;
   Result.OnClick := OnClick;
 end;
 
@@ -275,6 +290,15 @@ begin
   Button.Left := -10 * Button.Width;
 end;
 
+{ Reacts to a key only. The drawn buttons do not know Enter and Escape. }
+function NewKey(Form: TSetupForm; Caption: String): TNewButton;
+begin
+  Result := TNewButton.Create(Form);
+  Result.Parent := Form;
+  Result.Caption := Caption;
+  MoveAway(Result);
+end;
+
 procedure MatchTitleBar;
 var
   Color: Cardinal;
@@ -284,6 +308,95 @@ begin
     DwmSetWindowAttribute(WizardForm.Handle, CaptionColor, Color, 4);
   except
     { Windows 10 keeps its own dark title bar. }
+  end;
+end;
+
+procedure StayClicked(Sender: TObject);
+begin
+  Question.Close;
+end;
+
+procedure LeaveClicked(Sender: TObject);
+begin
+  IsLeaving := True;
+  Question.Close;
+end;
+
+procedure EnterInQuestion(Sender: TObject);
+begin
+  if Question.ActiveControl = Leave then
+    LeaveClicked(Sender)
+  else
+    StayClicked(Sender);
+end;
+
+{ Fills the borderless window that asks whether to leave. }
+procedure DrawQuestion(Title, Text, StayCaption, LeaveCaption: String);
+var
+  Page, Foot: TPanel;
+  Head, Detail: TNewStaticText;
+  Stay: TBitmapButton;
+  Enter: TNewButton;
+  Width, Bottom, Edge: Integer;
+  Corners: Cardinal;
+begin
+  Question.BorderStyle := bsNone;
+  Question.Caption := Title;
+  Question.Color := Border;
+  Question.ClientWidth := ScaleX(QuestionWidth);
+  Question.ClientHeight := ScaleY(QuestionHeight);
+  Width := Question.ClientWidth - 2;
+  Bottom := Question.ClientHeight - ScaleY(FooterHeight);
+  Edge := ScaleX(QuestionMargin);
+  Page := NewPanel(Question, 1, 1, Width, Bottom - 1, Surface);
+  Foot := NewPanel(Question, 1, Bottom, Width, ScaleY(FooterHeight) - 1, Footer);
+  NewPanel(Foot, 0, 0, Width, 1, Line);
+  Head := NewText(Page, Edge, ScaleY(22), 13, Ink);
+  Head.Font.Name := FontName(True);
+  Head.Font.Style := [fsBold];
+  Head.Caption := Title;
+  Detail := NewText(Page, Edge, ScaleY(52), 10, Muted);
+  Detail.Font.Name := FontName(False);
+  Detail.Caption := Text;
+  Detail.AdjustHeight;
+  Leave := NewButton(Foot, @LeaveClicked);
+  Stay := NewButton(Foot, @StayClicked);
+  DrawButton(Stay, StayCaption, True);
+  DrawButton(Leave, LeaveCaption, False);
+  Stay.Left := Width - ScaleX(20) - Stay.Width;
+  Leave.Left := Stay.Left - ScaleX(6) - Leave.Width;
+  Enter := NewKey(Question, StayCaption);
+  Enter.Default := True;
+  Enter.OnClick := @EnterInQuestion;
+  with NewKey(Question, StayCaption) do begin
+    Cancel := True;
+    ModalResult := mrCancel;
+  end;
+  { So that no button has a frame before Tab is pressed. }
+  Question.ActiveControl := Enter;
+  Corners := RoundCorners;
+  try
+    DwmSetWindowAttribute(Question.Handle, CornerPreference, Corners, 4);
+  except
+    { Windows 10 has square corners. }
+  end;
+end;
+
+{ Lies over the setup window until it is answered. }
+function WantsToLeave: Boolean;
+begin
+  Question := CreateCustomForm(ScaleX(QuestionWidth), ScaleY(QuestionHeight), False, False);
+  try
+    if WizardForm.CurPageID = wpInstalling then
+      DrawQuestion('Stop installing?', 'Gatekeeper is only partly installed. You can run this setup again at any time.', 'Keep installing', 'Stop')
+    else
+      DrawQuestion('Leave setup?', 'Nothing has been changed yet. You can run this setup again at any time.', 'Stay', 'Leave');
+    Question.FlipAndCenterIfNeeded(True, WizardForm, False);
+    IsLeaving := False;
+    Question.ShowModal;
+    Result := IsLeaving;
+  finally
+    Question.Free;
   end;
 end;
 
@@ -300,18 +413,23 @@ begin
   FooterPanel := NewPanel(WizardForm, 0, Bottom, WizardForm.ClientWidth, ScaleY(FooterHeight), Footer);
   NewPanel(FooterPanel, 0, 0, FooterPanel.Width, 1, Line);
   AddLogo;
-  Heading := NewText(ScaleY(180), 15, Ink);
+  Heading := NewText(Cover, ScaleX(Margin), ScaleY(180), 15, Ink);
   Heading.Font.Name := FontName(True);
   Heading.Font.Style := [fsBold];
-  Body := NewText(ScaleY(212), 10, Muted);
+  Body := NewText(Cover, ScaleX(Margin), ScaleY(212), 10, Muted);
   Body.Font.Name := FontName(False);
   Track := NewPanel(Cover, ScaleX(Margin), ScaleY(250), Cover.Width - 2 * ScaleX(Margin), ScaleY(4), Border);
   Bar := NewPanel(Track, 0, 0, 0, Track.Height, Accent);
-  Secondary := NewButton(@SecondaryClicked);
-  Primary := NewButton(@PrimaryClicked);
+  Secondary := NewButton(FooterPanel, @SecondaryClicked);
+  Primary := NewButton(FooterPanel, @PrimaryClicked);
   MoveAway(WizardForm.NextButton);
   MoveAway(WizardForm.BackButton);
   MoveAway(WizardForm.CancelButton);
+  WizardForm.NextButton.Default := False;
+  with NewKey(WizardForm, 'Continue') do begin
+    Default := True;
+    OnClick := @EnterInSetup;
+  end;
   WizardForm.OuterNotebook.Visible := False;
   Cover.BringToFront;
   FooterPanel.BringToFront;

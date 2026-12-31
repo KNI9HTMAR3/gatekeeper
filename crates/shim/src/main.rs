@@ -44,7 +44,7 @@ fn main() -> ExitCode {
     let config = load_config();
     let wants_popup = matches!(
         route::decide(&request, &config, &CompiledRules::new(&config.rules)),
-        Action::Popup { .. }
+        Action::Popup { .. } | Action::Block { .. }
     );
     if wants_popup && send_when_ready(&pipe, &request) {
         return ExitCode::SUCCESS;
@@ -81,19 +81,25 @@ fn route_here(request: &Request, config: &Config) -> ExitCode {
         Action::Popup { url, .. } => route::apply_rules(url, app, config, &rules),
         other => other,
     };
-    let Action::Open {
-        url,
-        decision,
-        reason,
-    } = action
-    else {
-        log::write("rejected a URL with a scheme that is not allowed");
-        return ExitCode::from(2);
+    let (url, decision, reason) = match action {
+        Action::Open {
+            url,
+            decision,
+            reason,
+        } => (url, decision, reason),
+        Action::Block { .. } => {
+            sys::alert("One of your rules blocks this link.");
+            return ExitCode::SUCCESS;
+        }
+        _ => {
+            log::write("rejected a URL with a scheme that is not allowed");
+            return ExitCode::from(2);
+        }
     };
     match launch::execute(&url, &decision, config) {
         Ok(target) => {
-            if config.history.enabled {
-                let entry = Entry::now(&url, app, &reason, &target);
+            if config.history.enabled && !decision.is_private {
+                let entry = Entry::now(&url, app, &reason, &target).in_space(config.space_note());
                 if let Err(e) = spool::append(&paths::spool_file(), &entry) {
                     log::write(&format!("history not saved: {e}"));
                 }
@@ -102,7 +108,7 @@ fn route_here(request: &Request, config: &Config) -> ExitCode {
         }
         Err(e) => {
             log::write(&format!("could not open a link: {e}"));
-            sys::alert(&format!("No browser could open this link.\n\n{e}"));
+            sys::alert(&format!("{}\n\n{e}", decision.failure()));
             ExitCode::FAILURE
         }
     }

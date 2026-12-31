@@ -9,7 +9,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gatekeeper_core::{history::History, ipc};
+use gatekeeper_core::{
+    history::{Filter, History},
+    ipc,
+};
 use serde_json::{json, Value};
 
 struct Sandbox {
@@ -154,7 +157,12 @@ fn daemon_routes_by_rule_and_default_and_records_history() {
     assert_eq!(opened[1], ["ONE", "--", "https://other.test/"]);
     let db = s.dir.path().join("history.db");
     wait_until("history", || {
-        db.exists() && History::open(&db).unwrap().count("").unwrap() == 2
+        db.exists()
+            && History::open(&db)
+                .unwrap()
+                .count(&Filter::default())
+                .unwrap()
+                == 2
     });
 }
 
@@ -165,8 +173,12 @@ fn shim_routes_alone_and_daemon_imports_its_history() {
     assert_eq!(s.wait_opened(1)[0][0], "TWO");
     s.start_daemon();
     let db = s.dir.path().join("history.db");
+    let two = Filter {
+        search: "two.test".into(),
+        space: None,
+    };
     wait_until("import", || {
-        db.exists() && History::open(&db).unwrap().count("two.test").unwrap() == 1
+        db.exists() && History::open(&db).unwrap().count(&two).unwrap() == 1
     });
 }
 
@@ -296,4 +308,104 @@ fn links_open_in_a_web_app_until_it_is_removed() {
         s.wait_opened(2)[1],
         ["ONE", "--", "https://video.test/watch?v=3"]
     );
+}
+
+#[test]
+fn private_rules_open_privately_or_not_at_all_and_leave_no_trace() {
+    let mut s = Sandbox::new(json!({}));
+    let out = format!("--out={}", s.out().display());
+    let stub = env!("CARGO_BIN_EXE_stub-browser");
+    s.write_config(json!({
+        "browsers": {
+            "one": {"command": stub, "args": [out, "ONE"]},
+            "p": {"command": stub, "args": [out, "P"], "_browser_type": "chrome"}
+        },
+        "rules": [{"type": "domain", "match": "secret.test", "browser": "p", "private": true}]
+    }));
+    // By the shim alone first, then by the daemon.
+    s.click("https://secret.test/1").wait().unwrap();
+    let expected = ["P", "--incognito", "--", "https://secret.test/1"];
+    assert_eq!(s.wait_opened(1)[0], expected);
+    s.start_daemon();
+    s.click("https://secret.test/2").wait().unwrap();
+    assert_eq!(s.wait_opened(2)[1][1], "--incognito");
+    s.click("https://other.test/").wait().unwrap();
+    s.wait_opened(3);
+    let db = s.dir.path().join("history.db");
+    wait_until("history", || {
+        db.exists()
+            && History::open(&db)
+                .unwrap()
+                .count(&Filter::default())
+                .unwrap()
+                == 1
+    });
+    let rows = History::open(&db)
+        .unwrap()
+        .page(&Filter::default(), 9, 0)
+        .unwrap();
+    assert_eq!(rows[0].entry.url, "https://other.test/");
+}
+
+#[test]
+fn a_space_brings_its_rules_and_default_browser() {
+    let mut s = Sandbox::new(json!({}));
+    let work = |space: &str| {
+        json!({
+            "spaces": [{"id": "w", "name": "Work", "default_browser": "two"}],
+            "space": space,
+            "rules": [{"type": "domain", "match": "a.test", "browser": "one", "spaces": ["w"]}]
+        })
+    };
+    s.write_config(work("w"));
+    s.start_daemon();
+    s.click("https://a.test/").wait().unwrap();
+    s.click("https://b.test/").wait().unwrap();
+    let opened = s.wait_opened(2);
+    let by_url = |url: &str| opened.iter().find(|o| o[2] == url).unwrap()[0].clone();
+    assert_eq!(by_url("https://a.test/"), "ONE");
+    assert_eq!(by_url("https://b.test/"), "TWO");
+    s.write_config(work("home"));
+    std::thread::sleep(Duration::from_millis(500));
+    s.click("https://c.test/").wait().unwrap();
+    assert_eq!(s.wait_opened(3)[2][0], "ONE");
+}
+
+#[test]
+fn a_rule_applies_only_at_its_times() {
+    let mut s = Sandbox::new(json!({}));
+    let rule = |site: &str, last_day: &str| {
+        json!({"type": "domain", "match": site, "browser": "two", "schedule":
+            {"days": [1, 2, 3, 4, 5, 6, 7], "from": "00:00", "to": "00:00", "last_day": last_day}})
+    };
+    s.write_config(json!({"rules": [rule("now.test", ""), rule("over.test", "2020-01-01")]}));
+    s.start_daemon();
+    s.click("https://now.test/").wait().unwrap();
+    s.click("https://over.test/").wait().unwrap();
+    let opened = s.wait_opened(2);
+    let by_url = |url: &str| opened.iter().find(|o| o[2] == url).unwrap()[0].clone();
+    assert_eq!(by_url("https://now.test/"), "TWO");
+    assert_eq!(by_url("https://over.test/"), "ONE");
+}
+
+#[test]
+fn blocked_links_open_nothing_with_or_without_the_daemon() {
+    let block = json!({"type": "domain", "match": "no.test", "browser": "", "block": true});
+    let mut s = Sandbox::new(json!({"rules": [block]}));
+    // Alone, the shim says so in a message that waits for an answer.
+    let mut alone = s.click("https://no.test/");
+    std::thread::sleep(Duration::from_secs(1));
+    alone.kill().unwrap();
+    alone.wait().unwrap();
+    s.start_daemon();
+    assert!(s.click("https://www.no.test/").wait().unwrap().success());
+    assert!(s.click("https://yes.test/").wait().unwrap().success());
+    wait_until("the other link", || !s.opened().is_empty());
+    std::thread::sleep(Duration::from_millis(300));
+    let urls: Vec<_> = s
+        .opened()
+        .iter()
+        .map(|a| a.last().unwrap().clone())
+        .collect();
+    assert_eq!(urls, ["https://yes.test/"]);
 }

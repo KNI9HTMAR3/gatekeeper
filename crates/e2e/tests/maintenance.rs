@@ -8,7 +8,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gatekeeper_core::{history::History, ipc, registry::Registry};
+use gatekeeper_core::{
+    history::{Filter, History},
+    ipc,
+    registry::Registry,
+};
 
 struct Installed {
     dir: tempfile::TempDir,
@@ -70,7 +74,7 @@ fn import_copies_once_and_leaves_the_originals() {
     let args = ["--import", old.to_str().unwrap()];
     let count = || {
         let db = History::open(&app.path("data/history.db")).unwrap();
-        db.count("").unwrap()
+        db.count(&Filter::default()).unwrap()
     };
 
     assert!(app.run(&args));
@@ -80,7 +84,7 @@ fn import_copies_once_and_leaves_the_originals() {
 
     fs::write(&imported, r#"{"mine":1}"#).unwrap();
     let db = History::open(&app.path("data/history.db")).unwrap();
-    db.clear().unwrap();
+    db.clear(&Filter::default()).unwrap();
     drop(db);
     assert!(app.run(&args));
     assert_eq!(count(), 0, "a cleared history stays cleared");

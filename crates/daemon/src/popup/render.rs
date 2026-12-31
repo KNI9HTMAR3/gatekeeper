@@ -1,6 +1,8 @@
 //! Popup drawing with Direct2D and DirectWrite into a GDI bitmap. Software
 //! rendering: at this size it is fast and keeps the GPU driver out of memory.
 
+mod faces;
+
 use std::collections::HashMap;
 
 use gatekeeper_core::{
@@ -41,12 +43,15 @@ use windows_numerics::Vector2;
 
 use super::{
     layout::{Layout, Rect, HEADER, WIDTH},
-    model::{IconSource, Item, Model, Remember},
+    model::{Face, IconSource, Item, Model, Remember},
 };
+use crate::app::Cause;
 
 const BASE_DPI: f32 = 96.0;
 const ICON: f32 = 20.0;
 const ROW_RADIUS: f32 = 6.0;
+/// Between the side of the popup and its text.
+const EDGE: f32 = 16.0;
 
 /// Whose icon, and its size in pixels.
 pub type IconKey = (IconSource, i32);
@@ -66,6 +71,7 @@ pub struct View<'a> {
     pub is_copied: bool,
 }
 
+#[derive(Clone, Copy)]
 pub struct Palette {
     background: u32,
     footer: u32,
@@ -75,6 +81,7 @@ pub struct Palette {
     muted: u32,
     accent: u32,
     on_accent: u32,
+    danger: u32,
 }
 
 const DARK: Palette = Palette {
@@ -86,6 +93,7 @@ const DARK: Palette = Palette {
     muted: 0x959ca8,
     accent: 0x4cc38a,
     on_accent: 0x08130d,
+    danger: 0xe5675f,
 };
 const LIGHT: Palette = Palette {
     background: 0xffffff,
@@ -96,12 +104,18 @@ const LIGHT: Palette = Palette {
     muted: 0x5d6470,
     accent: 0x147a4b,
     on_accent: 0xffffff,
+    danger: 0xc0362c,
 };
 
-pub fn palette(theme: Theme) -> &'static Palette {
-    match theme {
-        Theme::Dark => &DARK,
-        Theme::Light => &LIGHT,
+/// The colours of a theme, with that of the space shown.
+pub fn palette(theme: Theme, model: &Model) -> Palette {
+    let palette = match theme {
+        Theme::Dark => DARK,
+        Theme::Light => LIGHT,
+    };
+    Palette {
+        accent: model.accent().unwrap_or(palette.accent),
+        ..palette
     }
 }
 
@@ -183,6 +197,8 @@ struct Fonts {
     body: IDWriteTextFormat,
     small: IDWriteTextFormat,
     key: IDWriteTextFormat,
+    centered: IDWriteTextFormat,
+    symbol: IDWriteTextFormat,
 }
 
 impl Fonts {
@@ -190,7 +206,8 @@ impl Fonts {
         // SAFETY: COM calls with valid arguments.
         unsafe {
             let factory: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
-            let family = system_font(&factory)?;
+            let family = installed(&factory, TEXT_FONTS)?;
+            let symbols = installed(&factory, SYMBOL_FONTS)?;
             let make = |size, weight, align| text_format(&factory, family, size, weight, align);
             let (left, center) = (DWRITE_TEXT_ALIGNMENT_LEADING, DWRITE_TEXT_ALIGNMENT_CENTER);
             Ok(Self {
@@ -198,17 +215,21 @@ impl Fonts {
                 body: make(14.0, DWRITE_FONT_WEIGHT_NORMAL, left)?,
                 small: make(12.0, DWRITE_FONT_WEIGHT_NORMAL, left)?,
                 key: make(12.0, DWRITE_FONT_WEIGHT_NORMAL, center)?,
+                centered: make(14.0, DWRITE_FONT_WEIGHT_NORMAL, center)?,
+                symbol: text_format(&factory, symbols, 15.0, DWRITE_FONT_WEIGHT_NORMAL, center)?,
                 factory,
             })
         }
     }
 }
 
-/// The font Windows itself uses. Windows 10 has only the older one.
-fn system_font(factory: &IDWriteFactory) -> Result<PCWSTR> {
+/// The fonts Windows itself uses. Windows 10 has only the second ones.
+const TEXT_FONTS: [PCWSTR; 2] = [w!("Segoe UI Variable Text"), w!("Segoe UI")];
+const SYMBOL_FONTS: [PCWSTR; 2] = [w!("Segoe Fluent Icons"), w!("Segoe MDL2 Assets")];
+
+fn installed(factory: &IDWriteFactory, [wanted, older]: [PCWSTR; 2]) -> Result<PCWSTR> {
     let mut fonts = None;
     let (mut index, mut exists) = (0, BOOL::default());
-    let wanted = w!("Segoe UI Variable Text");
     // SAFETY: COM calls with valid out pointers.
     unsafe {
         factory.GetSystemFontCollection(&mut fonts, false)?;
@@ -216,11 +237,7 @@ fn system_font(factory: &IDWriteFactory) -> Result<PCWSTR> {
             fonts.FindFamilyName(wanted, &mut index, &mut exists)?;
         }
     }
-    Ok(if exists.as_bool() {
-        wanted
-    } else {
-        w!("Segoe UI")
-    })
+    Ok(if exists.as_bool() { wanted } else { older })
 }
 
 fn text_format(
@@ -309,6 +326,15 @@ fn create_target() -> Result<(ID2D1DCRenderTarget, ID2D1SolidColorBrush)> {
     }
 }
 
+/// A row of the list, or a choice below a message.
+struct Line<'a> {
+    /// Letter or symbol in the place of an icon.
+    sign: Option<&'a str>,
+    label: &'a str,
+    key: Option<&'a str>,
+    is_selected: bool,
+}
+
 pub struct Renderer {
     target: ID2D1DCRenderTarget,
     brush: ID2D1SolidColorBrush,
@@ -392,7 +418,11 @@ impl Renderer {
             // Always needed, or the target refuses all later drawing.
             self.target.EndDraw(None, None)?;
             drawn?;
-            self.draw_icons(dc, view);
+            match view.model.face() {
+                Face::List => self.draw_icons(dc, view),
+                Face::Code => self.draw_code(dc, view),
+                Face::Note => {}
+            }
             match window_dc {
                 Some(to) => BitBlt(to, 0, 0, size.0, size.1, Some(dc), 0, 0, SRCCOPY),
                 None => Ok(()),
@@ -408,6 +438,11 @@ impl Renderer {
             ..
         } = *view;
         self.draw_header(view)?;
+        match model.face() {
+            Face::List => {}
+            Face::Code => return self.draw_code_face(view),
+            Face::Note => return self.draw_note_face(view),
+        }
         let first = layout.scroll(model.selected);
         for (slot, item) in model.visible().skip(first).take(layout.slots()).enumerate() {
             let is_selected = first + slot == model.selected;
@@ -427,20 +462,20 @@ impl Renderer {
 
     fn draw_header(&self, view: &View) -> Result<()> {
         let (model, colors) = (view.model, view.colors);
-        let copy = view.layout.copy_chip();
-        let (text, is_on) = if view.is_copied {
-            ("Copied", true)
+        let face = model.face();
+        let (left, right) = if face == Face::Note {
+            self.draw_note_sign(view)?
         } else {
-            ("Copy link", false)
+            self.draw_header_chips(view)?;
+            (EDGE, view.layout.code_chip().left - 10.0)
         };
-        self.chip(text, copy, is_on, true, colors)?;
         let line = |top, bottom| Rect {
-            left: 16.0,
+            left,
             top,
-            right: copy.left - 10.0,
+            right,
             bottom,
         };
-        if let Some(filter) = &model.filter {
+        if let Some(filter) = model.filter.as_ref().filter(|_| face == Face::List) {
             let (text, tint) = if filter.is_empty() {
                 ("Type to filter…".to_owned(), colors.muted)
             } else {
@@ -449,7 +484,11 @@ impl Renderer {
             return self.text(&text, &self.fonts.title, line(8.0, HEADER - 4.0), tint);
         }
         let area = line(8.0, 28.0);
-        let title = if model.host.is_empty() {
+        let title = if model.cause == Cause::NoLink {
+            "No link copied".to_owned()
+        } else if model.cause == Cause::Switched {
+            model.space.name.clone()
+        } else if model.host.is_empty() {
             "Open link".to_owned()
         } else {
             let width = area.right - area.left;
@@ -458,47 +497,80 @@ impl Renderer {
             })?
         };
         self.text(&title, &self.fonts.title, area, colors.text)?;
+        let detail = if matches!(model.cause, Cause::NoLink | Cause::Switched) {
+            &model.note
+        } else {
+            &model.rest
+        };
         let detail = match model.queued {
-            0 => model.rest.clone(),
-            n => format!("{n} more waiting  {}", model.rest),
+            0 => detail.clone(),
+            n => format!("{n} more waiting  {detail}"),
         };
         self.text(&detail, &self.fonts.small, line(28.0, 44.0), colors.muted)
     }
 
+    fn draw_header_chips(&self, view: &View) -> Result<()> {
+        let (model, colors) = (view.model, view.colors);
+        let copy = if view.is_copied {
+            "Copied"
+        } else {
+            "Copy link"
+        };
+        self.chip(copy, view.layout.copy_chip(), view.is_copied, true, colors)?;
+        let is_code = model.face() == Face::Code;
+        let can = model.can_show_code();
+        self.chip("QR", view.layout.code_chip(), is_code, can, colors)
+    }
+
     fn draw_row(&self, item: &Item, row: Rect, is_selected: bool, view: &View) -> Result<()> {
         let colors = view.colors;
-        if is_selected {
+        // Programs without an icon get their first letter instead.
+        let letter = item.initial.to_uppercase().to_string();
+        let has_icon = self.icon(&item.icon, view.dpi).is_some();
+        let sign = (!has_icon).then_some(letter.as_str());
+        let key = item.shortcut.map(|k| k.to_string());
+        let line = Line {
+            sign,
+            label: &item.label,
+            key: key.as_deref(),
+            is_selected,
+        };
+        self.draw_line(&line, row, colors)
+    }
+
+    fn draw_line(&self, line: &Line, row: Rect, colors: &Palette) -> Result<()> {
+        if line.is_selected {
             self.fill(row.inset(0.0, 1.0), ROW_RADIUS, colors.selected);
         }
-        if self.icon(&item.icon, view.dpi).is_none() {
-            // Programs without an icon get their first letter instead.
-            let mid = (row.top + row.bottom) / 2.0;
+        let mid = (row.top + row.bottom) / 2.0;
+        if let Some(sign) = line.sign {
             let tile = Rect {
                 left: row.left + 10.0,
                 top: mid - ICON / 2.0,
                 right: row.left + 10.0 + ICON,
                 bottom: mid + ICON / 2.0,
             };
-            let first = item.initial.to_uppercase();
             self.fill(tile, 5.0, colors.line);
-            self.text(&first.to_string(), &self.fonts.key, tile, colors.text)?;
+            self.text(sign, &self.fonts.key, tile, colors.text)?;
         }
+        let key_width = line
+            .key
+            .map_or(0.0, |k| if k.len() > 1 { 32.0 } else { 22.0 });
         let label = Rect {
             left: row.left + 10.0 + ICON + 10.0,
-            right: row.right - 44.0,
+            right: row.right - 22.0 - key_width,
             ..row
         };
-        self.text(&item.label, &self.fonts.body, label, colors.text)?;
-        if let Some(key) = item.shortcut {
-            let mid = (row.top + row.bottom) / 2.0;
+        self.text(line.label, &self.fonts.body, label, colors.text)?;
+        if let Some(key) = line.key {
             let cap = Rect {
-                left: row.right - 32.0,
+                left: row.right - 10.0 - key_width,
                 top: mid - 11.0,
                 right: row.right - 10.0,
                 bottom: mid + 11.0,
             };
             self.outline(cap, 4.0, colors.line);
-            self.text(&key.to_string(), &self.fonts.key, cap, colors.muted)?;
+            self.text(key, &self.fonts.key, cap, colors.muted)?;
         }
         Ok(())
     }

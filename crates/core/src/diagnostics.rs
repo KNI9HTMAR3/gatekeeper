@@ -104,16 +104,39 @@ fn settings(config: &Config) -> String {
     let _ = writeln!(out, "Rules: {}", list(&rules));
     let _ = writeln!(
         out,
-        "Popup: {}, {} items, {:?}",
-        if config.popup_enabled { "on" } else { "off" },
-        config.popup_items.len(),
-        config.popup_keybind
+        "Spaces: {}, by time: {}, rules by time: {}, private rules: {}, blocking: {}",
+        config.all_spaces().count(),
+        config
+            .spaces
+            .iter()
+            .filter(|s| s.schedule.is_some())
+            .count(),
+        config.rules.iter().filter(|r| r.schedule.is_some()).count(),
+        config.rules.iter().filter(|r| r.private).count(),
+        config.rules.iter().filter(|r| r.block).count()
     );
-    let _ = writeln!(
-        out,
-        "Click: {:?}, with key: {:?}",
-        config.default_click_action, config.keybind_click_action
-    );
+    for (i, space) in config.all_spaces().enumerate() {
+        let browsers = config.browsers.keys();
+        let apps = config.apps.keys();
+        let unused = browsers.filter(|k| !config.uses_browser(k, space)).count()
+            + apps.filter(|k| !config.uses_app(k, space)).count();
+        // Their names are the user's own words, so they are only counted.
+        let _ = writeln!(
+            out,
+            "Space {}: popup {}, {} items, {:?}, click: {:?}, with key: {:?}, unused: {}",
+            i + 1,
+            if config.is_popup_on_in(space) {
+                "on"
+            } else {
+                "off"
+            },
+            config.popup_items_in(space).len(),
+            config.popup_key_in(space),
+            config.click_action_in(space),
+            config.key_action_in(space),
+            unused
+        );
+    }
     let _ = writeln!(
         out,
         "Paused: {}, skips redirects: {}, removes tracking: {}, history: {}",

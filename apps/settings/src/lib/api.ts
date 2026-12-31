@@ -5,12 +5,15 @@ import type {
   Detected,
   DetectedApp,
   HistoryDay,
+  HistoryFilter,
   HistoryRow,
   Incoming,
+  KeyPurpose,
   LinkApp,
   Newer,
   Problem,
   Rule,
+  Suggestion,
   TestResult,
 } from './types';
 
@@ -36,14 +39,18 @@ export const api = {
   checkApp: (app: LinkApp) => invoke<string | null>('check_app', { app }),
   programIcon: (command: string, link: string, args: readonly string[]) =>
     invoke<string | null>('program_icon', { command, link, args }),
+  suggestions: (config: Config) => invoke<Suggestion[]>('suggestions', { config }),
+  privateBrowsers: (config: Config) => invoke<string[]>('private_browsers', { config }),
+  isKeyFree: (key: string, purpose: KeyPurpose) => invoke<boolean>('is_key_free', { key, purpose }),
+  isKeyUseless: (purpose: KeyPurpose) => invoke<boolean>('is_key_useless', { purpose }),
   openApps: () => invoke<string[]>('open_apps'),
-  historyDays: (search: string) => invoke<HistoryDay[]>('history_days', { search }),
-  historyPage: (search: string, limit: number, offset: number) =>
-    invoke<HistoryRow[]>('history_page', { search, limit, offset }),
+  historyDays: (filter: HistoryFilter) => invoke<HistoryDay[]>('history_days', { filter }),
+  historyPage: (filter: HistoryFilter, limit: number, offset: number) =>
+    invoke<HistoryRow[]>('history_page', { filter, limit, offset }),
   historyRemove: (id: number) => invoke<void>('history_remove', { id }),
-  historyRemoveDay: (day: string, search: string) =>
-    invoke<void>('history_remove_day', { day, search }),
-  historyClear: () => invoke<void>('history_clear'),
+  historyRemoveDay: (day: string, filter: HistoryFilter) =>
+    invoke<void>('history_remove_day', { day, filter }),
+  historyClear: (filter: HistoryFilter) => invoke<void>('history_clear', { filter }),
   openLink: (url: string) => invoke<void>('open_link', { url }),
   setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
   register: () => invoke<void>('register'),

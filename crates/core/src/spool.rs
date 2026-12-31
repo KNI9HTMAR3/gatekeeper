@@ -17,6 +17,10 @@ pub struct Entry {
     pub app: String,
     pub reason: String,
     pub target: String,
+    /// Id of the space it was opened in, if there was more than one. See
+    /// `Space::has_opened`.
+    #[serde(default)]
+    pub space: String,
 }
 
 impl Entry {
@@ -30,6 +34,14 @@ impl Entry {
             app: app.unwrap_or_default().into(),
             reason: reason.into(),
             target: target.into(),
+            space: String::new(),
+        }
+    }
+
+    pub fn in_space(self, id: &str) -> Self {
+        Self {
+            space: id.into(),
+            ..self
         }
     }
 }

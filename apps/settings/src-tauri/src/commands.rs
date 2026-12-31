@@ -6,14 +6,17 @@ use std::{path::PathBuf, process::Command};
 use base64::{prelude::BASE64_STANDARD, Engine};
 use gatekeeper_core::{
     apps::{self, DetectedApp},
-    config::{self, Config, ConfigError, LinkApp, Rule},
+    config::{self, Browser, Config, ConfigError, LinkApp, Rule},
     detect::{self, Detected},
-    history::{Day, History, HistoryError, Row},
+    history::{Day, Filter, History, HistoryError, Row},
+    hotkey::{self, Hotkey, Purpose},
     icon, launch, paths,
     registry::{command_for, Registry},
     route::{self, Action},
     rules::{CompiledRules, Target},
-    spool, sys,
+    spool,
+    suggest::{self, Suggestion},
+    sys,
     transfer::{self, Incoming},
     update, weburl,
 };
@@ -203,6 +206,10 @@ pub struct TestResult {
     app: Option<String>,
     /// The popup asks where to open it.
     ask: bool,
+    /// A rule keeps it from opening.
+    block: bool,
+    /// It opens in a private window.
+    private: bool,
     /// Apps the popup would offer.
     offers: Vec<String>,
     /// The link as it would be opened.
@@ -220,27 +227,37 @@ pub fn test_link(config: Config, url: &str, app: &str) -> Option<TestResult> {
     let cleaned = route::cleaned(url, &config);
     let decision = rules.evaluate(&cleaned, app, &config);
     let resolved = |key: &str| config.resolve_browser(key).map(|(k, _)| k.to_owned());
+    let default = config.default_browser_in(config.active_space());
     let mut result = TestResult {
         rule: decision.rule,
         browser: None,
         protocol: None,
         app: None,
         ask: false,
-        offers: apps::offers(&config, &cleaned)
+        block: decision.target == Target::Block,
+        private: decision.is_private,
+        offers: apps::offers(&config, config.active_space(), &cleaned)
             .into_iter()
             .map(str::to_owned)
             .collect(),
         url: cleaned,
     };
     match decision.target {
+        // Nothing else opens instead of a private window.
+        Target::Browser(key) if decision.is_private => {
+            let browser = config.browsers.get(&key);
+            let can_open = browser.is_some_and(|b| launch::private_switch(b).is_some());
+            result.browser = can_open.then_some(key);
+        }
         Target::Browser(key) => result.browser = resolved(&key),
         Target::Protocol(prefix) => result.protocol = Some(prefix),
         // One that was deleted falls back to the default browser.
         Target::App(key) if config.apps.contains_key(&key) => result.app = Some(key),
-        Target::App(_) => result.browser = resolved(&config.default_browser),
+        Target::App(_) => result.browser = resolved(default),
+        Target::Block => {}
         Target::Ask => {
-            result.ask = config.popup_enabled;
-            result.browser = resolved(&config.default_browser);
+            result.ask = config.is_popup_on_in(config.active_space());
+            result.browser = resolved(default);
         }
     }
     Some(result)
@@ -290,24 +307,64 @@ fn max_entries() -> u32 {
     })
 }
 
+/// Rules that would save the user from picking the same browser again and again.
+#[tauri::command(async)]
+pub fn suggestions(config: Config) -> Reply<Vec<Suggestion>> {
+    if !config.history.enabled {
+        return Ok(Vec::new());
+    }
+    let choices = History::open(&paths::history_db())?.choices()?;
+    Ok(suggest::suggestions(&choices, &config))
+}
+
+/// Keys of the browsers that can open a link in a private window.
+#[tauri::command]
+pub fn private_browsers(config: Config) -> Vec<String> {
+    let known = |b: &Browser| launch::private_switch(b).is_some();
+    let browsers = config.browsers.into_iter();
+    browsers.filter(|(_, b)| known(b)).map(|(k, _)| k).collect()
+}
+
+/// Whether a key for every program can be used. The one set now is taken, but by
+/// Gatekeeper itself.
+#[tauri::command]
+pub fn is_key_free(key: &str, purpose: &str) -> Reply<bool> {
+    let purpose = Purpose::from_name(purpose).ok_or_else(|| other("Unknown key"))?;
+    let known = config::load(&paths::config_file()).map(|s| purpose.key_in(&s.config).to_owned());
+    let wanted = Hotkey::parse(key).ok_or_else(|| other("This key cannot be used"))?;
+    let is_ours = known.is_ok_and(|k| k == key) && !hotkey::is_useless(purpose);
+    Ok(is_ours || wanted.is_free())
+}
+
+/// Whether the key set now does nothing, because it could not be had.
+#[tauri::command]
+pub fn is_key_useless(purpose: &str) -> bool {
+    Purpose::from_name(purpose).is_some_and(hotkey::is_useless)
+}
+
 /// Programs to suggest for a rule: those that have a window open.
 #[tauri::command(async)]
 pub fn open_apps() -> Vec<String> {
     sys::open_apps()
 }
 
-/// Links per day, which is enough to lay out the whole list.
-#[tauri::command(async)]
-pub fn history_days(search: &str) -> Reply<Vec<Day>> {
+/// With the links that were still waiting to be written.
+fn whole_history() -> Reply<History> {
     let mut history = History::open(&paths::history_db())?;
     spool::drain::<HistoryError>(&paths::spool_file(), |e| history.append(e, max_entries()))?;
-    Ok(history.days(search)?)
+    Ok(history)
+}
+
+/// Links per day, which is enough to lay out the whole list.
+#[tauri::command(async)]
+pub fn history_days(filter: Filter) -> Reply<Vec<Day>> {
+    Ok(whole_history()?.days(&filter)?)
 }
 
 #[tauri::command(async)]
-pub fn history_page(search: &str, limit: u32, offset: u32) -> Reply<Vec<Row>> {
+pub fn history_page(filter: Filter, limit: u32, offset: u32) -> Reply<Vec<Row>> {
     let history = History::open(&paths::history_db())?;
-    Ok(history.page(search, limit.min(MAX_PAGE), offset)?)
+    Ok(history.page(&filter, limit.min(MAX_PAGE), offset)?)
 }
 
 #[tauri::command(async)]
@@ -317,14 +374,18 @@ pub fn history_remove(id: i64) -> Reply<()> {
 
 /// Delete the links of one day. Only those that match, as with `history_days`.
 #[tauri::command(async)]
-pub fn history_remove_day(day: &str, search: &str) -> Reply<()> {
-    Ok(History::open(&paths::history_db())?.remove_day(day, search)?)
+pub fn history_remove_day(day: &str, filter: Filter) -> Reply<()> {
+    Ok(History::open(&paths::history_db())?.remove_day(day, &filter)?)
 }
 
 #[tauri::command(async)]
-pub fn history_clear() -> Reply<()> {
+pub fn history_clear(filter: Filter) -> Reply<()> {
+    if !filter.is_everything() {
+        // Waiting links of other spaces have to stay.
+        return Ok(whole_history()?.clear(&filter)?);
+    }
     spool::discard(&paths::spool_file()).map_err(other)?;
-    Ok(History::open(&paths::history_db())?.clear()?)
+    Ok(History::open(&paths::history_db())?.clear(&filter)?)
 }
 
 /// Open a link from the history the way a click would, without the popup.
@@ -335,10 +396,13 @@ pub fn open_link(url: String) -> Reply<()> {
     }
     let config = config::load(&paths::config_file())?.config;
     let rules = CompiledRules::new(&config.rules);
-    if let Action::Open { url, decision, .. } = route::apply_rules(url, None, &config, &rules) {
-        launch::execute(&url, &decision, &config).map_err(other)?;
+    match route::apply_rules(url, None, &config, &rules) {
+        Action::Open { url, decision, .. } => {
+            launch::execute(&url, &decision, &config).map_err(other)?;
+            Ok(())
+        }
+        _ => Err(other("One of your rules blocks this link")),
     }
-    Ok(())
 }
 
 #[tauri::command(async)]

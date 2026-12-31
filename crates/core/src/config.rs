@@ -15,8 +15,15 @@ use indexmap::IndexMap;
 use serde::{de::DeserializeOwned, Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
+use crate::spaces::{self, Space, HOME};
+
+mod rule;
+
+pub use rule::{Rule, RuleKind};
+
 pub const CONFIG_VERSION: u32 = 2;
 pub const DEFAULT_HISTORY_LIMIT: u32 = 10_000;
+const DEFAULT_COPIED_LINK_KEY: &str = "Ctrl+Alt+G";
 /// Value the Python app stored in `browser` for protocol rules.
 const PROTOCOL_PLACEHOLDER: &str = "__protocol__";
 const MAX_NUMBERED_SHORTCUT: usize = 9;
@@ -69,23 +76,6 @@ pub enum Updates {
     Off,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum RuleKind {
-    #[default]
-    Domain,
-    App,
-    #[serde(rename = "app+domain")]
-    AppDomain,
-    Protocol,
-    Url,
-    Glob,
-    Regex,
-    /// Written by a newer version; kept on disk but never matched.
-    #[serde(untagged)]
-    Other(String),
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Browser {
@@ -123,63 +113,6 @@ pub struct LinkApp {
     pub always: bool,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Rule {
-    pub id: String,
-    pub enabled: bool,
-    #[serde(rename = "type")]
-    pub kind: RuleKind,
-    #[serde(rename = "match", skip_serializing_if = "String::is_empty")]
-    pub pattern: String,
-    /// Optional extra condition for every kind; required for `app+domain`.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub app: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub domain: String,
-    pub browser: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub protocol: String,
-    /// Open in this app instead of `browser`.
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub open_app: String,
-    /// Show the popup instead of opening `browser`.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub ask: bool,
-    #[serde(flatten)]
-    pub extra: Map<String, Value>,
-}
-
-impl Rule {
-    /// The app and the link it applies to, as the settings show them.
-    pub fn condition(&self) -> String {
-        let (app, link) = match self.kind {
-            RuleKind::App => (&self.pattern, ""),
-            RuleKind::AppDomain => (&self.app, self.domain.as_str()),
-            _ => (&self.app, self.pattern.as_str()),
-        };
-        format!("{app} {link}").trim().to_owned()
-    }
-}
-
-impl Default for Rule {
-    fn default() -> Self {
-        Self {
-            id: String::new(),
-            enabled: true,
-            kind: RuleKind::default(),
-            pattern: String::new(),
-            app: String::new(),
-            domain: String::new(),
-            browser: String::new(),
-            protocol: String::new(),
-            open_app: String::new(),
-            ask: false,
-            extra: Map::new(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -242,10 +175,33 @@ pub struct Config {
     pub apps_found: bool,
     #[serde(deserialize_with = "lenient_list")]
     pub rules: Vec<Rule>,
+    /// Name and look of the first space, whose settings are the ones here.
+    #[serde(deserialize_with = "lenient")]
+    pub home: Space,
+    #[serde(deserialize_with = "lenient_list")]
+    pub spaces: Vec<Space>,
+    /// Id of the space picked by hand, or empty to go by time.
+    #[serde(deserialize_with = "lenient")]
+    pub space: String,
+    /// When that was, as in `Moment::total`. It lasts until the next scheduled
+    /// change.
+    #[serde(deserialize_with = "lenient")]
+    pub picked_at: i64,
+    /// Goes to the next space in any program. Empty means off.
+    #[serde(deserialize_with = "lenient")]
+    pub next_space_key: String,
+    /// Ids of suggested rules the user does not want.
+    #[serde(deserialize_with = "lenient_list")]
+    pub dismissed_suggestions: Vec<String>,
     #[serde(deserialize_with = "lenient")]
     pub default_browser: String,
     #[serde(deserialize_with = "lenient_list")]
     pub popup_items: Vec<PopupItem>,
+    /// Keys of the browsers that are not used in the first space.
+    #[serde(deserialize_with = "lenient_list")]
+    pub unused_browsers: Vec<String>,
+    #[serde(deserialize_with = "lenient_list")]
+    pub unused_apps: Vec<String>,
     #[serde(deserialize_with = "lenient_true")]
     pub popup_enabled: bool,
     #[serde(deserialize_with = "lenient")]
@@ -254,6 +210,10 @@ pub struct Config {
     pub default_click_action: ClickAction,
     #[serde(deserialize_with = "keybind_click")]
     pub keybind_click_action: ClickAction,
+    /// Opens the popup for a copied link in any program. Empty means off. See
+    /// `crate::hotkey`.
+    #[serde(deserialize_with = "copied_link_key")]
+    pub copied_link_key: String,
     #[serde(deserialize_with = "lenient")]
     pub theme: Theme,
     #[serde(deserialize_with = "lenient")]
@@ -278,12 +238,21 @@ impl Default for Config {
             apps: IndexMap::new(),
             apps_found: false,
             rules: Vec::new(),
+            home: Space::default().into_home(),
+            spaces: Vec::new(),
+            space: String::new(),
+            picked_at: 0,
+            next_space_key: String::new(),
+            dismissed_suggestions: Vec::new(),
             default_browser: String::new(),
             popup_items: Vec::new(),
+            unused_browsers: Vec::new(),
+            unused_apps: Vec::new(),
             popup_enabled: true,
             popup_keybind: Modifier::default(),
             default_click_action: ClickAction::Rules,
             keybind_click_action: ClickAction::PopupOnly,
+            copied_link_key: DEFAULT_COPIED_LINK_KEY.into(),
             theme: Theme::default(),
             updates: Updates::default(),
             paused: false,
@@ -299,7 +268,9 @@ fn parse_or<T: DeserializeOwned>(value: Value, fallback: T) -> T {
     serde_json::from_value(value).unwrap_or(fallback)
 }
 
-fn lenient<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(d: D) -> Result<T, D::Error> {
+pub(crate) fn lenient<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(
+    d: D,
+) -> Result<T, D::Error> {
     Ok(parse_or(Value::deserialize(d)?, T::default()))
 }
 
@@ -319,7 +290,16 @@ fn keybind_click<'de, D: Deserializer<'de>>(d: D) -> Result<ClickAction, D::Erro
     Ok(parse_or(Value::deserialize(d)?, ClickAction::PopupOnly))
 }
 
-fn lenient_list<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Vec<T>, D::Error> {
+fn copied_link_key<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    Ok(parse_or(
+        Value::deserialize(d)?,
+        DEFAULT_COPIED_LINK_KEY.into(),
+    ))
+}
+
+pub(crate) fn lenient_list<'de, D: Deserializer<'de>, T: DeserializeOwned>(
+    d: D,
+) -> Result<Vec<T>, D::Error> {
     Ok(match Value::deserialize(d)? {
         Value::Array(items) => items
             .into_iter()
@@ -355,7 +335,7 @@ impl Config {
         let Value::Object(root) = value else {
             return Err(ConfigError::Corrupt("root is not an object".into()));
         };
-        let upgraded = Value::Object(upgrade_v1(root));
+        let upgraded = Value::Object(upgrade_modes(upgrade_v1(root)));
         let config: Self = serde_json::from_value(upgraded.clone())
             .map_err(|e| ConfigError::Corrupt(e.to_string()))?;
         let is_lossy = serde_json::to_value(&config).map_or(true, |v| !is_preserved(&upgraded, &v));
@@ -369,28 +349,24 @@ impl Config {
 
     /// Fill in values the schema requires but older files lack.
     pub fn normalized(self) -> Self {
-        let mut used = std::collections::HashSet::new();
-        // Never looked at twice, so that a hostile file cannot make this slow.
-        let mut next = 1;
-        let rules = self
-            .rules
-            .into_iter()
-            .enumerate()
-            .map(|(i, rule)| {
-                let mut id = rule.id.clone();
-                next = next.max(i + 1);
-                while id.is_empty() || !used.insert(id.clone()) {
-                    id = format!("r{next}");
-                    next += 1;
-                }
-                Rule { id, ..rule }
-            })
-            .collect();
-        Self {
+        let ids = unique_ids(self.rules.iter().map(|r| r.id.as_str()), 'r');
+        let rules = self.rules.into_iter().zip(ids);
+        let home = self.home.into_home();
+        // The first space keeps its id, whatever the others say theirs is.
+        let taken = std::iter::once(HOME);
+        let ids = unique_ids(taken.chain(self.spaces.iter().map(|s| s.id.as_str())), 's');
+        let spaces = self.spaces.into_iter().zip(ids.into_iter().skip(1));
+        let spaces = spaces.map(|(space, id)| Space { id, ..space }).collect();
+        let spaces = spaces::with_looks(spaces, &home);
+        let config = Self {
             version: self.version.max(CONFIG_VERSION),
-            rules,
+            rules: rules.map(|(rule, id)| Rule { id, ..rule }).collect(),
+            spaces: Vec::new(),
+            home,
             ..self
-        }
+        };
+        let spaces = spaces.into_iter().map(|s| config.completed(s)).collect();
+        Self { spaces, ..config }
     }
 
     /// Browser for `key`, degrading to a usable one so links still open when
@@ -411,29 +387,24 @@ impl Config {
             _ => prettify(key),
         }
     }
+}
 
-    /// Append a rule, replacing an existing rule with the same condition.
-    pub fn with_remembered(&self, rule: Rule) -> Self {
-        let same = |r: &Rule| {
-            r.kind == rule.kind
-                // Case matters in a regex: `\\d` is not `\\D`.
-                && (r.pattern == rule.pattern
-                    || r.kind != RuleKind::Regex
-                        && r.pattern.eq_ignore_ascii_case(&rule.pattern))
-                && r.domain.eq_ignore_ascii_case(&rule.domain)
-                && r.app.eq_ignore_ascii_case(&rule.app)
-                // A rule for an app leaves other links to the rules after it.
-                && r.open_app == rule.open_app
-        };
-        let kept: Vec<Rule> = self.rules.iter().filter(|r| !same(r)).cloned().collect();
-        // First, so that it wins over broader rules the user just overrode.
-        let rules = std::iter::once(rule).chain(kept).collect();
-        Self {
-            rules,
-            ..self.clone()
-        }
-        .normalized()
-    }
+/// The ids themselves where possible, and new ones for those missing or taken.
+fn unique_ids<'a>(ids: impl Iterator<Item = &'a str>, prefix: char) -> Vec<String> {
+    let mut used = std::collections::HashSet::new();
+    // Never looked at twice, so that a hostile file cannot make this slow.
+    let mut next = 1;
+    ids.enumerate()
+        .map(|(i, id)| {
+            let mut id = id.to_owned();
+            next = next.max(i + 1);
+            while id.is_empty() || !used.insert(id.clone()) {
+                id = format!("{prefix}{next}");
+                next += 1;
+            }
+            id
+        })
+        .collect()
 }
 
 /// Whether everything in `old` is still present in `new`.
@@ -473,6 +444,27 @@ fn legacy_rules(map: &Map<String, Value>, kind: &str) -> Vec<Value> {
     map.iter()
         .map(|(k, v)| serde_json::json!({ "type": kind, "match": k, "browser": v }))
         .collect()
+}
+
+/// Spaces were called focus modes, and the first one was having none.
+fn upgrade_modes(mut root: Map<String, Value>) -> Map<String, Value> {
+    const NO_MODE: &str = "off";
+    let rename = |object: &mut Map<String, Value>, from: &str, to: &str| {
+        if let Some(value) = object.remove(from) {
+            object.entry(to).or_insert(value);
+        }
+    };
+    if root.get("mode").and_then(Value::as_str) == Some(NO_MODE) {
+        root.insert("mode".into(), HOME.into());
+    }
+    rename(&mut root, "mode", "space");
+    rename(&mut root, "modes", "spaces");
+    if let Some(Value::Array(rules)) = root.get_mut("rules") {
+        for rule in rules.iter_mut().filter_map(Value::as_object_mut) {
+            rename(rule, "modes", "spaces");
+        }
+    }
+    root
 }
 
 /// Settings of the Python app, whose rules had two older shapes.

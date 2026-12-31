@@ -1,6 +1,7 @@
 import { api, toFailure } from './api';
 import { needsSetup } from './setup';
-import type { AppState, Config, Page, Problem } from './types';
+import { activeSpace, type Own, picking, settingsIn, withOwn } from './spaces';
+import type { AppState, Config, Page, Problem, Suggestion } from './types';
 
 const TOAST_MS = 5000;
 const SETUP_KEY = 'setup-finished';
@@ -10,6 +11,7 @@ export interface NewRule {
   match?: string;
   app?: string;
   ask?: boolean;
+  block?: boolean;
 }
 
 interface Toast {
@@ -31,7 +33,16 @@ class Store {
   isSaving = $state(false);
   updating = $state<'' | 'checking' | 'downloading'>('');
   toast = $state.raw<Toast | null>(null);
+  /** The dialog for a new space is open. */
+  isAddingSpace = $state(false);
+  now = $state.raw(new Date());
+  /** The space that is on, and what applies in it. */
+  space = $derived(activeSpace(this.draft, this.now));
+  own = $derived(settingsIn(this.draft, this.space));
   problems = $state.raw<Problem[]>([]);
+  suggestions = $state.raw<Suggestion[]>([]);
+  /** Browsers that can open private windows, or null while that is not known. */
+  privateBrowsers = $state.raw<string[] | null>(null);
   /** Rule to open in the editor when the Rules page shows. */
   newRule = $state.raw<NewRule | null>(null);
   /** Likewise, but one that exists, by its id. */
@@ -102,6 +113,14 @@ class Store {
     }
   }
 
+  /** Notice a switch by key or tray while this window is in front. */
+  async poll() {
+    if (this.isDirty || this.isSaving || !this.info) return;
+    // Only a second look: what fails here also fails, and is reported, elsewhere.
+    const stamp = await api.loadState().then((i) => i.stamp, () => this.#stamp);
+    if (stamp !== this.#stamp) await this.refresh();
+  }
+
   finishSetup() {
     localStorage.setItem(SETUP_KEY, '1');
     this.isSettingUp = false;
@@ -131,20 +150,37 @@ class Store {
     }
   }
 
-  /** Pausing takes effect at once and leaves other unsaved edits alone. */
-  async togglePause() {
+  togglePause() {
     const paused = !this.draft.paused;
+    return this.applyNow(() => ({ paused }));
+  }
+
+  /** Turn on a space, until one is next scheduled to begin or end. */
+  setSpace(id: string) {
+    // One that is not saved yet means nothing to the rest of Gatekeeper, so the two are saved together.
+    const isIn = (config: Config | null) => config?.spaces.some((s) => s.id === id) ?? false;
+    if (isIn(this.draft) && !isIn(this.#saved)) return this.patch(picking(this.draft, id, new Date()));
+    return this.applyNow((config) => picking(config, id, new Date()));
+  }
+
+  /** Change settings of the space that is on, and of that one only. */
+  setOwn(change: Partial<Own>) {
+    this.draft = withOwn(this.draft, this.space.id, change);
+  }
+
+  /** A change that takes effect at once and leaves other unsaved edits alone. */
+  async applyNow(change: (config: Config) => Partial<Config>) {
     await this.attempt(async () => {
       const current = await api.loadState();
       if (this.#wasDamaged(current)) return;
       const wasCurrent = current.stamp === this.#stamp;
-      const result = await api.saveConfig({ ...current.config, paused }, current.stamp);
+      const result = await api.saveConfig({ ...current.config, ...change(current.config) }, current.stamp);
       if (wasCurrent || !this.isDirty) {
         const isDirty = this.isDirty;
         this.#accept(result.config, result.stamp);
         if (!isDirty) this.draft = result.config;
       }
-      this.patch({ paused });
+      this.patch(change(this.draft));
     });
   }
 
