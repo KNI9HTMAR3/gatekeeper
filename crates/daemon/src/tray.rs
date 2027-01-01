@@ -28,9 +28,11 @@ use windows::{
 };
 
 const ICON_ID: u32 = 1;
-/// Icons in our own resources, numbered in `build.rs`.
-const ON_DARK: u16 = 2;
-const ON_LIGHT: u16 = 3;
+/// The icon in our own resources, numbered in `build.rs`. Only its shape counts.
+const SHAPE: u16 = 2;
+/// While paused, on a dark and on a light taskbar.
+const GREY: u32 = 0x95_9c_a8;
+const GREY_ON_LIGHT: u32 = 0x59_61_6e;
 const SETTINGS: usize = 1;
 const PAUSE: usize = 2;
 const EXIT: usize = 3;
@@ -41,8 +43,8 @@ const FIRST_BROWSER: usize = 100;
 const FIRST_SPACE: usize = 40_000;
 
 thread_local! {
-    /// The tooltip and the dot as Windows has them.
-    static SHOWN: RefCell<(String, Option<u32>)> = const { RefCell::new((String::new(), None)) };
+    /// The tooltip and the colour as Windows has them.
+    static SHOWN: RefCell<(String, u32)> = const { RefCell::new((String::new(), 0)) };
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -58,21 +60,21 @@ pub enum Command {
     Exit,
 }
 
-/// The tooltip, and the colour of the dot on the icon.
-fn look(config: &Config) -> (String, Option<u32>) {
+/// The tooltip, and the colour of the icon: that of the space that is on.
+fn look(config: &Config, is_light: bool) -> (String, u32) {
+    let (theme, grey) = match is_light {
+        true => (Theme::Light, GREY_ON_LIGHT),
+        false => (Theme::Dark, GREY),
+    };
     if config.paused {
-        return ("Gatekeeper (paused)".into(), None);
-    }
-    if config.spaces.is_empty() {
-        return ("Gatekeeper".into(), None);
+        return ("Betterlink (paused)".into(), grey);
     }
     let space = config.active_space();
-    let theme = match sys::is_taskbar_light() {
-        true => Theme::Light,
-        false => Theme::Dark,
+    let tip = match config.spaces.is_empty() {
+        true => "Betterlink".into(),
+        false => format!("Betterlink ({})", space.name),
     };
-    let tip = format!("Gatekeeper ({})", space.name);
-    (tip, Some(space.rgb(theme)))
+    (tip, space.rgb(theme))
 }
 
 fn data(window: HWND, message: u32, tip: &str, icon: HICON) -> NOTIFYICONDATAW {
@@ -98,17 +100,12 @@ fn copy(text: &str, to: &mut [u16]) {
 }
 
 fn load_icon() -> Result<HICON> {
-    let number = if sys::is_taskbar_light() {
-        ON_LIGHT
-    } else {
-        ON_DARK
-    };
     // SAFETY: loads a shared icon from our own resources by its number.
     unsafe {
         let size = GetSystemMetrics(SM_CXSMICON);
         let icon = LoadImageW(
             Some(GetModuleHandleW(None)?.into()),
-            PCWSTR(usize::from(number) as *const u16),
+            PCWSTR(usize::from(SHAPE) as *const u16),
             IMAGE_ICON,
             size,
             size,
@@ -120,15 +117,15 @@ fn load_icon() -> Result<HICON> {
 
 /// Add or change the icon to fit the settings.
 fn show(window: HWND, message: u32, how: NOTIFY_ICON_MESSAGE, config: &Config) -> bool {
-    let (tip, dot) = look(config);
+    let (tip, rgb) = look(config, sys::is_taskbar_light());
     let plain = load_icon().unwrap_or_default();
     // Windows makes its own copy, so this may go afterwards.
-    let dotted: Option<Owned<HICON>> = dot.and_then(|rgb| icon::with_dot(plain, rgb));
-    let icon = dotted.as_deref().copied().unwrap_or(plain);
+    let tinted: Option<Owned<HICON>> = icon::tinted(plain, rgb);
+    let icon = tinted.as_deref().copied().unwrap_or(plain);
     // SAFETY: the struct is fully initialized with its size, and the icon lives
     // until after the call.
     let is_done = unsafe { Shell_NotifyIconW(how, &data(window, message, &tip, icon)) };
-    SHOWN.set((tip, dot));
+    SHOWN.set((tip, rgb));
     is_done.as_bool()
 }
 
@@ -146,7 +143,7 @@ pub fn update(window: HWND, message: u32, config: &Config) {
 /// The pointer is over the icon, so the tooltip is about to show. Another space
 /// can have begun since it was set, for example while the computer slept.
 pub fn hovered(window: HWND, message: u32, config: &Config) {
-    if SHOWN.with_borrow(|shown| *shown != look(config)) {
+    if SHOWN.with_borrow(|shown| *shown != look(config, sys::is_taskbar_light())) {
         update(window, message, config);
     }
 }
@@ -287,5 +284,40 @@ fn fill(menu: HMENU, config: &Config, update: Option<&str>, has_last: bool) -> R
         }
         AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
         AppendMenuW(menu, MF_STRING, EXIT, w!("Exit"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gatekeeper_core::spaces::Space;
+
+    #[test]
+    fn has_the_colour_of_the_space_that_is_on() {
+        let work = Space {
+            id: "w".into(),
+            name: "Work".into(),
+            color: "blue".into(),
+            ..Space::default()
+        };
+        let alone = Config::default();
+        let both = Config {
+            spaces: vec![work.clone()],
+            space: "w".into(),
+            ..Config::default()
+        };
+        let off = Config {
+            paused: true,
+            ..both.clone()
+        };
+
+        assert_eq!(look(&alone, false).0, "Betterlink");
+        assert_eq!(look(&alone, false).1, alone.home.rgb(Theme::Dark));
+        assert_eq!(
+            look(&both, false),
+            ("Betterlink (Work)".into(), work.rgb(Theme::Dark))
+        );
+        assert_eq!(look(&both, true).1, work.rgb(Theme::Light));
+        assert_eq!(look(&off, false), ("Betterlink (paused)".into(), GREY));
     }
 }

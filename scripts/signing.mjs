@@ -1,7 +1,7 @@
 // Creates the key that updates are signed with, and signs setup files.
 //
 //   node scripts/signing.mjs create [--replace]
-//   node scripts/signing.mjs sign target\installer\Gatekeeper-Setup-<version>.exe
+//   node scripts/signing.mjs sign target\installer\Betterlink-Setup-<version>.exe
 //
 // The private key stays outside this repository, encrypted with a passphrase.
 // Whoever has both can publish updates that installed copies accept. Without
@@ -107,7 +107,7 @@ function create() {
 
 function signSetup(file) {
   const version = versionOf(file);
-  if (!version) fail('Name a file such as Gatekeeper-Setup-1.2.3.exe');
+  if (!version) fail('Name a file such as Betterlink-Setup-1.2.3.exe');
   if (!existsSync(keyFile)) fail(`The private key is not here: ${keyFile}`);
   const text = readFileSync(keyFile, 'utf8');
   const passphrase = given ?? ask();

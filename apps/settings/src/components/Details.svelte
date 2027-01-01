@@ -29,14 +29,14 @@
   }
 </script>
 
-<Section title="Gatekeeper">
+<Section title="Betterlink">
   <Setting title="GitHub" hint="Source code, all versions and a place to report problems">
     <button type="button" class="btn" data-tip={REPOSITORY} onclick={() => store.attempt(() => api.openLink(REPOSITORY))}><Icon name="open" size={16} />Open on GitHub</button>
   </Setting>
   <Setting title="Licence" hint="Free and open source, © 2026 KNI9HTMAR3">
     <button type="button" class="btn" onclick={() => (isLicenseOpen = true)}>MIT licence</button>
   </Setting>
-  <Setting title="Included software" hint="Open-source projects that Gatekeeper is built with, and their licences">
+  <Setting title="Included software" hint="Open-source projects that Betterlink is built with, and their licences">
     <button type="button" class="btn" onclick={showNotices}>Show notices</button>
   </Setting>
   <Setting title="Problem report" hint="Technical details to paste into a bug report. You see them before anything is copied.">

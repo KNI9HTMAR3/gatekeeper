@@ -125,9 +125,21 @@ export function rulesIn(config: Config, id: string): { own: Rule[]; shared: Rule
 
 /** The same rules with some of them in another order. All others keep their places. */
 export function reordered(rules: readonly Rule[], moved: readonly Rule[]): Rule[] {
-  const ids = new Set(moved.map((r) => r.id));
-  const next = moved.values();
+  const inOrder = moved.flatMap(({ id }) => rules.find((r) => r.id === id) ?? []);
+  const ids = new Set(inOrder.map((r) => r.id));
+  const next = inOrder.values();
   return rules.map((rule) => (ids.has(rule.id) ? (next.next().value ?? rule) : rule));
+}
+
+/** Change a rule, or add it in front if it is new. */
+export const withRule = (rules: readonly Rule[], rule: Rule): Rule[] =>
+  rules.some((r) => r.id === rule.id) ? rules.map((r) => (r.id === rule.id ? rule : r)) : [rule, ...rules];
+
+/** Whether a rule needs a browser, an app or a space that was added but not saved yet. */
+export function needsUnsaved(rule: Rule, draft: Config, saved: Config): boolean {
+  const isNew = (kind: 'browsers' | 'apps', key = '') => Object.hasOwn(draft[kind], key) && !Object.hasOwn(saved[kind], key);
+  const isNewSpace = (id: string) => spaceById(draft, id) !== undefined && !spaceById(saved, id);
+  return isNew('browsers', rule.browser) || isNew('apps', rule.open_app) || (rule.spaces ?? []).some(isNewSpace);
 }
 
 /** For which spaces a rule made in this one is. */
@@ -148,6 +160,10 @@ export function freeIcon(config: Config): string {
   const used = allSpaces(config).map((s) => s.icon);
   return Object.keys(ICONS).find((i) => !used.includes(i)) ?? FALLBACK.icon;
 }
+
+/** More would not fit in the sidebar and the taskbar. */
+export const MAX_SPACES = 7;
+export const isFull = (config: Config): boolean => allSpaces(config).length >= MAX_SPACES;
 
 /** Add a space that starts with the settings of `from`, and turn it on. */
 export function addSpace(config: Config, looks: Pick<Space, 'id' | 'name' | 'icon' | 'color'>, from: Space, now: Date): Config {
@@ -177,24 +193,43 @@ export function moveSpace(config: Config, id: string, to: number, now: Date): Co
 }
 
 /** Rules that were only for this space are turned off: without it they would always apply. */
+const rulesWithout = (rules: readonly Rule[], id: string): Rule[] =>
+  rules.map((rule) => {
+    if (!rule.spaces?.includes(id)) return rule;
+    const { spaces, ...rest } = rule;
+    const left = spaces.filter((s) => s !== id);
+    return left.length > 0 ? { ...rest, spaces: left } : { ...rest, enabled: false };
+  });
+
+/** The second space takes the place of the first, with its id. The last one always stays. */
+function removeHome(config: Config): Config {
+  const [heir, ...spaces] = config.spaces;
+  if (!heir) return config;
+  const { name, icon, color } = heir;
+  const rules = rulesWithout(config.rules, HOME).map((rule) =>
+    rule.spaces ? { ...rule, spaces: rule.spaces.map((id) => (id === heir.id ? HOME : id)) } : rule,
+  );
+  return { ...withOwn(config, HOME, settingsIn(config, heir)), home: { id: HOME, name, icon, color }, spaces, rules, space: '', picked_at: 0 };
+}
+
 export function removeSpace(config: Config, id: string, now: Date): Config {
-  const next = {
-    ...config,
-    spaces: config.spaces.filter((s) => s.id !== id),
-    rules: config.rules.map((rule) => {
-      if (!rule.spaces?.includes(id)) return rule;
-      const { spaces, ...rest } = rule;
-      const left = spaces.filter((s) => s !== id);
-      return left.length > 0 ? { ...rest, spaces: left } : { ...rest, enabled: false };
-    }),
-  };
+  if (id === HOME) return removeHome(config);
+  const next = { ...config, spaces: config.spaces.filter((s) => s.id !== id), rules: rulesWithout(config.rules, id) };
   return activeSpace(config, now).id === id ? { ...next, space: '', picked_at: 0 } : staying(config, next, now);
 }
+
+/** Short enough for every place that shows it. */
+export const MAX_NAME = 10;
+const MIN_NAME = 3;
+/** Marks and joiners are part of the letters of many languages. */
+const PLAIN = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200C\u200D]*$/u;
 
 /** What is wrong with a space, in words, or an empty string. */
 export function spaceProblem(space: Space, others: readonly Space[]): string {
   const name = space.name.trim();
   if (!name) return 'Enter a name, such as Work';
+  if (!PLAIN.test(name)) return 'Use only letters and numbers';
+  if (name.length < MIN_NAME || name.length > MAX_NAME) return `Use ${MIN_NAME} to ${MAX_NAME} letters and numbers`;
   if (others.some((s) => s.name.trim().toLowerCase() === name.toLowerCase())) return `There is already a space called ${name}`;
   return space.schedule ? scheduleProblem(space.schedule) : '';
 }

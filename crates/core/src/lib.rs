@@ -1,10 +1,13 @@
-//! Shared logic for the Gatekeeper shim, daemon and settings UI.
+//! Shared logic for the Betterlink shim, daemon and settings UI.
 #![cfg_attr(test, allow(clippy::unwrap_used))]
 
 pub mod apps;
+pub mod bridge;
+pub mod clipboard;
 pub mod config;
 pub mod detect;
 pub mod diagnostics;
+pub mod handoff;
 #[cfg(feature = "history")]
 pub mod history;
 pub mod hotkey;

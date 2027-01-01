@@ -66,7 +66,7 @@ pub fn news(config: &Config) -> Option<(String, String)> {
             ..s
         });
         if is_updated && config.updates == Updates::Auto {
-            let title = format!("Gatekeeper was updated to {}", update::CURRENT);
+            let title = format!("Betterlink was updated to {}", update::CURRENT);
             return Some((title, "Click to see what is new.".into()));
         }
     }
@@ -75,7 +75,7 @@ pub fn news(config: &Config) -> Option<(String, String)> {
     if config.updates == Updates::Off || installs_itself || state.announced == version {
         return None;
     }
-    let title = format!("Gatekeeper {version} is available");
+    let title = format!("Betterlink {version} is available");
     remember(|s| update::State {
         announced: version,
         ..s

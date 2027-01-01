@@ -9,7 +9,7 @@ use gatekeeper_core::{
     apps,
     config::{self, Config, ConfigError},
     launch, log, paths,
-    route::{self, Action, Request, CHOSEN_BY_HAND},
+    route::{self, Action, Request, Wish, CHOSEN_BY_HAND},
     rules::{CompiledRules, Decision, Target},
     spool::Entry,
     sys, weburl,
@@ -209,10 +209,15 @@ impl App {
         match route::decide(&request, &active.config, &active.rules) {
             Action::Reject => log::write("rejected a URL with a scheme that is not allowed"),
             Action::Popup { url, fallback } => {
+                // The page the extension sent it from is still open.
+                let cause = match request.wish {
+                    Some(_) => Cause::Again,
+                    None => Cause::Click { fallback },
+                };
                 return Some(Pending {
                     request,
                     url,
-                    cause: Cause::Click { fallback },
+                    cause,
                     space: None,
                 });
             }
@@ -312,6 +317,15 @@ impl App {
 
     /// Whether a rule would ask where to open a link that another one blocks.
     pub fn asks_unblocked(&self, pending: &Pending) -> bool {
+        if pending
+            .request
+            .wish
+            .as_ref()
+            .and_then(Wish::decision)
+            .is_some()
+        {
+            return false;
+        }
         let active = self.active_for(pending);
         let app = pending.request.source_app.as_deref();
         let decision = active
@@ -323,9 +337,8 @@ impl App {
     /// The user wants a blocked link to open after all.
     pub fn open_anyway(&self, pending: &Pending) {
         let active = self.active_for(pending);
-        let app = pending.request.source_app.as_deref();
-        let action =
-            route::apply_unblocked(pending.url.clone(), app, &active.config, &active.rules);
+        let (url, request) = (pending.url.clone(), &pending.request);
+        let action = route::apply_unblocked(url, request, &active.config, &active.rules);
         self.carry_out(action, pending, &active.config);
     }
 
@@ -386,8 +399,11 @@ impl App {
                 *self.last() = Some((url.to_owned(), request.source_app.clone()));
                 if config.history.enabled {
                     let app = request.source_app.as_deref();
-                    self.history
-                        .add(Entry::now(url, app, reason, &target).in_space(config.space_note()));
+                    self.history.add(
+                        Entry::now(url, app, reason, &target)
+                            .in_space(config.space_note())
+                            .by_rule(decision.rule_id(config)),
+                    );
                 }
             }
             Err(e) => {

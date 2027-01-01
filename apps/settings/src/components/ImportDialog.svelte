@@ -2,7 +2,7 @@
 <script lang="ts">
   import { describeRule, destinationOf, formatClock, labelOf } from '../lib/logic';
   import { describeSchedule } from '../lib/schedule';
-  import { either, spaceNames } from '../lib/spaces';
+  import { either, MAX_SPACES, spaceNames } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import { merge, type Program, programsIn, type RulesMode, visible } from '../lib/transfer';
   import type { Config, Detected, DetectedApp, Incoming, Rule } from '../lib/types';
@@ -70,7 +70,7 @@
     <h3 class="font-semibold">Programs in this file</h3>
     <p class="text-muted mb-2 text-xs">
       {hasUnknown
-        ? 'Gatekeeper would start these when you open a link. Tick only the ones you know.'
+        ? 'Betterlink would start these when you open a link. Tick only the ones you know.'
         : 'All of these are installed on this computer.'}
     </p>
     <ul class="mb-5">
@@ -115,6 +115,9 @@
     {/if}
     {#if merged.keptApps.length > 0}
       <p class="text-muted text-xs">Keeps your own sites for {merged.keptApps.join(', ')}.</p>
+    {/if}
+    {#if merged.leftOutSpaces > 0}
+      <p class="text-muted text-xs">Leaves out {count(merged.leftOutSpaces, 'space')}, because there is room for {MAX_SPACES}. Their rules are turned off.</p>
     {/if}
     {#if merged.leftOut > 0}
       <p class="text-muted text-xs">

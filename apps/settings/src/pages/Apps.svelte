@@ -71,7 +71,7 @@
     isDetecting = true;
     await store.attempt(async () => {
       const fresh = newApps(store.draft, await api.detectApps());
-      if (fresh.length === 0) return store.notify('Every app that Gatekeeper can find is already here.');
+      if (fresh.length === 0) return store.notify('Every app that Betterlink can find is already here.');
       picked = fresh.map((d) => d.key);
       found = fresh;
     });
@@ -122,7 +122,7 @@
           {/if}
         </li>
       {:else}
-        <li class="text-muted py-16 text-center">No apps yet. “Find installed” adds desktop apps that Gatekeeper knows and web apps from your browsers.</li>
+        <li class="text-muted py-16 text-center">No apps yet. “Find installed” adds desktop apps that Betterlink knows and web apps from your browsers.</li>
       {/each}
     </ul>
     {#if apps.length > 0}

@@ -12,6 +12,17 @@
         : 'border-line-strong'}"
     >
       {store.toast.text}
+      {#if store.toast.undo}
+        <button
+          type="button"
+          class="text-accent pointer-events-auto ml-3 rounded font-semibold hover:underline"
+          onclick={() => {
+            const undo = store.toast?.undo;
+            store.toast = null;
+            undo?.();
+          }}>Undo</button
+        >
+      {/if}
     </p>
   {/if}
 </div>

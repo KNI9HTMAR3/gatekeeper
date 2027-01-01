@@ -21,6 +21,10 @@ pub struct Entry {
     /// `Space::has_opened`.
     #[serde(default)]
     pub space: String,
+    /// Id of the rule that decided, if one did. Unlike its place in the list and
+    /// what it applies to, this never changes.
+    #[serde(default)]
+    pub rule: String,
 }
 
 impl Entry {
@@ -35,12 +39,20 @@ impl Entry {
             reason: reason.into(),
             target: target.into(),
             space: String::new(),
+            rule: String::new(),
         }
     }
 
     pub fn in_space(self, id: &str) -> Self {
         Self {
             space: id.into(),
+            ..self
+        }
+    }
+
+    pub fn by_rule(self, id: &str) -> Self {
+        Self {
+            rule: id.into(),
             ..self
         }
     }

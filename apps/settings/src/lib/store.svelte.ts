@@ -1,9 +1,11 @@
 import { api, toFailure } from './api';
 import { needsSetup } from './setup';
-import { activeSpace, type Own, picking, settingsIn, withOwn } from './spaces';
-import type { AppState, Config, Page, Problem, Suggestion } from './types';
+import { activeSpace, needsUnsaved, type Own, picking, settingsIn, withOwn } from './spaces';
+import type { AppState, Config, Page, Problem, Rule, Suggestion } from './types';
 
 const TOAST_MS = 5000;
+/** Long enough to notice a mistake. */
+const UNDO_MS = 8000;
 const SETUP_KEY = 'setup-finished';
 
 /** What is known about a rule before its editor opens. */
@@ -17,6 +19,7 @@ export interface NewRule {
 interface Toast {
   text: string;
   isError: boolean;
+  undo?: () => void;
 }
 
 /**
@@ -47,9 +50,14 @@ class Store {
   newRule = $state.raw<NewRule | null>(null);
   /** Likewise, but one that exists, by its id. */
   shownRule = $state<string | null>(null);
+  /** One to point out in the list there. */
+  foundRule = $state<string | null>(null);
 
   #saved = $state.raw<Config | null>(null);
   #stamp = '';
+  /** The last of the changes that are written one after the other, and how many are left. */
+  #last: Promise<unknown> = Promise.resolve();
+  #waiting = 0;
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   isDirty = $derived(
     this.#saved !== null && JSON.stringify(this.draft) !== JSON.stringify(this.#saved),
@@ -59,10 +67,10 @@ class Store {
     this.draft = { ...this.draft, ...change };
   }
 
-  notify(text: string, isError = false) {
+  notify(text: string, isError = false, undo?: () => void) {
     clearTimeout(this.#toastTimer);
-    this.toast = { text, isError };
-    this.#toastTimer = setTimeout(() => (this.toast = null), TOAST_MS);
+    this.toast = { text, isError, undo };
+    this.#toastTimer = setTimeout(() => (this.toast = null), undo ? UNDO_MS : TOAST_MS);
   }
 
   /** Run a backend call and report a failure. Returns whether it succeeded. */
@@ -97,7 +105,7 @@ class Store {
 
   /** Pick up outside changes. Those to the config wait if the user is mid-edit. */
   async refresh() {
-    if (this.isSaving || !this.info) return;
+    if (this.isSaving || this.#waiting || !this.info) return;
     const before = this.draft;
     try {
       const info = await api.loadState();
@@ -113,12 +121,19 @@ class Store {
     }
   }
 
-  /** Notice a switch by key or tray while this window is in front. */
+  /** Notice a switch by key or tray while this window is open. */
   async poll() {
-    if (this.isDirty || this.isSaving || !this.info) return;
+    if (this.isSaving || this.#waiting || !this.info) return;
     // Only a second look: what fails here also fails, and is reported, elsewhere.
-    const stamp = await api.loadState().then((i) => i.stamp, () => this.#stamp);
-    if (stamp !== this.#stamp) await this.refresh();
+    const info = await api.loadState().catch(() => null);
+    if (!info || this.isSaving || this.#waiting || this.#wasDamaged(info) || info.stamp === this.#stamp) return;
+    if (!this.isDirty) return this.refresh();
+    // What is on right now does not wait for the edits to be saved.
+    const { paused, space, picked_at } = info.config;
+    const isNew = paused !== this.#saved?.paused || space !== this.#saved.space || picked_at !== this.#saved.picked_at;
+    if (!isNew || !this.#saved) return;
+    this.#saved = { ...this.#saved, paused, space, picked_at };
+    this.patch({ paused, space, picked_at });
   }
 
   finishSetup() {
@@ -134,6 +149,7 @@ class Store {
   async save(shouldOverwrite = false) {
     if (this.isSaving) return;
     this.isSaving = true;
+    await this.#last;
     const sent = this.draft;
     try {
       const stamp = shouldOverwrite ? (await api.loadState()).stamp : this.#stamp;
@@ -157,10 +173,11 @@ class Store {
 
   /** Turn on a space, until one is next scheduled to begin or end. */
   setSpace(id: string) {
-    // One that is not saved yet means nothing to the rest of Gatekeeper, so the two are saved together.
+    // One that is not saved yet means nothing to the rest of Betterlink, so the two are saved together.
     const isIn = (config: Config | null) => config?.spaces.some((s) => s.id === id) ?? false;
-    if (isIn(this.draft) && !isIn(this.#saved)) return this.patch(picking(this.draft, id, new Date()));
-    return this.applyNow((config) => picking(config, id, new Date()));
+    const now = new Date();
+    if (isIn(this.draft) && !isIn(this.#saved)) return this.patch(picking(this.draft, id, now));
+    return this.applyNow((config) => picking(config, id, now));
   }
 
   /** Change settings of the space that is on, and of that one only. */
@@ -168,20 +185,56 @@ class Store {
     this.draft = withOwn(this.draft, this.space.id, change);
   }
 
-  /** A change that takes effect at once and leaves other unsaved edits alone. */
-  async applyNow(change: (config: Config) => Partial<Config>) {
-    await this.attempt(async () => {
-      const current = await api.loadState();
-      if (this.#wasDamaged(current)) return;
-      const wasCurrent = current.stamp === this.#stamp;
-      const result = await api.saveConfig({ ...current.config, ...change(current.config) }, current.stamp);
-      if (wasCurrent || !this.isDirty) {
-        const isDirty = this.isDirty;
-        this.#accept(result.config, result.stamp);
-        if (!isDirty) this.draft = result.config;
-      }
-      this.patch(change(this.draft));
+  /**
+   * Change the rules at once. Only a rule that needs something which is not saved
+   * yet waits for it. Returns whether the change is in effect.
+   */
+  async setRules(change: (rules: readonly Rule[]) => Rule[], rule?: Rule): Promise<boolean> {
+    if (rule && this.#saved && needsUnsaved(rule, this.draft, this.#saved)) {
+      this.patch({ rules: change(this.draft.rules) });
+      this.notify('This rule needs your other changes. Save to turn it on.');
+      return false;
+    }
+    return this.applyNow(({ rules }) => ({ rules: change(rules) }));
+  }
+
+  /**
+   * A change that takes effect at once and leaves other unsaved edits alone. It is
+   * made to what is on screen and to what is in the file, so it has to fit both.
+   */
+  applyNow(change: (config: Config) => Partial<Config>): Promise<boolean> {
+    const before = this.#saved;
+    // Shown before it is written. If that fails, it is left as an unsaved edit.
+    this.patch(change(this.draft));
+    if (before) this.#saved = { ...before, ...change(before) };
+    this.#waiting += 1;
+    const turn = this.#last.then(async () => {
+      let isWritten = false;
+      const isOk = await this.attempt(async () => (isWritten = await this.#write(change)));
+      this.#waiting -= 1;
+      if (!isOk) this.#saved = before;
+      return isWritten;
     });
+    this.#last = turn;
+    return turn;
+  }
+
+  /** Returns whether the change is in the file. */
+  async #write(change: (config: Config) => Partial<Config>): Promise<boolean> {
+    const current = await api.loadState();
+    if (this.#wasDamaged(current)) return false;
+    const wasCurrent = current.stamp === this.#stamp;
+    const result = await api.saveConfig({ ...current.config, ...change(current.config) }, current.stamp);
+    if (this.#waiting > 1) {
+      // The file lacks the changes after this one, which are on screen already.
+      if (wasCurrent) this.#stamp = result.stamp;
+      return true;
+    }
+    const isDirty = this.isDirty;
+    if (isDirty && !wasCurrent) return true;
+    this.#accept(result.config, result.stamp);
+    if (!isDirty) this.draft = result.config;
+    return true;
   }
 
   /** Unlike the other settings, this one is not in the file and applies at once. */

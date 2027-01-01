@@ -1,17 +1,21 @@
 <!-- First start: from nothing to links that open where they should. -->
 <script lang="ts">
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { api } from '../lib/api';
   import { loadIcons } from '../lib/programIcons.svelte';
-  import { withAnswers } from '../lib/setup';
+  import { type Looks, READY_SPACES, withAnswers } from '../lib/setup';
+  import { colorOf, MAX_NAME, MAX_SPACES, spaceProblem } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import type { Detected, Modifier } from '../lib/types';
   import Icon from './Icon.svelte';
+  import Chip from './Chip.svelte';
   import ProgramIcon from './ProgramIcon.svelte';
   import Segmented from './Segmented.svelte';
+  import SpaceIcon from './SpaceIcon.svelte';
+  import SpaceLooks from './SpaceLooks.svelte';
   import Toggle from './Toggle.svelte';
 
-  const STEPS = ['Browsers', 'Choosing', 'Windows'];
+  const STEPS = ['Browsers', 'Spaces', 'Choosing', 'Windows'];
   const MODIFIERS: { value: Modifier; label: string }[] = [
     { value: 'Shift', label: 'Shift' },
     { value: 'Ctrl', label: 'Ctrl' },
@@ -24,12 +28,19 @@
   let favourite = $state('');
   let modifier = $state<Modifier>('Shift');
   let isAlwaysAsking = $state(false);
+  let home = $state.raw<Looks>(untrack(() => ({ name: store.draft.home.name, icon: store.draft.home.icon, color: store.draft.home.color })));
+  let spaceError = $state('');
+  let wanted = $state.raw<readonly string[]>([]);
   let isBusy = $state(false);
   let heading = $state<HTMLElement>();
 
   const nameOf = (d: Detected) => d.browser.display_name || d.key;
   const chosen = $derived((found ?? []).filter((d) => picked.includes(d.key)));
   const main = $derived(chosen.find((d) => d.key === favourite) ?? chosen[0]);
+  const isSameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  /** Two spaces cannot have the same name. */
+  const ready = $derived(READY_SPACES.filter((s) => !isSameName(s.name, home.name)));
+  const others = $derived(ready.filter((s) => wanted.includes(s.name)));
   const isConnected = $derived(store.info?.registered && store.info.is_default);
 
   onMount(async () => {
@@ -51,6 +62,11 @@
     heading?.focus();
   }
 
+  function finishSpaces() {
+    spaceError = spaceProblem({ ...home, id: '' }, []);
+    if (!spaceError) void go(2);
+  }
+
   async function finishQuestions() {
     if (isBusy) return;
     isBusy = true;
@@ -62,9 +78,9 @@
     // The background program may have written the file since.
     await store.refresh();
     const before = store.draft;
-    store.draft = withAnswers(before, { picked: chosen, favourite: main?.key ?? '', modifier, isAlwaysAsking });
+    store.draft = withAnswers(before, { picked: chosen, favourite: main?.key ?? '', modifier, isAlwaysAsking, home, others });
     await store.save();
-    if (!store.isDirty) return go(2);
+    if (!store.isDirty) return go(3);
     if (store.hasConflict) store.notify('Something else changed the settings just now. Try again.', true);
     await store.discard();
   }
@@ -95,7 +111,7 @@
       {#key step}
         <section class="step max-w-140">
           <h1 bind:this={heading} tabindex="-1" class="outline-none">
-            {['Which browsers do you use?', 'When should Gatekeeper ask?', 'Connect Gatekeeper to Windows'][step]}
+            {['Which browsers do you use?', 'Name your first space', 'When should Betterlink ask?', 'Connect Betterlink to Windows'][step]}
           </h1>
           {#if step === 0}
             <p class="text-muted mt-2 mb-6">Untick any you never use. Links go to your main browser unless a rule or you say otherwise.</p>
@@ -136,6 +152,30 @@
               </ul>
             {/if}
           {:else if step === 1}
+            <p class="text-muted mt-2 mb-6">A space keeps its own browsers, rules and popup, for example for work. One is always on, and you can change all of this later.</p>
+            <div class="grid gap-4" style:--accent={colorOf(home.color, store.draft.theme)} style:--accent-soft="color-mix(in srgb, var(--accent) 13%, transparent)">
+              <label class="grid gap-1"><span class="font-medium">Name</span>
+                <span class="flex max-w-80 gap-2.5">
+                  <span class="bg-accent-soft text-accent grid size-10 shrink-0 place-items-center rounded-lg"><SpaceIcon icon={home.icon} size={18} /></span>
+                  <input class="field h-10 min-w-0 flex-1" maxlength={MAX_NAME} spellcheck="false" aria-invalid={spaceError !== ''} value={home.name} oninput={(e) => {
+                    home = { ...home, name: e.currentTarget.value };
+                    spaceError = '';
+                  }} onkeydown={(e) => e.key === 'Enter' && finishSpaces()} />
+                </span></label>
+              {#if spaceError}<p class="text-danger text-xs" role="alert">{spaceError}</p>{/if}
+              <SpaceLooks icon={home.icon} color={home.color} onchange={(looks) => (home = { ...home, ...looks })} />
+            </div>
+            <div role="group" aria-label="More spaces" class="border-line mt-6 border-t pt-5">
+              <p class="font-medium">Do you want more than one?</p>
+              <p class="text-muted mb-3 text-xs">Each starts with the same browsers. There is room for {MAX_SPACES}, which you can also add later.</p>
+              <div class="flex flex-wrap gap-1.5">
+                {#each ready as space (space.name)}
+                  {const isOn = $derived(wanted.includes(space.name))}
+                  <Chip {isOn} onclick={() => (wanted = isOn ? wanted.filter((n) => n !== space.name) : [...wanted, space.name])}><SpaceIcon icon={space.icon} size={14} />{space.name}</Chip>
+                {/each}
+              </div>
+            </div>
+          {:else if step === 2}
             <p class="text-muted mt-2 mb-6">A small popup at the cursor lets you pick a browser for one link.</p>
             <fieldset>
               <legend class="sr-only">When to ask</legend>
@@ -173,7 +213,7 @@
                 <p class="text-muted text-xs" role="status">
                   {isConnected
                     ? 'Done. Links from every program come here first.'
-                    : 'In the window that opens, choose Gatekeeper for HTTP and HTTPS, then come back.'}
+                    : 'In the window that opens, choose Betterlink for HTTP and HTTPS, then come back.'}
                 </p>
               </div>
               {#if isConnected}
@@ -208,15 +248,17 @@
     </div>
 
     <footer class="border-line flex items-center gap-2 border-t px-14 py-4 max-[860px]:px-8">
-      {#if step < 2}
+      {#if step < 3}
         <button type="button" class="text-muted hover:text-text mr-auto rounded" onclick={() => store.finishSetup()}>Skip setup</button>
       {:else}
         <p class="text-muted mr-auto text-xs">Moving from another computer? Import your settings on the General page.</p>
       {/if}
-      {#if step === 1}<button type="button" class="btn" onclick={() => go(0)}>Back</button>{/if}
+      {#if step === 1 || step === 2}<button type="button" class="btn" onclick={() => go(step - 1)}>Back</button>{/if}
       {#if step === 0}
         <button type="button" class="btn btn-primary" disabled={chosen.length === 0} onclick={() => go(1)}>Continue</button>
       {:else if step === 1}
+        <button type="button" class="btn btn-primary" onclick={finishSpaces}>Continue</button>
+      {:else if step === 2}
         <button type="button" class="btn btn-primary" disabled={isBusy} onclick={finishQuestions}>Continue</button>
       {:else}
         <button type="button" class={['btn', isConnected && 'btn-primary']} onclick={() => store.finishSetup()}>

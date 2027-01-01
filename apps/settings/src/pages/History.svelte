@@ -3,10 +3,10 @@
   import { api } from '../lib/api';
   import { formatDay, formatTime, programName, splitUrl, targetLabel, usedRule } from '../lib/logic';
   import { readSite } from '../lib/ruleForm';
-  import { colorOf, rulesIn, spaceOfEntry } from '../lib/spaces';
+  import { colorOf, spaceOfEntry } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import { type Group, HEADING, layOut, ROW, rowCount, slicesBetween, topOfRow, totalHeight } from '../lib/timeline';
-  import type { HistoryDay, HistoryFilter, HistoryRow, Rule } from '../lib/types';
+  import type { HistoryDay, HistoryFilter, HistoryRow } from '../lib/types';
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
   import PageHeader from '../components/PageHeader.svelte';
@@ -201,14 +201,8 @@
   }
 
   function showRule(id: string) {
-    store.shownRule = id;
+    store.foundRule = id;
     store.page = 'rules';
-  }
-
-  /** Where the rule stands on the Rules page of the space the link was opened in. */
-  function numberOf(row: HistoryRow, id: string): number {
-    const { own, shared } = rulesIn(store.draft, spaceOfEntry(store.draft, row.space)?.id ?? spaceId);
-    return [...own, ...shared].findIndex((r: Rule) => r.id === id) + 1;
   }
 
   async function clear() {
@@ -286,7 +280,7 @@
             >
               {#if row}
                 {const link = $derived(splitUrl(row.url))}
-                {const used = $derived(usedRule(store.draft.rules, row.reason))}
+                {const used = $derived(usedRule(store.draft.rules, row))}
                 <span role="gridcell" class="text-muted w-18 shrink-0 text-xs whitespace-nowrap tabular-nums">{formatTime(row.time)}</span>
                 <span role="gridcell" class="min-w-0 flex-1 truncate" data-tip={row.url}
                   ><span class="font-medium">{link.host}</span><span class="text-muted">{link.rest}</span></span
@@ -300,18 +294,18 @@
                   {/if}
                 </span>
                 <span role="gridcell" class="text-muted w-24 shrink-0 truncate text-xs max-[860px]:hidden" data-tip={row.app}>{programName(row.app)}</span>
-                <span role="gridcell" class="text-muted w-16 shrink-0 text-xs whitespace-nowrap">
+                <span role="gridcell" class="text-muted w-28 shrink-0 text-xs whitespace-nowrap max-[860px]:w-24">
                   {#if used?.id !== undefined}
                     <button
                       type="button"
                       tabindex={isActive ? 0 : -1}
-                      class="bg-raised hover:text-accent -ml-1.5 rounded px-1.5 py-0.5 transition-colors duration-100"
-                      data-tip="{used.condition} (show the rule)"
-                      aria-label="Rule for {used.condition}. Show it"
-                      onclick={() => showRule(used.id ?? '')}>{numberOf(row, used.id) ? `Rule ${numberOf(row, used.id)}` : 'Rule'}</button
+                      class="bg-raised hover:text-accent -ml-1.5 block max-w-full truncate rounded px-1.5 py-0.5 transition-colors duration-100"
+                      data-tip="Opened by your rule for {used.label}{used.before ? `, which was for ${used.before} then` : ''}. Click to see it"
+                      aria-label="Rule for {used.label}. Show it"
+                      onclick={() => showRule(used.id ?? '')}>{used.label || 'Rule'}</button
                     >
                   {:else if used}
-                    <span data-tip={used.condition ? `${used.condition} (changed or deleted since)` : 'Changed or deleted since'}>{hasSpaces ? 'Rule' : `Rule ${used.number}`}</span>
+                    <span class="block truncate line-through" data-tip="{used.label ? `The rule for ${used.label}` : 'The rule'} is gone or was changed">{used.label || 'Rule'}</span>
                   {:else}
                     {WITHOUT_RULE[row.reason] ?? ''}
                   {/if}

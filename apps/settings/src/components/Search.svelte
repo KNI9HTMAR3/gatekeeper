@@ -4,7 +4,7 @@
   import type { IconName } from '../lib/icons';
   import { conditionOf, fuzzy, labelOf } from '../lib/logic';
   import { PAGES } from '../lib/pages';
-  import { allSpaces } from '../lib/spaces';
+  import { allSpaces, isFull } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import Icon from './Icon.svelte';
   let { isOpen = $bindable(false) }: { isOpen?: boolean } = $props();
@@ -30,7 +30,7 @@
     ...allSpaces(store.draft)
       .filter((s) => s.id !== store.space.id)
       .map((s) => ({ label: `Switch to ${s.name}`, group: 'Space', icon: 'spaces' as const, run: () => void store.setSpace(s.id) })),
-    { label: 'New space', group: 'Action', icon: 'plus', run: () => (store.isAddingSpace = true) },
+    ...(isFull(store.draft) ? [] : [{ label: 'New space', group: 'Action', icon: 'plus' as const, run: () => (store.isAddingSpace = true) }]),
     { label: 'Check for updates', group: 'Action', icon: 'update', run: () => {
       store.page = 'about';
       void store.checkUpdate();

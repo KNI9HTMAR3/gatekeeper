@@ -1,15 +1,16 @@
 // Publishes a signed setup file as a GitHub release.
 //
-//   node scripts/publish.mjs <folder>\Gatekeeper-Setup-<version>.exe [--dry-run]
+//   node scripts/publish.mjs <folder>\Betterlink-Setup-<version>.exe [--dry-run]
 //
 // Needs the GitHub CLI, signed in. Run it in a clone whose newest commit is on
 // GitHub. Everything that would leave installed copies without a usable update
 // is checked first, and the published files are checked once more afterwards.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { isSigned, versionOf } from './signature.mjs';
+import { formerNameOf, isSigned, versionOf } from './signature.mjs';
 
 const repo = path.dirname(import.meta.dirname);
 const { values, positionals } = parseArgs({
@@ -57,12 +58,12 @@ function publishedCommit(source) {
 }
 
 /** Gets the release the way an installed copy does. */
-async function requireInstallable(source, version, publicKey) {
+async function requireInstallable(source, version, name, publicKey) {
   const latest = await fetch(`https://api.github.com/repos/${source}/releases/latest`);
   if (!latest.ok) throw new Error(`GitHub answered with error ${latest.status}`);
   const { tag_name: tag } = await latest.json();
   if (tag !== `v${version}`) throw new Error(`GitHub names ${tag} as the newest release`);
-  const address = `https://github.com/${source}/releases/download/v${version}/Gatekeeper-Setup-${version}.exe`;
+  const address = `https://github.com/${source}/releases/download/v${version}/${name}`;
   const [setup, signature] = await Promise.all(
     [address, `${address}.sig`].map(async (url) => {
       const answer = await fetch(url);
@@ -77,7 +78,7 @@ async function requireInstallable(source, version, publicKey) {
 
 const [setup] = positionals;
 const version = versionOf(setup);
-if (!version) fail('Name a file such as Gatekeeper-Setup-1.2.3.exe');
+if (!version) fail('Name a file such as Betterlink-Setup-1.2.3.exe');
 const file = path.resolve(setup);
 const signature = `${file}.sig`;
 for (const needed of [file, signature]) if (!existsSync(needed)) fail(`This file is missing: ${needed}`);
@@ -91,13 +92,24 @@ const source = updateSource();
 if (!source) fail('The address for updates was not found in crates/core/src/update/mod.rs.');
 const commit = publishedCommit(source);
 
-console.log(`Gatekeeper ${version} for ${source}, commit ${commit.slice(0, 7)}\n\n${notes}\n`);
+console.log(`Betterlink ${version} for ${source}, commit ${commit.slice(0, 7)}\n\n${notes}\n`);
 if (values['dry-run']) {
   console.log('Everything is ready. Nothing was published.');
 } else {
-  const title = `Gatekeeper ${version}`;
+  const title = `Betterlink ${version}`;
   const options = ['--repo', source, '--target', commit, '--title', title, '--notes-file', '-', '--latest'];
-  console.log(run('gh', ['release', 'create', `v${version}`, file, signature, ...options], { input: notes }));
-  await requireInstallable(source, version, publicKey).catch((e) => fail(`Published, but the check afterwards failed: ${e.message}`));
+  const folder = mkdtempSync(path.join(tmpdir(), 'release-'));
+  const former = path.join(folder, formerNameOf(version));
+  try {
+    copyFileSync(file, former);
+    copyFileSync(signature, `${former}.sig`);
+    const files = [file, signature, former, `${former}.sig`];
+    console.log(run('gh', ['release', 'create', `v${version}`, ...files, ...options], { input: notes }));
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+  for (const name of [path.basename(file), formerNameOf(version)]) {
+    await requireInstallable(source, version, name, publicKey).catch((e) => fail(`Published, but the check afterwards failed: ${e.message}`));
+  }
   console.log('Published. Installed copies find it within a day.');
 }

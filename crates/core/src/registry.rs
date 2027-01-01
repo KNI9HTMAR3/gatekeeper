@@ -1,5 +1,7 @@
 //! Per-user registration as a browser. Uses the same ProgID as the Python app
-//! so Windows keeps Gatekeeper as the default when the command changes.
+//! so Windows keeps us as the default when the command changes. That, the names
+//! of the programs and the folder for data are still from when the app was called
+//! Gatekeeper: with others, everybody would have to set it up again.
 
 use std::{
     fs, io,
@@ -11,7 +13,9 @@ use windows_registry::{Key, Result, CURRENT_USER};
 
 const SHIM_EXE: &str = "gatekeeper-shim.exe";
 const DAEMON_EXE: &str = "gatekeeperd.exe";
-const APP_NAME: &str = "Gatekeeper";
+const APP_NAME: &str = "Betterlink";
+/// Our entry among the programs that start with Windows.
+const RUN_NAME: &str = "Gatekeeper";
 const PROG_ID: &str = "Gatekeeper.Url";
 const DESCRIPTION: &str = "Link router for Windows";
 const HTTPS_CHOICE: &str = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https";
@@ -54,7 +58,7 @@ impl Registry {
         format!("{}{sub}", self.root)
     }
 
-    fn create(&self, sub: &str) -> Result<Key> {
+    pub(crate) fn create(&self, sub: &str) -> Result<Key> {
         CURRENT_USER.create(self.path(sub))
     }
 
@@ -207,14 +211,23 @@ impl Registry {
         match daemon {
             Some(exe) => self
                 .create(RUN_KEY)?
-                .set_string(APP_NAME, format!("\"{}\" --background", exe.display())),
-            None => self.remove_value(RUN_KEY, APP_NAME),
+                .set_string(RUN_NAME, format!("\"{}\" --background", exe.display())),
+            None => self.remove_value(RUN_KEY, RUN_NAME),
         }
     }
 
     pub fn autostart(&self) -> Option<String> {
         let key = CURRENT_USER.open(self.path(RUN_KEY)).ok()?;
-        key.get_string(APP_NAME).ok()
+        key.get_string(RUN_NAME).ok()
+    }
+
+    pub(crate) fn text(&self, sub: &str) -> Option<String> {
+        let key = CURRENT_USER.open(self.path(sub)).ok()?;
+        key.get_string("").ok()
+    }
+
+    pub(crate) fn remove(&self, sub: &str) -> Result<()> {
+        CURRENT_USER.remove_tree(self.path(sub))
     }
 
     fn remove_value(&self, sub: &str, name: &str) -> Result<()> {

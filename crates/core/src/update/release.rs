@@ -92,7 +92,7 @@ fn signature_name(version: &str) -> String {
 }
 
 fn setup_name(version: &str) -> String {
-    format!("Gatekeeper-Setup-{version}.exe")
+    format!("Betterlink-Setup-{version}.exe")
 }
 
 #[cfg(test)]
@@ -130,8 +130,8 @@ mod tests {
     fn reads_a_release() {
         let files = [
             "x.zip",
-            "Gatekeeper-Setup-0.3.0.exe",
-            "Gatekeeper-Setup-0.3.0.exe.sig",
+            "Betterlink-Setup-0.3.0.exe",
+            "Betterlink-Setup-0.3.0.exe.sig",
         ];
         let release = Release::parse(&answer("v0.3.0", &files, "")).unwrap();
         assert_eq!(
@@ -143,12 +143,12 @@ mod tests {
     #[test]
     fn refuses_what_cannot_be_installed() {
         let (setup, signature) = (
-            "Gatekeeper-Setup-0.3.0.exe",
-            "Gatekeeper-Setup-0.3.0.exe.sig",
+            "Betterlink-Setup-0.3.0.exe",
+            "Betterlink-Setup-0.3.0.exe.sig",
         );
         let odd = [
-            "Gatekeeper-Setup-../../x.exe",
-            "Gatekeeper-Setup-../../x.exe.sig",
+            "Betterlink-Setup-../../x.exe",
+            "Betterlink-Setup-../../x.exe.sig",
         ];
         for json in [
             answer("v0.3.0", &[setup], ""),

@@ -23,7 +23,7 @@
   const save = () =>
     run(async () => {
       const day = new Date().toLocaleDateString('sv');
-      const file = await api.exportSettings(store.draft, `gatekeeper-settings-${day}.json`);
+      const file = await api.exportSettings(store.draft, `betterlink-settings-${day}.json`);
       if (file) store.notify(`Saved to ${file}`);
     });
 

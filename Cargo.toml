@@ -1,9 +1,9 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/shim", "crates/daemon", "crates/e2e", "apps/settings/src-tauri"]
+members = ["crates/core", "crates/shim", "crates/bridge", "crates/daemon", "crates/e2e", "apps/settings/src-tauri"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.13.0"
 edition = "2021"
 rust-version = "1.92"
 license = "MIT"

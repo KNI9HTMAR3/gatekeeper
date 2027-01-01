@@ -29,8 +29,8 @@ pub const CURRENT: &str = env!("CARGO_PKG_VERSION");
 /// Shows the settings window with its page about updates.
 pub const SHOW_FLAG: &str = "--updates";
 
-const LATEST: &str = "https://api.github.com/repos/KNI9HTMAR3/gatekeeper/releases/latest";
-const REPOSITORY: &str = "https://github.com/KNI9HTMAR3/gatekeeper/";
+const LATEST: &str = "https://api.github.com/repos/KNI9HTMAR3/betterlink/releases/latest";
+const REPOSITORY: &str = "https://github.com/KNI9HTMAR3/betterlink/";
 /// Replaces the addresses above in a test run, which has its own data folder.
 const TEST_SERVER_ENV: &str = "GATEKEEPER_UPDATE_SERVER";
 const TEST_KEY_ENV: &str = "GATEKEEPER_UPDATE_KEY";
@@ -333,8 +333,8 @@ mod tests {
 
     #[test]
     fn keeps_only_a_signed_file() {
-        const SETUP: &str = "/releases/download/v9.0.0/Gatekeeper-Setup-9.0.0.exe";
-        const SIGNATURE: &str = "/releases/download/v9.0.0/Gatekeeper-Setup-9.0.0.exe.sig";
+        const SETUP: &str = "/releases/download/v9.0.0/Betterlink-Setup-9.0.0.exe";
+        const SIGNATURE: &str = "/releases/download/v9.0.0/Betterlink-Setup-9.0.0.exe.sig";
         let dir = tempfile::tempdir().unwrap();
         let folder = dir.path().join("updates");
         let wanted = release("9.0.0");

@@ -94,7 +94,7 @@ pub fn open_private(browser: &Browser, url: &str) -> io::Result<()> {
     let switch = private_switch(browser).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::Unsupported,
-            "this browser has no private window that Gatekeeper knows",
+            "this browser has no private window that Betterlink knows",
         )
     })?;
     if is_firefox_family(browser) {

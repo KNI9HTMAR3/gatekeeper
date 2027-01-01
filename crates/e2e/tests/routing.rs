@@ -3,13 +3,15 @@
 
 use std::{
     fs,
+    io::{Read, Write},
     path::{Path, PathBuf},
-    process::{Child, Command},
+    process::{Child, Command, Stdio},
     sync::atomic::{AtomicU32, Ordering},
     time::{Duration, Instant},
 };
 
 use gatekeeper_core::{
+    bridge,
     history::{Filter, History},
     ipc,
 };
@@ -180,6 +182,8 @@ fn shim_routes_alone_and_daemon_imports_its_history() {
     wait_until("import", || {
         db.exists() && History::open(&db).unwrap().count(&two).unwrap() == 1
     });
+    let rows = History::open(&db).unwrap().page(&two, 9, 0).unwrap();
+    assert!(!rows[0].entry.rule.is_empty(), "{rows:?}");
 }
 
 #[test]
@@ -408,4 +412,167 @@ fn blocked_links_open_nothing_with_or_without_the_daemon() {
         .map(|a| a.last().unwrap().clone())
         .collect();
     assert_eq!(urls, ["https://yes.test/"]);
+}
+
+/// The bridge, started the way Chromium does it.
+struct Extension(Child);
+
+impl Extension {
+    fn start(sandbox: &Sandbox, args: &[&str]) -> Self {
+        Self::start_program(sandbox, &bin(bridge::EXE), args)
+    }
+
+    fn start_program(sandbox: &Sandbox, program: &Path, args: &[&str]) -> Self {
+        let mut command = sandbox.command(program);
+        command.args(args);
+        let pipes = command.stdin(Stdio::piped()).stdout(Stdio::piped());
+        Self(pipes.spawn().unwrap())
+    }
+
+    fn ask(&mut self, message: &Value) -> Value {
+        let body = message.to_string();
+        let input = self.0.stdin.as_mut().unwrap();
+        input.write_all(&(body.len() as u32).to_ne_bytes()).unwrap();
+        input.write_all(body.as_bytes()).unwrap();
+        let output = self.0.stdout.as_mut().unwrap();
+        let mut length = [0; 4];
+        output.read_exact(&mut length).unwrap();
+        let mut answer = vec![0; u32::from_ne_bytes(length) as usize];
+        output.read_exact(&mut answer).unwrap();
+        serde_json::from_slice(&answer).unwrap()
+    }
+}
+
+impl Drop for Extension {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+fn extension_origin() -> String {
+    let ids: Value = serde_json::from_str(include_str!("../../../extension/id.json")).unwrap();
+    format!("chrome-extension://{}/", ids["chromium"].as_str().unwrap())
+}
+
+#[test]
+fn the_browser_extension_can_open_links_in_the_running_daemon() {
+    let mut s = Sandbox::new(json!({"history": {"enabled": true}}));
+    s.start_daemon();
+    let mut extension = Extension::start(&s, &[&extension_origin(), "--parent-window=0"]);
+    let check = |url: &str| json!({"id": 7, "type": "check", "url": url});
+    assert_eq!(
+        extension.ask(&check("https://two.test/")),
+        json!({"id": 7, "value": true})
+    );
+    assert_eq!(extension.ask(&check("https://a.test/"))["value"], false);
+
+    let open = |url: &str, wish: Value| json!({"id": 8, "type": "open", "url": url, "wish": wish});
+    let two = json!({"browser": {"key": "two", "is_private": false}});
+    assert_eq!(
+        extension.ask(&open("https://a.test/", two))["value"],
+        json!(true)
+    );
+    assert_eq!(
+        extension.ask(&open("https://two.test/x", json!("rules")))["value"],
+        json!(true)
+    );
+    let refused = extension.ask(&open("file:///C:/Windows", json!("rules")));
+    assert!(refused["error"].is_string());
+    let opened = s.wait_opened(2);
+    assert!(opened.iter().all(|o| o[0] == "TWO"));
+}
+
+#[test]
+fn a_daemon_started_for_the_extension_leaves_the_browser_alone() {
+    let s = Sandbox::new(json!({}));
+    // Their own copies, so that stopping one leaves those of other tests alone.
+    let copy = |name: &str| {
+        let copy = s.dir.path().join(name);
+        fs::copy(bin(name), &copy).unwrap();
+        copy
+    };
+    let (daemon, program) = (copy("gatekeeperd.exe"), copy(bridge::EXE));
+    let mut extension = Extension::start_program(&s, &program, &[&extension_origin()]);
+    let open = json!({"id": 1, "type": "open", "url": "https://two.test/", "wish": "rules"});
+    assert_eq!(extension.ask(&open)["value"], true);
+    s.wait_opened(1);
+    // The browser goes away: it must see the end, although the daemon runs on.
+    drop(extension.0.stdin.take());
+    let mut output = extension.0.stdout.take().unwrap();
+    let (done, ended) = std::sync::mpsc::channel();
+    std::thread::spawn(move || done.send(output.read_to_end(&mut Vec::new()).is_ok()));
+    let result = ended.recv_timeout(Duration::from_secs(5));
+    let stopped = s.command(&daemon).arg("--stop").status();
+    assert_eq!(result, Ok(true));
+    assert!(stopped.unwrap().success());
+}
+
+#[test]
+fn the_browser_extension_notices_changed_rules() {
+    let s = Sandbox::new(json!({}));
+    let mut extension = Extension::start(&s, &[&extension_origin()]);
+    let check = json!({"id": 1, "type": "check", "url": "https://new.test/"});
+    assert_eq!(extension.ask(&check)["value"], false);
+    std::thread::sleep(Duration::from_millis(30));
+    s.write_config(json!({"rules": [{"type": "domain", "match": "new.test", "browser": "two"}]}));
+    assert_eq!(extension.ask(&check)["value"], true);
+}
+
+#[test]
+fn the_browser_extension_can_change_rules_and_spaces() {
+    let mut s = Sandbox::new(json!({"spaces": [{"id": "w", "name": "Work"}]}));
+    s.start_daemon();
+    let mut extension = Extension::start(&s, &[&extension_origin()]);
+    let url = "https://www.new.test/?utm_source=x&id=1";
+    let mut ask = |kind: &str, more: Value| {
+        let mut message = json!({"id": 1, "type": kind});
+        message
+            .as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        let answer = extension.ask(&message);
+        assert_eq!(answer["error"], Value::Null, "{kind}");
+        answer["value"].clone()
+    };
+    ask("space", json!({"key": "w"}));
+    let two = json!({"browser": {"key": "two", "is_private": false}});
+    ask("remember", json!({"url": url, "wish": two}));
+    let state = ask("state", json!({"url": url}));
+    assert_eq!(state["space"]["name"], "Work");
+    assert_eq!(state["website"]["key"], "two");
+    assert_eq!(state["website"]["rule"]["spaces"], json!(["Work"]));
+
+    // The daemon has noticed, too.
+    wait_until("the new rule", || {
+        s.click(url).wait().unwrap().success() && {
+            std::thread::sleep(Duration::from_millis(200));
+            s.opened().last().is_some_and(|o| o[0] == "TWO")
+        }
+    });
+    let before = s.opened().len();
+    let open = json!({"url": url, "wish": "rules", "clean": true});
+    assert_eq!(ask("open", open), true);
+    let opened = s.wait_opened(before + 1);
+    assert_eq!(opened[before].last().unwrap(), "https://www.new.test/?id=1");
+
+    ask("forget", json!({"key": state["website"]["rule"]["id"]}));
+    let state = ask("state", json!({"url": url}));
+    assert_eq!(state["website"]["rule"], Value::Null);
+    assert!(ask("tracking", json!({}))
+        .as_array()
+        .is_some_and(|p| !p.is_empty()));
+    let popup = json!({"url": url, "wish": "ask"});
+    assert_eq!(ask("open", popup), false);
+}
+
+#[test]
+fn nothing_else_can_use_the_bridge() {
+    let s = Sandbox::new(json!({}));
+    let other = "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/";
+    for args in [vec![], vec![other], vec!["https://two.test/"]] {
+        let mut extension = Extension::start(&s, &args);
+        assert!(!extension.0.wait().unwrap().success());
+    }
+    assert!(s.opened().is_empty());
 }

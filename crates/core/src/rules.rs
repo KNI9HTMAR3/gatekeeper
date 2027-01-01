@@ -42,6 +42,12 @@ pub struct Decision {
 }
 
 impl Decision {
+    /// Id of the rule that decided, or an empty string.
+    pub fn rule_id<'a>(&self, config: &'a Config) -> &'a str {
+        let rule = self.rule.and_then(|i| config.rules.get(i));
+        rule.map_or("", |r| &r.id)
+    }
+
     /// What to tell the user if nothing opened.
     pub fn failure(&self) -> &'static str {
         if self.is_private {

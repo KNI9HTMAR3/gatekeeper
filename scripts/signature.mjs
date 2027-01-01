@@ -3,7 +3,9 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import path from 'node:path';
 
-const SETUP_NAME = /^Gatekeeper-Setup-(\d+\.\d+\.\d+)\.exe$/;
+/** Copies from before the app got its new name look for this one. */
+export const formerNameOf = (version) => `Gatekeeper-Setup-${version}.exe`;
+const SETUP_NAME = /^Betterlink-Setup-(\d+\.\d+\.\d+)\.exe$/;
 /** The two numbers one after the other, which is what Windows expects. */
 export const SIGNATURE_FORMAT = { dsaEncoding: 'ieee-p1363' };
 

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Builds the setup file, target\installer\Gatekeeper-Setup-<version>.exe.
+    Builds the setup file, target\installer\Betterlink-Setup-<version>.exe.
 .DESCRIPTION
     Needs Rust, Node.js and Inno Setup 6.7 or newer:
     winget install JRSoftware.InnoSetup
@@ -8,7 +8,7 @@
     Package the programs that are already in target\release. Only for tests: a
     plain cargo build leaves local paths in them.
 .PARAMETER Define
-    Values to replace in gatekeeper.iss, as Name=Value. For tests.
+    Values to replace in betterlink.iss, as Name=Value. For tests.
 #>
 [CmdletBinding()]
 param([switch]$SkipBuild, [string[]]$Define = @())
@@ -23,11 +23,11 @@ $compiler = @(
 ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 if (-not $compiler) { throw 'Inno Setup was not found. Install it with: winget install JRSoftware.InnoSetup' }
 
-if (-not $SkipBuild) { Build-Gatekeeper $repo }
+if ($SkipBuild) { Build-Extension $repo } else { Build-Betterlink $repo }
 Invoke-Checked 'The third-party notices check' { node (Join-Path $PSScriptRoot 'notices.mjs') --check }
 
 $defines = $Define | ForEach-Object { "/D$_" }
-$script = Join-Path $repo 'installer\gatekeeper.iss'
+$script = Join-Path $repo 'installer\betterlink.iss'
 Invoke-Checked 'Inno Setup' { & $compiler /Q $defines $script }
 
 $setup = Get-ChildItem -LiteralPath (Join-Path $repo 'target\installer') -Filter '*.exe' |

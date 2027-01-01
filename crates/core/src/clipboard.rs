@@ -1,7 +1,7 @@
 //! Text on the clipboard.
 
 use windows::{
-    core::Result,
+    core::{w, Result},
     Win32::{
         Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND},
         System::{
@@ -10,6 +10,9 @@ use windows::{
             },
             Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE},
             Ole::CF_UNICODETEXT,
+        },
+        UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, HWND_MESSAGE, WINDOW_EX_STYLE, WINDOW_STYLE,
         },
     },
 };
@@ -43,6 +46,44 @@ fn open(window: HWND) -> Result<Open> {
             Err(e) => return Err(e),
         }
     }
+}
+
+/// Windows only takes data from a program that has a window.
+struct Owner(HWND);
+
+impl Owner {
+    fn new() -> Result<Self> {
+        // SAFETY: a class of Windows itself, and a window that is never shown.
+        let window = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("STATIC"),
+                None,
+                WINDOW_STYLE::default(),
+                0,
+                0,
+                0,
+                0,
+                Some(HWND_MESSAGE),
+                None,
+                None,
+                None,
+            )
+        };
+        window.map(Self)
+    }
+}
+
+impl Drop for Owner {
+    fn drop(&mut self) {
+        // SAFETY: made by this thread, which also ends it. What was copied stays.
+        let _ = unsafe { DestroyWindow(self.0) };
+    }
+}
+
+/// For a program without a window of its own.
+pub fn copy(text: &str) -> Result<()> {
+    set_text(Owner::new()?.0, text)
 }
 
 /// What was copied, if it is text.
@@ -90,4 +131,16 @@ pub fn set_text(window: HWND, text: &str) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Only opens it: what the user copied is not for tests to replace.
+    #[test]
+    fn a_program_without_a_window_can_use_it() {
+        let owner = Owner::new().unwrap();
+        drop(open(owner.0).unwrap());
+    }
 }

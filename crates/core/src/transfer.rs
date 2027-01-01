@@ -21,9 +21,9 @@ const MAX_RULES: usize = 20_000;
 pub enum TransferError {
     #[error("This file is too large to be a settings file")]
     TooLarge,
-    #[error("This is not a Gatekeeper settings file")]
+    #[error("This is not a Betterlink settings file")]
     Foreign,
-    #[error("This file comes from a newer version of Gatekeeper. Update first")]
+    #[error("This file comes from a newer version of Betterlink. Update first")]
     Newer,
 }
 

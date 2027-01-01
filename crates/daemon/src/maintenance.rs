@@ -9,10 +9,11 @@ use std::{
 };
 
 use gatekeeper_core::{
-    config,
+    bridge, config,
     history::{Filter, History},
     log, paths,
     registry::{GivenBack, Registry},
+    sys,
 };
 use windows::{
     core::{w, Owned, PWSTR},
@@ -76,10 +77,16 @@ fn register() -> Outcome {
     if !shim.is_file() {
         return Err(format!("{} is missing", shim.display()).into());
     }
-    Ok(Registry::default().take_over(&shim, &paths::previous_handler())?)
+    Registry::default().take_over(&shim, &paths::previous_handler())?;
+    let bridge = sibling(bridge::EXE)?;
+    if bridge.is_file() {
+        bridge::register(&Registry::default(), &bridge)?;
+    }
+    Ok(())
 }
 
 fn unregister() -> Result<GivenBack, Box<dyn std::error::Error>> {
+    bridge::unregister(&Registry::default(), &sibling(bridge::EXE)?)?;
     Ok(Registry::default().give_back(&paths::previous_handler())?)
 }
 
@@ -113,6 +120,8 @@ fn import(folder: &Path) -> Outcome {
 /// Ask the daemon started from this same file to exit, and wait for it.
 fn stop() -> Outcome {
     let own = std::env::current_exe()?;
+    // Browsers keep it running, and start it again when they need it.
+    sys::end_all(&own.with_file_name(bridge::EXE));
     let mut window = HWND::default();
     loop {
         // SAFETY: plain window enumeration with a 'static class name.

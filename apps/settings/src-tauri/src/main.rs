@@ -2,6 +2,7 @@
 #![windows_subsystem = "windows"]
 
 mod commands;
+mod taskbar;
 
 use gatekeeper_core::{log, paths, sys, update};
 use tauri::{Emitter, Manager};
@@ -42,6 +43,7 @@ fn main() {
             commands::history_page,
             commands::history_remove,
             commands::history_remove_day,
+            commands::history_replace_home,
             commands::history_clear,
             commands::open_link,
             commands::set_autostart,
@@ -54,7 +56,14 @@ fn main() {
             commands::download_update,
             commands::install_update,
             commands::diagnostics,
+            commands::set_taskbar_buttons,
         ])
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                taskbar::watch(&window)?;
+            }
+            Ok(())
+        })
         .run(context);
     if let Err(e) = result {
         log::write(&format!("settings window failed: {e}"));

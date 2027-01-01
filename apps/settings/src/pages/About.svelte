@@ -1,7 +1,8 @@
 <script lang="ts">
   import changelog from '../../../../CHANGELOG.md?raw';
-  import logo from '../../../../assets/logo.svg?raw';
+  import { aboutLogo } from '../lib/logo';
   import Details from '../components/Details.svelte';
+  import Modal from '../components/Modal.svelte';
   import NoteList from '../components/NoteList.svelte';
   import PageHeader from '../components/PageHeader.svelte';
   import Section from '../components/Section.svelte';
@@ -20,7 +21,8 @@
     { value: 'auto', label: 'Automatic', hint: 'Looks once a day and installs it while this window is closed.' },
     { value: 'off', label: 'Off', hint: 'Never looks by itself' },
   ];
-  const versions = parseChangelog(changelog);
+  const [newest] = parseChangelog(changelog);
+  let areNotesOpen = $state(false);
 
   const update = $derived(store.info?.update);
   const mode = $derived(store.draft.updates);
@@ -28,16 +30,16 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader isShared title="About" hint="Gatekeeper {store.info?.version}, link router for Windows.">
-      <!-- Our own file. Its two colours follow the theme. -->
-      <div class="w-24 [&>svg]:block">{@html logo.replaceAll('#15181d', 'currentColor').replaceAll('#18794e', 'var(--brand)')}</div>
+    <PageHeader isShared title="About" hint="Betterlink {store.info?.version}, link router for Windows.">
+      <!-- Our own file. -->
+      <div class="w-36 [&>svg]:block">{@html aboutLogo}</div>
     </PageHeader>
 
     {#if update?.version}
       <section aria-label="New version" class="bg-accent-soft mb-6 rounded-lg px-5 py-4">
         <div class="flex items-center justify-between gap-6">
           <div>
-            <h2 class="text-base font-semibold">Gatekeeper {update.version} is available</h2>
+            <h2 class="text-base font-semibold">Betterlink {update.version} is available</h2>
             <p class="text-muted text-xs">
               {#if !update.can_install}
                 This copy was not installed with the setup file, so it cannot update itself.
@@ -69,21 +71,18 @@
       <Setting title="Check now" hint={formatChecked(update?.checked_at ?? 0)}>
         <button type="button" class="btn" disabled={store.updating !== ''} onclick={() => store.checkUpdate()}>{store.updating === 'checking' ? 'Checking…' : 'Check'}</button>
       </Setting>
+      {#if newest}
+        <Setting title="What’s new" hint="Version {newest.version}, {formatDate(newest.date)}">
+          <button type="button" class="btn" onclick={() => (areNotesOpen = true)}>Show changes</button>
+        </Setting>
+      {/if}
     </Section>
     <Details />
-
-    <h2 class="border-line font-display border-t pt-8 pb-2 text-xl font-semibold">What’s new</h2>
-    {#each versions as entry (entry.version)}
-      <section class="border-line grid grid-cols-[132px_1fr] gap-x-8 border-b py-6 last:border-b-0 max-[860px]:grid-cols-1 max-[860px]:gap-y-3">
-        <div>
-          <h3 class="font-display text-lg leading-tight font-semibold tabular-nums">{entry.version}</h3>
-          <p class="text-muted text-xs">{formatDate(entry.date)}</p>
-          {#if entry.version === store.info?.version}
-            <span class="bg-accent-soft text-accent mt-2 inline-block rounded px-1.5 py-0.5 text-xs font-semibold">Installed</span>
-          {/if}
-        </div>
-        <NoteList notes={entry.notes} />
-      </section>
-    {/each}
   </div>
 </div>
+
+{#if areNotesOpen && newest}
+  <Modal title="What’s new in {newest.version}" closeLabel="Close" isWide onclose={() => (areNotesOpen = false)} onsubmit={() => (areNotesOpen = false)}>
+    <NoteList notes={newest.notes} />
+  </Modal>
+{/if}

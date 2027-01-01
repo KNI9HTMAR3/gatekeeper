@@ -36,7 +36,7 @@ fn pair(hex: &str) -> Option<[u8; PAIR]> {
 }
 
 /// What is signed. It contains the version, so that an old setup cannot pass
-/// as a new one.
+/// as a new one. The name is an old one, which installed copies still expect.
 fn statement(version: &str, setup: &[u8]) -> Option<String> {
     let hash = sys::sha256(setup)?;
     let hash: String = hash.iter().map(|b| format!("{b:02x}")).collect();

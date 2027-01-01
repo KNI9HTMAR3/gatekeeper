@@ -1,11 +1,11 @@
-Gatekeeper contains the open-source software listed here, each under its own
+Betterlink contains the open-source software listed here, each under its own
 licence. The source code of every package is available, unchanged, at the
 address next to its name.
 
 SQLite, which is also included, is in the public domain.
 
 Names and logos of browsers and other products are trademarks of their owners,
-who neither made nor endorse Gatekeeper.
+who neither made nor endorse Betterlink.
 
 ------------------------------------------------------------------------------
 @tauri-apps/api 2.13.0 (Apache-2.0 OR MIT)

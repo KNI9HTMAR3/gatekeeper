@@ -17,8 +17,8 @@ use std::{
 
 use serde_json::{json, Value};
 
-const SETUP: &str = "/releases/download/v999.0.0/Gatekeeper-Setup-999.0.0.exe";
-const SIGNATURE: &str = "/releases/download/v999.0.0/Gatekeeper-Setup-999.0.0.exe.sig";
+const SETUP: &str = "/releases/download/v999.0.0/Betterlink-Setup-999.0.0.exe";
+const SIGNATURE: &str = "/releases/download/v999.0.0/Betterlink-Setup-999.0.0.exe.sig";
 const TIMEOUT: Duration = Duration::from_secs(15);
 /// Long enough for something unwanted to show up.
 const QUIET: Duration = Duration::from_millis(1500);
@@ -40,7 +40,7 @@ fn stub() -> &'static Path {
 fn sign_stub(dir: &Path) -> (String, Vec<u8>) {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/signing.mjs");
     let (key, public) = (dir.join("key.pem"), dir.join("key.txt"));
-    let setup = dir.join("Gatekeeper-Setup-999.0.0.exe");
+    let setup = dir.join("Betterlink-Setup-999.0.0.exe");
     fs::copy(stub(), &setup).unwrap();
     for command in [vec!["create"], vec!["sign", setup.to_str().unwrap()]] {
         let status = Command::new("node")
@@ -55,7 +55,7 @@ fn sign_stub(dir: &Path) -> (String, Vec<u8>) {
             .unwrap();
         assert!(status.success());
     }
-    let signature = fs::read(dir.join("Gatekeeper-Setup-999.0.0.exe.sig")).unwrap();
+    let signature = fs::read(dir.join("Betterlink-Setup-999.0.0.exe.sig")).unwrap();
     (fs::read_to_string(public).unwrap(), signature)
 }
 
@@ -115,8 +115,8 @@ impl Copy {
             "tag_name": "v999.0.0",
             "body": "- Something new",
             "assets": [
-                { "name": "Gatekeeper-Setup-999.0.0.exe" },
-                { "name": "Gatekeeper-Setup-999.0.0.exe.sig" }
+                { "name": "Betterlink-Setup-999.0.0.exe" },
+                { "name": "Betterlink-Setup-999.0.0.exe.sig" }
             ]
         });
         let (key, signature) = sign_stub(&dir.path().join("sign"));
@@ -265,9 +265,9 @@ fn installs_what_the_settings_window_downloaded() {
     let app = Copy::new("ask", vec![]);
     assert!(app.command("--check-updates").status().unwrap().success());
     fs::create_dir(app.path("data/updates")).unwrap();
-    let setup = app.path("data/updates/Gatekeeper-Setup-999.0.0.exe");
+    let setup = app.path("data/updates/Betterlink-Setup-999.0.0.exe");
     fs::copy(stub(), setup).unwrap();
-    let signature = "Gatekeeper-Setup-999.0.0.exe.sig";
+    let signature = "Betterlink-Setup-999.0.0.exe.sig";
     fs::copy(
         app.path("sign").join(signature),
         app.path("data/updates").join(signature),

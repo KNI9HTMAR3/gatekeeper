@@ -1,9 +1,9 @@
 <script lang="ts">
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { api } from '../lib/api';
   import { blockerOf, conditionOf, describeRule, destinationProblem, formatClock, hostOf, isSameRule, KINDS, labelOf } from '../lib/logic';
   import { describeSchedule } from '../lib/schedule';
-  import { either, reordered, rulesIn, spaceNames, spacesOfNew } from '../lib/spaces';
+  import { either, reordered, rulesIn, spaceNames, spacesOfNew, withRule } from '../lib/spaces';
   import { readSite } from '../lib/ruleForm';
   import { type NewRule, store } from '../lib/store.svelte';
   import type { Rule, TestResult } from '../lib/types';
@@ -18,12 +18,16 @@
   import Toggle from '../components/Toggle.svelte';
 
   const TEST_DELAY_MS = 120;
+  /** How long a rule is pointed out. */
+  const MARK_MS = 2500;
   const c = $derived(store.draft);
   const { own, shared } = $derived(rulesIn(c, store.space.id));
   /** As they apply in this space, which is also how they are numbered. */
   const order = $derived([...own, ...shared]);
   const hasSpaces = $derived(c.spaces.length > 0);
   let editing = $state.raw<Rule | null>(null);
+  /** The rule that the history led to. */
+  let marked = $state('');
   let url = $state('');
   let app = $state('');
   /** `null` means the link would be refused, `undefined` that nothing was tested. */
@@ -76,6 +80,29 @@
     });
   });
 
+  $effect(() => {
+    const wanted = store.foundRule;
+    if (!wanted) return;
+    untrack(() => {
+      store.foundRule = null;
+      void pointOut(wanted);
+    });
+  });
+
+  async function pointOut(id: string) {
+    // One that is only for other spaces is not in the list.
+    if (!order.some((r) => r.id === id)) {
+      editing = c.rules.find((r) => r.id === id) ?? null;
+      return;
+    }
+    marked = id;
+    await tick();
+    const row = document.querySelector(`[data-rule="${CSS.escape(id)}"]`);
+    row?.scrollIntoView({ block: 'center' });
+    row?.querySelector('button')?.focus({ preventScroll: true });
+    setTimeout(() => marked === id && (marked = ''), MARK_MS);
+  }
+
   /** Where it leads stays open: the default browser would make it pointless. */
   function add({ match, app, ask, block }: NewRule = {}) {
     const condition = app === undefined ? { type: 'domain' as const, match: match ?? '' } : { type: 'app' as const, match: app };
@@ -87,7 +114,19 @@
     const known = c.rules.find((r) => r.id === rule.id);
     // Otherwise there would be something to save after changing nothing.
     if (known && isSameRule(known, rule)) return;
-    store.patch({ rules: known ? c.rules.map((r) => (r === known ? rule : r)) : [rule, ...c.rules] });
+    void put(rule, known ? 'Rule saved' : 'Rule added', (rules) => withRule(rules, rule));
+  }
+
+  async function put(rule: Rule, text: string, change: (rules: readonly Rule[]) => Rule[]) {
+    if (await store.setRules(change, rule)) store.notify(text);
+  }
+
+  async function remove(rule: Rule) {
+    const at = c.rules.indexOf(rule);
+    const isGone = await store.setRules((rules) => rules.filter((r) => r.id !== rule.id));
+    if (!isGone) return;
+    const restore = () => store.setRules((rules) => rules.toSpliced(at, 0, rule), rule);
+    store.notify(`Rule for ${conditionOf(rule) || 'links'} deleted`, false, () => void restore());
   }
 
   function problemOf(rule: Rule): string {
@@ -99,7 +138,7 @@
 </script>
 
 {#snippet list(rules: Rule[], label: string)}
-  <Reorder items={rules} {label} keyOf={(r) => r.id} nameOf={conditionOf} onmove={(moved) => store.patch({ rules: reordered(c.rules, moved) })} {row} />
+  <Reorder items={rules} {label} keyOf={(r) => r.id} nameOf={conditionOf} onmove={(moved) => store.setRules((all) => reordered(all, moved))} {row} />
 {/snippet}
 
 {#snippet row(rule: Rule)}
@@ -110,10 +149,11 @@
   {const isElsewhere = $derived((rule.spaces?.length ?? 0) > 1 || (rule.spaces?.length === 1 && !own.includes(rule)))}
   {const kind = $derived(KINDS.find((k) => k.value === rule.type))}
   <div
-    class="border-line hover:bg-hover flex min-h-12 items-center gap-3 border-b py-1.5 pr-1 pl-2 transition-colors duration-150 {matched ===
-    rule.id
-      ? 'bg-accent-soft'
-      : ''}"
+    data-rule={rule.id}
+    class={[
+      'border-line hover:bg-hover flex min-h-12 items-center gap-3 border-b py-1.5 pr-1 pl-2 transition-colors duration-300',
+      [matched, marked].includes(rule.id) && 'bg-accent-soft',
+    ]}
   >
     <span class="text-muted w-5 text-right text-xs tabular-nums">{index + 1}</span>
     <button type="button" class={['min-w-0 flex-1 text-left', !rule.enabled && 'opacity-45']} onclick={() => (editing = rule)}>
@@ -155,9 +195,9 @@
     <Toggle
       checked={rule.enabled}
       label="Rule {index + 1}"
-      onchange={(enabled) => store.patch({ rules: c.rules.map((r) => (r === rule ? { ...r, enabled } : r)) })}
+      onchange={(enabled) => store.setRules((all) => all.map((r) => (r.id === rule.id ? { ...r, enabled } : r)))}
     />
-    <button type="button" class="icon-btn" aria-label="Delete rule {index + 1}" onclick={() => store.patch({ rules: c.rules.filter((r) => r !== rule) })}>
+    <button type="button" class="icon-btn" aria-label="Delete rule {index + 1}" onclick={() => remove(rule)}>
       <Icon name="trash" size={16} />
     </button>
   </div>
@@ -169,7 +209,7 @@
       <button type="button" class="btn btn-primary" onclick={() => add()}><Icon name="plus" size={14} />Add rule</button>
     </PageHeader>
 
-    <SuggestedRules onadd={(rule) => store.patch({ rules: [...c.rules, rule] })} />
+    <SuggestedRules onadd={(rule) => put(rule, 'Rule added', (rules) => [...rules, rule])} />
 
     <div class="bg-bg border-line mb-5 rounded-lg border p-3">
       <div class="flex gap-2">
@@ -179,7 +219,7 @@
       {#if result !== undefined}
         <p class="mt-2.5 flex items-center gap-2 px-0.5" aria-live="polite">
           {#if result === null}
-            <span class="text-danger">Gatekeeper refuses this kind of link.</span>
+            <span class="text-danger">Betterlink refuses this kind of link.</span>
           {:else}
             {#if result.block}Is blocked{:else if result.ask}Shows the popup{:else}Opens in{/if}
             {#if result.block}

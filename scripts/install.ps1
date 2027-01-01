@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Installs Gatekeeper for the current user.
+    Installs Betterlink for the current user.
 .DESCRIPTION
-    Copies the built programs to %LOCALAPPDATA%\Programs\Gatekeeper and imports
+    Copies the built programs to %LOCALAPPDATA%\Programs\Betterlink and imports
     the settings and history of the Python version, whose files stay as they are.
     Links keep opening the way they do now unless -Register is given.
 .PARAMETER Register
@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
 # Not a parameter default: Windows PowerShell has no $PSScriptRoot there yet.
 if (-not $ImportFrom) { $ImportFrom = $repo }
-if ($Build) { Build-Gatekeeper $repo }
+if ($Build) { Build-Betterlink $repo }
 
 $built = Join-Path $repo 'target\release'
 $missing = $Programs | Where-Object { -not (Test-Path -LiteralPath (Join-Path $built $_)) }
@@ -47,6 +47,6 @@ try {
     }
 } finally {
     # Also after a failure, so that an earlier installation keeps working.
-    Start-Gatekeeper
+    Start-Betterlink
 }
-Write-Host 'Gatekeeper is running in the notification area.'
+Write-Host 'Betterlink is running in the notification area.'

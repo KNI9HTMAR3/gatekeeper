@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Removes Gatekeeper and restores the program that handled links before.
+    Removes Betterlink and restores the program that handled links before.
 .PARAMETER RemoveData
     Also delete the settings and history in %APPDATA%\Gatekeeper, and the cache
     of the settings window.
@@ -22,7 +22,7 @@ if ($left -and -not (Test-Path -LiteralPath (Join-Path $InstallDir $Daemon))) {
 }
 if ($left) {
     Assert-SettingsClosed
-    Stop-Gatekeeper
+    Stop-Betterlink
     # First of all, so that links never point at a deleted program.
     Invoke-Daemon '--unregister'
     foreach ($path in $paths) {
@@ -31,14 +31,15 @@ if ($left) {
         }
     }
     # Only if empty: anything else in it is not ours to delete.
+    if (Test-Path -LiteralPath $ExtensionDir) { Remove-Item -LiteralPath $ExtensionDir -Recurse -Force -ErrorAction Continue }
     if (-not (Get-ChildItem -LiteralPath $InstallDir -Force)) { Remove-Item -LiteralPath $InstallDir }
     if ($paths | Where-Object { Test-Path -LiteralPath $_ }) {
         Write-Warning "Some programs are still in use. Delete $InstallDir later."
     } else {
-        Write-Host 'Gatekeeper was removed.'
+        Write-Host 'Betterlink was removed.'
     }
 } else {
-    Write-Host "Gatekeeper is not installed in $InstallDir"
+    Write-Host "Betterlink is not installed in $InstallDir"
 }
 
 if ($RemoveData -and (Test-Path -LiteralPath $WebViewDir)) {

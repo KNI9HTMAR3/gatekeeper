@@ -1,6 +1,5 @@
 //! The browser selector. The window is created once, hidden, and reused.
 
-pub mod clipboard;
 mod code;
 mod layout;
 mod model;
@@ -155,7 +154,7 @@ pub fn create(app: Arc<App>) -> Result<()> {
         CreateWindowExW(
             WS_EX_TOPMOST | WS_EX_TOOLWINDOW,
             class,
-            w!("Gatekeeper"),
+            w!("Betterlink"),
             WS_POPUP,
             0,
             0,
@@ -539,7 +538,7 @@ fn copy_link() {
     }) else {
         return;
     };
-    if let Err(e) = clipboard::set_text(window, &url) {
+    if let Err(e) = gatekeeper_core::clipboard::set_text(window, &url) {
         return log::write(&format!("link not copied: {e}"));
     }
     with(|p| {

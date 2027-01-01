@@ -6,7 +6,12 @@
   #define AppId "{{5B0E3C7A-6B1C-4E0B-9A57-3D1C2F8E4A60}"
 #endif
 #ifndef AppName
-  #define AppName "Gatekeeper"
+  #define AppName "Betterlink"
+  ; Up to 0.10. An update stays in the folder of that version.
+  #define OldName "Gatekeeper"
+#endif
+#ifndef OldName
+  #define OldName AppName + "Old"
 #endif
 #ifndef CacheDir
   #define CacheDir "{localappdata}\app.gatekeeper.settings"
@@ -40,11 +45,11 @@ AppMutex={#SettingsMutex}
 CloseApplications=no
 OutputDir=..\target\installer
 OutputBaseFilename={#AppName}-Setup-{#AppVersion}
-SetupIconFile=..\assets\gatekeeper.ico
+SetupIconFile=..\assets\betterlink.ico
 WizardSmallImageFile=mark.png
 UninstallDisplayIcon={app}\{#Daemon}
 UninstallDisplayName={#AppName}
-; Dark like Gatekeeper itself. window.iss draws the rest.
+; Dark like Betterlink itself. window.iss draws the rest.
 WizardStyle=modern dark hidebevels
 WizardBackColor=#14171c
 WizardSizePercent=100
@@ -53,18 +58,24 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 
 [Messages]
-ReadyLabel1=Gatekeeper opens each link in the right browser, profile or app.
-ReadyLabel2b=It installs for your user only. Your default browser changes only when you choose Gatekeeper in Windows Settings.
-FinishedLabel=Gatekeeper is installed. Open it to choose your browsers and to make it your default for links.
+ReadyLabel1=Betterlink opens each link in the right browser, profile or app.
+ReadyLabel2b=It installs for your user only. Your default browser changes only when you choose Betterlink in Windows Settings.
+FinishedLabel=Betterlink is installed. Open it to choose your browsers and to make it your default for links.
 
 [Files]
 Source: "logo-*.png"; Flags: dontcopy
 Source: "{#Built}\gatekeeper-shim.exe"; DestDir: "{app}"; Flags: ignoreversion
 ; Clicking a link meanwhile starts it again, so it is stopped once more.
 Source: "{#Built}\gatekeeperd.exe"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: StopAgain
+; Browsers with the extension keep it running. Stopping also ends that.
+Source: "{#Built}\gatekeeper-bridge.exe"; DestDir: "{app}"; Flags: ignoreversion; BeforeInstall: StopAgain
+Source: "..\target\extension\chromium\*"; DestDir: "{app}\extension"; Flags: ignoreversion recursesubdirs
 Source: "{#Built}\gatekeeper-settings.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\THIRD-PARTY-NOTICES.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+[InstallDelete]
+Type: files; Name: "{userprograms}\{#OldName}.lnk"
 
 [Icons]
 Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#Daemon}"; Comment: "Link router"
@@ -73,7 +84,7 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#Daemon}"; Comment: "Link r
 Filename: "{app}\{#Daemon}"; Parameters: "--background"; Flags: nowait runasoriginaluser
 ; After an update that was started from the settings window.
 Filename: "{app}\{#Daemon}"; Parameters: "--updates"; Flags: nowait runasoriginaluser; Check: ShowsUpdates
-Filename: "{app}\{#Daemon}"; Description: "Open Gatekeeper"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#Daemon}"; Description: "Open Betterlink"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Left behind when a program was in use while scripts\install.ps1 updated it.
@@ -125,7 +136,7 @@ begin
   { Everything it opens, browsers included, would also run as administrator. }
   Result := not IsAdmin;
   if not Result then
-    Result := SuppressibleMsgBox('Setup was started as administrator. Gatekeeper installs for one user and should not run with those rights. Close this and start the setup normally.' + #13#10#13#10 + 'Continue anyway?', mbError, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+    Result := SuppressibleMsgBox('Setup was started as administrator. Betterlink installs for one user and should not run with those rights. Close this and start the setup normally.' + #13#10#13#10 + 'Continue anyway?', mbError, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
 end;
 
 procedure StopAgain;
@@ -147,7 +158,7 @@ begin
   Result := '';
   WasStopped := IsInstalled;
   if WasStopped and (RunDaemon('--stop') <> 0) then
-    Result := 'Gatekeeper is still running. Right-click its icon in the notification area, choose Exit, and try again.';
+    Result := 'Betterlink is still running. Right-click its icon in the notification area, choose Exit, and try again.';
   if Result <> '' then
     ShowFailure(Result);
 end;
@@ -190,7 +201,7 @@ begin
     Exit;
   IsDone := True;
   if RunDaemon('--register') <> 0 then
-    SuppressibleMsgBox('Gatekeeper is installed, but could not be added to the browsers in Windows Settings. Run this setup again to retry.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox('Betterlink is installed, but could not be added to the browsers in Windows Settings. Run this setup again to retry.', mbError, MB_OK, IDOK);
   if not HasWebView then
     if SuppressibleMsgBox('The settings window needs Microsoft Edge WebView2, which is missing on this computer. Open Microsoft''s download page?', mbConfirmation, MB_YESNO, IDNO) = IDYES then
       ShellExec('open', WebViewPage, '', '', SW_SHOWNORMAL, ewNoWait, Ignored);
@@ -225,7 +236,7 @@ begin
   if UninstallSilent then
     Result := ExpandConstant('{param:REMOVEDATA|0}') = '1'
   else
-    Result := MsgBox('Also delete your Gatekeeper settings and link history?' + #13#10#13#10 + 'This cannot be undone. Choose No to keep them for a later installation.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+    Result := MsgBox('Also delete your Betterlink settings and link history?' + #13#10#13#10 + 'This cannot be undone. Choose No to keep them for a later installation.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
 procedure LeaveWindows;
@@ -234,17 +245,17 @@ var
 begin
   if not IsInstalled then begin
     { Without it links cannot be handed back, and would point at nothing. }
-    SuppressibleMsgBox('A part of Gatekeeper is missing, so it cannot be uninstalled safely. Run the Gatekeeper setup again, then uninstall.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox('A part of Betterlink is missing, so it cannot be uninstalled safely. Run the Betterlink setup again, then uninstall.', mbError, MB_OK, IDOK);
     Abort;
   end;
   if RunDaemon('--stop') <> 0 then begin
-    SuppressibleMsgBox('Gatekeeper is still running. Right-click its icon in the notification area, choose Exit, and try again.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox('Betterlink is still running. Right-click its icon in the notification area, choose Exit, and try again.', mbError, MB_OK, IDOK);
     Abort;
   end;
   { Before any file goes, so that links never point at a deleted program. }
   Code := RunDaemon('--unregister');
   if (Code <> 0) and (Code <> PreviousIsGone) then begin
-    SuppressibleMsgBox('Gatekeeper could not be removed from the browsers in Windows Settings, so nothing was uninstalled. Please try again.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox('Betterlink could not be removed from the browsers in Windows Settings, so nothing was uninstalled. Please try again.', mbError, MB_OK, IDOK);
     StartAgain;
     Abort;
   end;

@@ -16,6 +16,9 @@ const CACHE_KIB: i32 = 256;
 /// Since this version of the database, links are noted with the id of their space.
 const NOTES_IDS: i32 = 1;
 
+/// Noted instead of the id of a space that is gone, if that id is in use again.
+const DELETED: &str = "deleted";
+
 /// How far back a choice still says something about what the user wants.
 const CHOICE_AGE_SECS: i64 = 90 * 24 * 3600;
 const MAX_CHOICES: u32 = 2000;
@@ -130,7 +133,9 @@ impl History {
              );
              CREATE INDEX IF NOT EXISTS history_time ON history (time DESC, id DESC);",
         )?;
-        add_space_column(&db)?;
+        for name in ["space", "rule"] {
+            add_column(&db, name)?;
+        }
         Ok(Self { db })
     }
 
@@ -156,16 +161,30 @@ impl History {
         Ok(tx.commit()?)
     }
 
+    /// The first space was deleted and the one called `id` took its place, which
+    /// comes with the id of the first. Links of the deleted one belong to none.
+    pub fn replace_home(&mut self, id: &str) -> Result<()> {
+        let tx = self.db.transaction()?;
+        tx.execute(
+            "UPDATE history SET space = ?1 WHERE space IN ('', ?2)",
+            [DELETED, HOME],
+        )?;
+        tx.execute("UPDATE history SET space = ?1 WHERE space = ?2", [HOME, id])?;
+        Ok(tx.commit()?)
+    }
+
     /// Insert a batch in one transaction, then trim to `max_entries`.
     pub fn append(&mut self, entries: &[Entry], max_entries: u32) -> Result<()> {
         let tx = self.db.transaction()?;
         {
             let mut insert = tx.prepare_cached(
-                "INSERT INTO history (time, url, app, reason, target, space)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                "INSERT INTO history (time, url, app, reason, target, space, rule)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             )?;
             for e in entries {
-                insert.execute(params![e.time, e.url, e.app, e.reason, e.target, e.space])?;
+                insert.execute(params![
+                    e.time, e.url, e.app, e.reason, e.target, e.space, e.rule
+                ])?;
             }
             tx.prepare_cached(
                 "DELETE FROM history WHERE id IN
@@ -180,7 +199,7 @@ impl History {
     /// Newest first.
     pub fn page(&self, filter: &Filter, limit: u32, offset: u32) -> Result<Vec<Row>> {
         let mut stmt = self.db.prepare_cached(&format!(
-            "SELECT id, time, url, app, reason, target, space FROM history
+            "SELECT id, time, url, app, reason, target, space, rule FROM history
              WHERE {MATCHES} ORDER BY time DESC, id DESC LIMIT ?5 OFFSET ?6"
         ))?;
         let (search, like, id, is_home) = filter.params();
@@ -194,6 +213,7 @@ impl History {
                     reason: r.get(4)?,
                     target: r.get(5)?,
                     space: r.get(6)?,
+                    rule: r.get(7)?,
                 },
             })
         })?;
@@ -203,7 +223,7 @@ impl History {
     /// Links whose browser was picked by hand lately, newest first.
     pub fn choices(&self) -> Result<Vec<Entry>> {
         let mut stmt = self.db.prepare_cached(
-            "SELECT time, url, app, reason, target, space FROM history
+            "SELECT time, url, app, reason, target, space, rule FROM history
              WHERE reason = ?1 AND time > unixepoch() - ?2
              ORDER BY time DESC, id DESC LIMIT ?3",
         )?;
@@ -216,6 +236,7 @@ impl History {
                 reason: r.get(3)?,
                 target: r.get(4)?,
                 space: r.get(5)?,
+                rule: r.get(6)?,
             })
         })?;
         Ok(entries.collect::<rusqlite::Result<_>>()?)
@@ -298,6 +319,7 @@ impl History {
                 reason: row.rule_match,
                 target: row.target,
                 space: String::new(),
+                rule: String::new(),
             });
         }
         self.append(&entries, max_entries)?;
@@ -315,13 +337,18 @@ impl History {
     }
 }
 
-/// Databases from before there were spaces do not have it.
-fn add_space_column(db: &Connection) -> Result<()> {
-    let has_it = || db.prepare("SELECT space FROM history LIMIT 0").is_ok();
+/// Databases from older versions do not have every column.
+fn add_column(db: &Connection, name: &str) -> Result<()> {
+    let has_it = || {
+        db.prepare(&format!("SELECT {name} FROM history LIMIT 0"))
+            .is_ok()
+    };
     if has_it() {
         return Ok(());
     }
-    let added = db.execute_batch("ALTER TABLE history ADD COLUMN space TEXT NOT NULL DEFAULT ''");
+    let added = db.execute_batch(&format!(
+        "ALTER TABLE history ADD COLUMN {name} TEXT NOT NULL DEFAULT ''"
+    ));
     // Another program may have been faster.
     if has_it() {
         return Ok(());
@@ -358,6 +385,7 @@ mod tests {
             reason: "Default".into(),
             target: "Work".into(),
             space: String::new(),
+            rule: String::new(),
         }
     }
 
@@ -386,7 +414,7 @@ mod tests {
     }
 
     #[test]
-    fn an_older_database_gains_the_space() {
+    fn an_older_database_gains_the_space_and_the_rule() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("h.db");
         Connection::open(&path)
@@ -399,12 +427,28 @@ mod tests {
             .unwrap();
         for i in 2..4 {
             let mut h = History::open(&path).unwrap();
-            h.append(&[entry(i, "https://a").in_space("Work")], 99)
-                .unwrap();
+            let new = entry(i, "https://a").in_space("Work").by_rule("r1");
+            h.append(&[new], 99).unwrap();
         }
         let rows = History::open(&path).unwrap().page(&find(""), 9, 0).unwrap();
         let spaces: Vec<_> = rows.iter().map(|r| r.entry.space.as_str()).collect();
         assert_eq!(spaces, ["Work", "Work", ""]);
+        let rules: Vec<_> = rows.iter().map(|r| r.entry.rule.as_str()).collect();
+        assert_eq!(rules, ["r1", "r1", ""]);
+    }
+
+    #[test]
+    fn another_space_takes_the_place_of_the_first() {
+        let (_d, mut h) = open();
+        let all: Vec<_> = (0..)
+            .zip(["", HOME, "w", "x"])
+            .map(|(i, id)| entry(-i, "https://a").in_space(id))
+            .collect();
+        h.append(&all, 99).unwrap();
+        h.replace_home("w").unwrap();
+        let rows = h.page(&find(""), 9, 0).unwrap();
+        let spaces: Vec<_> = rows.iter().map(|r| r.entry.space.as_str()).collect();
+        assert_eq!(spaces, [DELETED, DELETED, HOME, "x"]);
     }
 
     #[test]

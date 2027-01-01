@@ -56,7 +56,7 @@
         <div class={['border-line-strong bg-surface overflow-hidden rounded-lg border shadow-lg', !store.own.popup_enabled && 'opacity-50']}>
           <div class="px-4 pt-3 pb-1.5">
             <p class="font-semibold">github.com</p>
-            <p class="text-muted text-xs">/KNI9HTMAR3/gatekeeper</p>
+            <p class="text-muted text-xs">/KNI9HTMAR3/betterlink</p>
           </div>
           <div class="px-1.5 pb-1.5">
             <Reorder

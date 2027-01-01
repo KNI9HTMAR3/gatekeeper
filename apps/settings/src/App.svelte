@@ -18,6 +18,7 @@
   import { loadIcons } from './lib/programIcons.svelte';
   import { colorOf } from './lib/spaces';
   import { store } from './lib/store.svelte';
+  import { buttonsFor, draw, POWER, spaceOf } from './lib/taskbar';
   import type { Page } from './lib/types';
   import About from './pages/About.svelte';
   import Apps from './pages/Apps.svelte';
@@ -49,10 +50,16 @@
     await listen<Page>('show-page', ({ payload }) => {
       if (!document.querySelector('dialog[open]')) store.page = payload;
     });
+    await listen<string>('taskbar-button', ({ payload }) => {
+      const space = spaceOf(payload);
+      if (payload === POWER) void store.togglePause();
+      else if (space && space !== store.space.id) void store.setSpace(space);
+    });
     await store.load();
     setInterval(() => {
       store.now = new Date();
-      if (!document.hidden) void store.poll();
+      // Also out of sight, because the buttons in the taskbar show what is on.
+      void store.poll();
     }, TICK_MS);
     // The window starts hidden, so that it never shows an empty page.
     requestAnimationFrame(async () => {
@@ -67,6 +74,15 @@
     root.dataset.theme = store.draft.theme;
     // The window has the colour of the space that is on.
     root.style.setProperty('--accent', colorOf(store.space.color, store.draft.theme));
+  });
+
+  // As text, so that other edits do not send them again.
+  const buttons = $derived(
+    store.info && !store.isSettingUp ? JSON.stringify(buttonsFor(store.draft, store.space, store.info.is_taskbar_light)) : '[]',
+  );
+  $effect(() => {
+    const looks = JSON.parse(buttons) as ReturnType<typeof buttonsFor>;
+    untrack(() => store.attempt(() => api.setTaskbarButtons(looks.map((look) => draw(look, devicePixelRatio)))));
   });
 
   $effect(() => {
@@ -154,12 +170,12 @@
 />
 
 <div class="flex h-full flex-col">
-  <Titlebar {isCollapsed} isPlain={store.isSettingUp} bind:isSearching ontoggle={toggleSidebar} />
+  <Titlebar isPlain={store.isSettingUp} bind:isSearching />
   {#if store.isSettingUp}
     <Setup />
   {:else if store.info}
     <div class="flex min-h-0 flex-1">
-      <Sidebar {isCollapsed} />
+      <Sidebar {isCollapsed} ontoggle={toggleSidebar} />
       <main
         bind:this={main}
         class="bg-surface border-line relative flex min-w-0 flex-1 flex-col rounded-tl-xl border-t border-l shadow-[144px_0_0_var(--surface)]"
@@ -168,7 +184,7 @@
           <div role="status" class="bg-accent-soft flex shrink-0 items-center gap-3 rounded-tl-xl py-2 pr-3 pl-10">
             <span class="text-accent grid"><Icon name="pause" size={16} /></span>
             <p class="min-w-0 flex-1">
-              <strong class="font-semibold">Gatekeeper is paused.</strong>
+              <strong class="font-semibold">Betterlink is paused.</strong>
               Every link opens in {labelOf(store.draft, store.own.default_browser) || 'the default browser'}.
             </p>
             <button type="button" class="btn" onclick={() => store.togglePause()}>Resume</button>

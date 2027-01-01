@@ -176,7 +176,7 @@
             <span>Always in a private window</span>
           </label>
           {#if !canBePrivate}
-            <span class="text-muted text-xs">Gatekeeper cannot open private windows in {target}</span>
+            <span class="text-muted text-xs">Betterlink cannot open private windows in {target}</span>
           {:else if isPrivate}
             <span class="text-muted text-xs">These links are left out of the history</span>
           {/if}
@@ -228,5 +228,5 @@
     {/if}
     {#if problem}<p class="text-danger text-xs whitespace-pre-wrap select-text" role="alert">{problem}</p>{/if}
   </div>
-  {#snippet actions()}<button class="btn btn-primary">{isNew ? 'Add rule' : 'Apply'}</button>{/snippet}
+  {#snippet actions()}<button class="btn btn-primary">{isNew ? 'Add rule' : 'Save'}</button>{/snippet}
 </Modal>

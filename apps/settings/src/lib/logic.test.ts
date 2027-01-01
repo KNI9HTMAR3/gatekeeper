@@ -184,19 +184,24 @@ test('says when updates were last checked', () => {
 describe('the rule that opened a link', () => {
   const rules = [rule({ id: '1', match: 'x.com' }), rule({ id: '2', type: 'app+domain', domain: 'a.com', app: 'Slack.exe' })];
 
-  test('is found where it is now', () => {
-    expect(l.usedRule(rules, 'Rule #7: Slack.exe a.com')).toEqual({ number: '2', condition: 'Slack.exe a.com', id: '2' });
+  const used = (reason: string, id = '', all = rules) => l.usedRule(all, { reason, rule: id });
+
+  test('is found by its id, wherever it is now and whatever it says', () => {
+    expect(used('Rule #7: Slack.exe a.com', '2')).toEqual({ label: 'Slack · a.com', id: '2' });
+    expect(used('Rule #2: old.com', '1')).toEqual({ label: 'x.com', before: 'old.com', id: '1' });
   });
-  test('is told apart from others with the same condition', () => {
+  test('is not taken for another one that says the same', () => {
+    expect(used('Rule #1: x.com', 'gone')).toEqual({ label: 'x.com' });
+  });
+  test('is found by what it says in older entries', () => {
+    expect(used('Rule #7: Slack.exe a.com')).toEqual({ label: 'Slack · a.com', id: '2' });
     const twins = [rule({ id: 'app', match: 'x.com' }), rule({ id: 'browser', match: 'x.com' })];
-    expect(l.usedRule(twins, 'Rule #2: x.com')?.id).toBe('browser');
-  });
-  test('keeps its old number if it is gone, or if the entry does not name it', () => {
-    expect(l.usedRule(rules, 'Rule #7: gone.com')).toEqual({ number: '7', condition: 'gone.com' });
-    expect(l.usedRule(rules, 'Rule #1')).toEqual({ number: '1', condition: '' });
+    expect(used('Rule #2: x.com', '', twins)?.id).toBe('browser');
+    expect(used('Rule #7: gone.com')).toEqual({ label: 'gone.com' });
+    expect(used('Rule #1')).toEqual({ label: '' });
   });
   test('is none for other reasons', () => {
-    for (const reason of ['Default', 'Popup', 'Paused', '', 'Rule Match']) expect(l.usedRule(rules, reason)).toBeNull();
+    for (const reason of ['Default', 'Popup', 'Paused', '', 'Rule Match']) expect(used(reason)).toBeNull();
   });
 });
 

@@ -1,8 +1,42 @@
 # What's new
 
-Gatekeeper shows this list under **About**. Newest version first, in words
+Betterlink shows the newest entry under **About**. Newest version first, in words
 that make sense to someone who only uses the app. Every version here is also a
-release on GitHub.
+release on GitHub. Numbers in between were only tried out and never released:
+what they changed is listed with the release after them.
+
+## 0.13.0 (2027-01-01)
+
+- Gatekeeper is now called Betterlink and has a new logo. Your settings, history
+  and default browser stay as they are.
+- A browser extension for Chrome, Edge, Brave, Vivaldi, Firefox and Zen. Right-click
+  a link or page to open it somewhere else, or use its button in the toolbar.
+- If you turn it on there, your rules also count for links you click inside a
+  browser, for addresses you type and for bookmarks. Alt and a click can show the
+  popup.
+- The panel of its button shows which rule counts for the website you are on, and
+  lets you make, change or delete it right there. It also switches spaces.
+- Send several selected tabs or a whole tab group at once, and close them in the
+  browser afterwards if you like.
+- It can mark pages that belong in another browser, remove tracking such as
+  utm_source from addresses, and leave single websites alone.
+- The extension comes with the setup, but you add it to your browser yourself. The page on
+  GitHub explains how.
+- While the settings are open, the preview that the taskbar shows of them has
+  buttons to turn Betterlink on and off and to switch spaces.
+- The icon in the notification area has the colour of the space that is on, and
+  is grey while Betterlink is paused.
+- The button for spaces in the sidebar opens up into a list of the others.
+- Click the page you are on once more to hide or show the labels of the sidebar.
+  Its icons now move.
+- New names of spaces have 3 to 10 letters and numbers, and there is room for
+  seven spaces.
+- The setup for new users asks for the name of the first space and can add more.
+- Any space can be deleted, also the first one, as long as one is left.
+- Rules are saved at once when you add, change, move or delete them. A deleted
+  rule can be brought back with Undo.
+- The history says what the rule that opened a link is for, instead of a number
+  that changes when rules move. Select it to go to the rule.
 
 ## 0.8.0 (2026-12-31)
 

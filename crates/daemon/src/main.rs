@@ -86,7 +86,7 @@ fn main() -> ExitCode {
 fn fail(message: &str, is_background: bool) -> ExitCode {
     log::write(message);
     if !is_background {
-        sys::alert(&format!("Gatekeeper could not start: {message}"));
+        sys::alert(&format!("Betterlink could not start: {message}"));
     }
     ExitCode::FAILURE
 }

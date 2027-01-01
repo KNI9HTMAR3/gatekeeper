@@ -47,7 +47,7 @@
         <div>
           <p class="font-semibold">Windows does not send links here yet</p>
           <p class="text-muted text-xs">
-            Choose Gatekeeper for HTTP and HTTPS in Windows Settings.
+            Choose Betterlink for HTTP and HTTPS in Windows Settings.
           </p>
         </div>
         <button type="button" class="btn btn-primary" onclick={() => store.connect()}>Open Windows Settings</button>

@@ -6,6 +6,7 @@ use std::{path::PathBuf, process::Command};
 use base64::{prelude::BASE64_STANDARD, Engine};
 use gatekeeper_core::{
     apps::{self, DetectedApp},
+    bridge,
     config::{self, Browser, Config, ConfigError, LinkApp, Rule},
     detect::{self, Detected},
     history::{Day, Filter, History, HistoryError, Row},
@@ -22,6 +23,8 @@ use gatekeeper_core::{
 };
 use serde::Serialize;
 use tauri::AppHandle;
+
+use crate::taskbar;
 
 const MAX_PAGE: u32 = 500;
 /// Sharp at twice the size they are shown at.
@@ -78,6 +81,7 @@ pub struct State {
     is_default: bool,
     version: &'static str,
     update: Newer,
+    is_taskbar_light: bool,
     /// Page to open with.
     page: Option<&'static str>,
 }
@@ -126,6 +130,7 @@ pub fn load_state() -> Reply<State> {
         is_default: registry.is_default(),
         version: update::CURRENT,
         update: Newer::new(&update::load()),
+        is_taskbar_light: sys::is_taskbar_light(),
         page: std::env::args()
             .any(|a| a == update::SHOW_FLAG)
             .then_some(ABOUT_PAGE),
@@ -326,7 +331,7 @@ pub fn private_browsers(config: Config) -> Vec<String> {
 }
 
 /// Whether a key for every program can be used. The one set now is taken, but by
-/// Gatekeeper itself.
+/// Betterlink itself.
 #[tauri::command]
 pub fn is_key_free(key: &str, purpose: &str) -> Reply<bool> {
     let purpose = Purpose::from_name(purpose).ok_or_else(|| other("Unknown key"))?;
@@ -370,6 +375,12 @@ pub fn history_page(filter: Filter, limit: u32, offset: u32) -> Reply<Vec<Row>> 
 #[tauri::command(async)]
 pub fn history_remove(id: i64) -> Reply<()> {
     Ok(History::open(&paths::history_db())?.remove(id)?)
+}
+
+/// The first space was deleted, and the one called `id` took its place.
+#[tauri::command(async)]
+pub fn history_replace_home(id: &str) -> Reply<()> {
+    Ok(whole_history()?.replace_home(id)?)
 }
 
 /// Delete the links of one day. Only those that match, as with `history_days`.
@@ -420,9 +431,15 @@ pub fn register() -> Reply<()> {
     if !shim.exists() {
         return Err(other(format!("{} is missing", shim.display())));
     }
-    Registry::default()
+    let registry = Registry::default();
+    registry
         .take_over(&shim, &paths::previous_handler())
-        .map_err(other)
+        .map_err(other)?;
+    let bridge = sibling(bridge::EXE)?;
+    if bridge.is_file() {
+        bridge::register(&registry, &bridge).map_err(other)?;
+    }
+    Ok(())
 }
 
 /// What is in a settings file, for the UI to show before anything is used.
@@ -478,5 +495,12 @@ pub fn diagnostics() -> String {
 #[tauri::command(async)]
 pub fn open_default_apps() -> Reply<()> {
     launch::open_system_page("ms-settings:defaultapps?registeredAppUser=Gatekeeper.Url")
+        .map_err(other)
+}
+
+/// The buttons below the preview of the window in the taskbar.
+#[tauri::command]
+pub fn set_taskbar_buttons(app: AppHandle, buttons: Vec<taskbar::Button>) -> Reply<()> {
+    app.run_on_main_thread(|| taskbar::set(buttons))
         .map_err(other)
 }

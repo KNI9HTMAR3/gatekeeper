@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Betterlink</title>
+    <link rel="stylesheet" href="panel.css" />
+    <link rel="stylesheet" href="controls.css" />
+  </head>
+  <body>
+    <div id="tabs" role="tablist" aria-label="Betterlink" hidden>
+      <button id="open-tab" type="button" role="tab" aria-controls="open" aria-selected="true">Open</button>
+      <button id="website-tab" type="button" role="tab" aria-controls="website" aria-selected="false" tabindex="-1">Website</button>
+      <button id="spaces-tab" type="button" role="tab" aria-controls="spaces" aria-selected="false" tabindex="-1">Spaces</button>
+      <button id="settings-tab" type="button" role="tab" aria-controls="settings" aria-selected="false" tabindex="-1">Settings</button>
+    </div>
+    <p id="note" role="status" hidden></p>
+    <section id="open" role="tabpanel" aria-labelledby="open-tab">
+      <header>
+        <div>
+          <h1 id="host">Betterlink</h1>
+          <p id="rest"></p>
+        </div>
+        <button id="copy" class="glyph" type="button" title="Copy without tracking" aria-label="Copy without tracking" hidden>&#xE8C8;</button>
+      </header>
+      <fieldset id="what" class="chips" hidden>
+        <legend>What to open</legend>
+      </fieldset>
+      <p id="belongs" class="callout" hidden><span></span><button type="button">Move it</button></p>
+      <ul id="entries" class="rows" aria-label="Open in"></ul>
+      <div class="switches">
+        <label id="private" class="switch" hidden>
+          <span>Private window</span>
+          <input type="checkbox" role="switch" />
+        </label>
+        <label id="moving" class="switch" hidden>
+          <span>Close it here afterwards</span>
+          <input type="checkbox" role="switch" />
+        </label>
+      </div>
+      <button id="ask" type="button" hidden>Which profile is this?<span>Choose</span></button>
+    </section>
+    <section id="website" role="tabpanel" aria-labelledby="website-tab" hidden>
+      <header>
+        <div>
+          <h2 id="domain"></h2>
+          <p id="now"></p>
+        </div>
+      </header>
+      <fieldset class="places">
+        <legend>Always open it in</legend>
+        <div id="places" class="rows"></div>
+      </fieldset>
+      <label class="switch lone">
+        <span>Leave this website alone<small id="alone-hint"></small></span>
+        <input id="alone" type="checkbox" role="switch" />
+      </label>
+    </section>
+    <section id="spaces" role="tabpanel" aria-labelledby="spaces-tab" hidden>
+      <div id="all-spaces" class="rows" role="group" aria-label="Space"></div>
+    </section>
+    <section id="settings" role="tabpanel" aria-labelledby="settings-tab" hidden>
+      <label class="switch">
+        <span>Use my rules for links I click<small>Only if they lead to another website</small></span>
+        <input id="auto" type="checkbox" role="switch" />
+      </label>
+      <label class="switch">
+        <span>And for addresses I type<small>Bookmarks, too</small></span>
+        <input id="typed" type="checkbox" role="switch" />
+      </label>
+      <label class="switch">
+        <span><kbd>Alt</kbd> + click to choose<small>Shows the popup next to the link</small></span>
+        <input id="alt" type="checkbox" role="switch" />
+      </label>
+      <label class="switch">
+        <span>Mark pages that belong elsewhere<small>On the button in the toolbar</small></span>
+        <input id="hint" type="checkbox" role="switch" />
+      </label>
+      <label class="switch">
+        <span>Remove tracking from addresses<small>Such as utm_source, before a page opens</small></span>
+        <input id="clean" type="checkbox" role="switch" />
+      </label>
+      <fieldset id="here" hidden>
+        <legend>Which profile is this?</legend>
+        <small>So that its own links stay here</small>
+        <div id="choices"></div>
+      </fieldset>
+    </section>
+    <script src="shared.js"></script>
+    <script src="tools.js"></script>
+    <script src="tabs.js"></script>
+    <script src="open.js"></script>
+    <script src="website.js"></script>
+    <script src="spaces.js"></script>
+    <script src="switches.js"></script>
+    <script src="panel.js"></script>
+  </body>
+</html>

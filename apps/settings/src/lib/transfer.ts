@@ -1,6 +1,6 @@
 /** Taking over settings from a file. The file may come from anyone. */
 import { brandOf, cleanRule, prettify, uniqueKey } from './logic';
-import { activeSpace, allSpaces, HOME, settingsIn, withOwn } from './spaces';
+import { activeSpace, allSpaces, HOME, isFull, settingsIn, withOwn } from './spaces';
 import type { Browser, Config, Detected, DetectedApp, Incoming, LinkApp, PopupItem, Rule, Space } from './types';
 
 export type RulesMode = 'add' | 'replace' | 'skip';
@@ -18,7 +18,7 @@ export interface Program {
   name: string;
   /** Everything that would run, so that nothing stays hidden. */
   detail: string;
-  /** Gatekeeper finds the very same thing on this computer itself. */
+  /** Betterlink finds the very same thing on this computer itself. */
   isTrusted: boolean;
   isMissing: boolean;
 }
@@ -29,6 +29,8 @@ export interface Merged {
   apps: number;
   rules: number;
   spaces: number;
+  /** Spaces of the file there is no room for. */
+  leftOutSpaces: number;
   /** Rules that need a program that was not allowed. */
   leftOut: number;
   /** Apps that are set up here for other sites than in the file. */
@@ -80,7 +82,7 @@ function appDetail(app: LinkApp): string {
   return `${opens(app)}\n${app.always ? 'Always opens' : 'Offered for'}: ${sites}`;
 }
 
-/** Exactly what Gatekeeper would set up by itself, or less. */
+/** Exactly what Betterlink would set up by itself, or less. */
 const isDetectedApp = (app: LinkApp, { apps }: Found) =>
   !app.command &&
   !app.always &&
@@ -206,18 +208,24 @@ function placedSpace(space: Space, browsers: Keys, apps: Keys): Space {
 function placedSpaces(own: Config, wanted: readonly Space[], browsers: Keys, apps: Keys) {
   const keys = new Map<string, string>([[HOME, HOME]]);
   const added: Space[] = [];
+  let leftOut = 0;
   const nameOf = (s: Space) => s.name.trim().toLowerCase();
   for (const space of wanted) {
     const known = [own.home, ...own.spaces, ...added].find((s) => nameOf(s) === nameOf(space));
+    if (!known && isFull({ ...own, spaces: [...own.spaces, ...added] })) {
+      leftOut += 1;
+      continue;
+    }
     const next = known ?? { ...placedSpace(space, browsers, apps), id: crypto.randomUUID().slice(0, 8) };
     if (!known) added.push(next);
     keys.set(space.id, next.id);
   }
-  return { keys, added };
+  return { keys, added, leftOut };
 }
 
 /** New programs are for one space, as when they are added by hand. A space without a browser needs them. */
 function withUnused(config: Config, own: Config, id: string, browsers: readonly string[], apps: readonly string[]): Config {
+  if (browsers.length + apps.length === 0) return config;
   return allSpaces(own).filter((s) => s.id !== id).reduce((c, s) => {
     const { default_browser, unused_browsers, unused_apps } = settingsIn(own, s);
     const hasBrowser = Object.hasOwn(own.browsers, default_browser);
@@ -280,6 +288,7 @@ export function merge(own: Config, theirs: Config, choice: Choice, now = new Dat
     apps: Object.keys(apps.added).length,
     rules: fresh.length,
     spaces: spaces.added.length,
+    leftOutSpaces: spaces.leftOut,
     leftOut: wanted.length - usable.length,
     keptApps,
   };

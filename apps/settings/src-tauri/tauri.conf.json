@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "gatekeeper-settings",
+  "productName": "Betterlink",
   "identifier": "app.gatekeeper.settings",
   "build": {
     "frontendDist": "../dist",
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Gatekeeper",
+        "title": "Betterlink",
         "width": 1040,
         "height": 700,
         "minWidth": 760,
@@ -30,5 +30,5 @@
       "freezePrototype": true
     }
   },
-  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+  "bundle": { "active": false, "publisher": "KNI9HTMAR3", "icon": ["icons/icon.ico"] }
 }

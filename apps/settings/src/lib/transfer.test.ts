@@ -156,7 +156,10 @@ describe('merging', () => {
 test('setup puts the favourite first and fits the popup', () => {
   const empty = config({ browsers: {}, rules: [], popup_items: [], default_browser: '' });
   const picked = Array.from({ length: 12 }, (_, i) => ({ key: `b${i}`, browser: tool }));
-  const c = withAnswers(empty, { picked, favourite: 'b3', modifier: 'Alt', isAlwaysAsking: true });
+  const c = withAnswers(empty, { picked, favourite: 'b3', modifier: 'Alt', isAlwaysAsking: true, home: { name: ' Work ', icon: 'work', color: 'blue' }, others: [{ name: 'Gaming', icon: 'game', color: 'blue' }] });
+  expect(c.home).toEqual({ id: 'home', name: 'Work', icon: 'work', color: 'blue' });
+  // Each has a colour of its own, and the first one is on.
+  expect(c).toMatchObject({ space: '', picked_at: 0, spaces: [{ name: 'Gaming', color: 'green', default_browser: 'b3', popup_keybind: 'Alt' }] });
   expect(c).toMatchObject({ default_browser: 'b3', popup_keybind: 'Alt', default_click_action: 'popup_only' });
   expect(Object.keys(c.browsers)).toHaveLength(12);
   expect(c.popup_items.map((i) => i.shortcut).join('')).toBe('123456789');
@@ -164,7 +167,7 @@ test('setup puts the favourite first and fits the popup', () => {
 });
 
 test('setup is for a first start only', () => {
-  const state = { stamp: '0', recovered: null, autostart: false, registered: false, is_default: false, version: '', page: null, update: { checked_at: 0, version: null, notes: '', can_install: false } };
+  const state = { stamp: '0', recovered: null, autostart: false, registered: false, is_default: false, is_taskbar_light: false, version: '', page: null, update: { checked_at: 0, version: null, notes: '', can_install: false } };
   const empty = config({ browsers: {}, rules: [] });
   expect(needsSetup({ ...state, config: empty })).toBe(true);
   expect(needsSetup({ ...state, config: empty, recovered: 'config.broken' })).toBe(false);
@@ -213,6 +216,19 @@ describe('spaces', () => {
     expect(once.spaces).toHaveLength(1);
     expect(once.rules.at(-1)?.spaces).toEqual(['mine', 'home']);
     expect(merge(once, theirs, nothing)).toMatchObject({ rules: 0, spaces: 0 });
+  });
+
+  test('an own export changes nothing', () => {
+    const own = config({ spaces: [{ id: 'mine', name: 'Mine', ...look }] });
+    expect(merge(own, own, { ...nothing, hasPreferences: true }).config).toEqual(own);
+  });
+
+  test('no more come along than there is room for', () => {
+    const own = config({ spaces: Array.from({ length: 5 }, (_, i) => ({ id: `s${i}`, name: `Mine${i}`, ...look })) });
+    const needsBoth = { ...theirs, rules: [rule({ match: 'w.test', browser: 'x', spaces: ['u'] })] };
+    const merged = merge(own, needsBoth, { ...nothing, hasPreferences: true });
+    expect(merged).toMatchObject({ spaces: 1, leftOutSpaces: 1 });
+    expect(merged.config.rules.at(-1)).toMatchObject({ enabled: false });
   });
 
   test('a rule for an unknown space is turned off', () => {

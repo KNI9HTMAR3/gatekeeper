@@ -1,4 +1,4 @@
-{ The setup window in Gatekeeper's own look. It lies over the standard wizard,
+{ The setup window in Betterlink's own look. It lies over the standard wizard,
   whose buttons do the work and keep reacting to Enter and Escape. With high
   contrast the standard one stays. }
 
@@ -169,7 +169,7 @@ begin
     Exit;
   HasFailed := True;
   Track.Visible := False;
-  ShowText('Gatekeeper was not installed', Text);
+  ShowText('Betterlink was not installed', Text);
   ShowButtons('Try again', 'Close');
 end;
 
@@ -181,7 +181,7 @@ begin
   Track.Visible := (PageID = wpPreparing) or (PageID = wpInstalling);
   case PageID of
     wpReady: begin
-      ShowText('Every link in the right place', 'Gatekeeper opens each link in the right browser, profile or app.' + #13#10#13#10 + 'It installs for your user only. Your default browser changes only when you choose Gatekeeper in Windows Settings.');
+      ShowText('Every link in the right place', 'Betterlink opens each link in the right browser, profile or app.' + #13#10#13#10 + 'It installs for your user only. Your default browser changes only when you choose Betterlink in Windows Settings.');
       ShowButtons('Install', 'Cancel');
     end;
     wpPreparing, wpInstalling: begin
@@ -189,8 +189,8 @@ begin
       ShowButtons('', '');
     end;
     wpFinished: begin
-      ShowText('Gatekeeper is installed', 'Open it to choose your browsers and to make it your default for links.');
-      ShowButtons('Open Gatekeeper', 'Close');
+      ShowText('Betterlink is installed', 'Open it to choose your browsers and to make it your default for links.');
+      ShowButtons('Open Betterlink', 'Close');
     end;
   end;
 end;
@@ -210,7 +210,7 @@ end;
 procedure SecondaryClicked(Sender: TObject);
 begin
   if WizardForm.CurPageID = wpFinished then begin
-    { Leave without opening Gatekeeper. }
+    { Leave without opening Betterlink. }
     if WizardForm.RunList.Items.Count > 0 then
       WizardForm.RunList.Checked[0] := False;
     WizardForm.NextButton.OnClick(WizardForm.NextButton);
@@ -280,7 +280,7 @@ begin
   Logo.AutoSize := True;
   Logo.PngImage.LoadFromFile(ExpandConstant(Format('{tmp}\logo-%d.png', [Scale])));
   Logo.Left := ScaleX(Margin);
-  Logo.Top := ScaleY(32);
+  Logo.Top := ScaleY(112);
 end;
 
 { Out of sight, but still there for Enter and Escape. }
@@ -388,7 +388,7 @@ begin
   Question := CreateCustomForm(ScaleX(QuestionWidth), ScaleY(QuestionHeight), False, False);
   try
     if WizardForm.CurPageID = wpInstalling then
-      DrawQuestion('Stop installing?', 'Gatekeeper is only partly installed. You can run this setup again at any time.', 'Keep installing', 'Stop')
+      DrawQuestion('Stop installing?', 'Betterlink is only partly installed. You can run this setup again at any time.', 'Keep installing', 'Stop')
     else
       DrawQuestion('Leave setup?', 'Nothing has been changed yet. You can run this setup again at any time.', 'Stay', 'Leave');
     Question.FlipAndCenterIfNeeded(True, WizardForm, False);

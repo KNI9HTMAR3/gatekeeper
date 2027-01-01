@@ -6,7 +6,7 @@
   import { store } from '../lib/store.svelte';
   import type { KeyPurpose } from '../lib/types';
   import Icon from './Icon.svelte';
-  let { value, purpose, other, label, onchange }: { value: string; purpose: KeyPurpose; /** The key that Gatekeeper uses for something else. */ other: string; label: string; onchange: (value: string) => void } = $props();
+  let { value, purpose, other, label, onchange }: { value: string; purpose: KeyPurpose; /** The key that Betterlink uses for something else. */ other: string; label: string; onchange: (value: string) => void } = $props();
 
   let isListening = $state(false);
   let held = $state.raw<string[]>([]);
@@ -39,7 +39,7 @@
     }
     listen(false);
     if (key === other) {
-      problem = `Gatekeeper already uses ${key} for something else`;
+      problem = `Betterlink already uses ${key} for something else`;
       return;
     }
     await store.attempt(async () => {
@@ -53,7 +53,7 @@
 {#if problem}<span class="text-danger text-xs" role="alert">{problem}</span>{/if}
 <button
   type="button"
-  class={['btn min-w-32 justify-center gap-1', isListening && 'border-accent!']}
+  class={['hover:bg-hover flex h-8 items-center gap-1 rounded-md px-2 font-medium transition-colors duration-100', isListening && 'bg-accent-soft']}
   aria-label="{label}: {value || 'off'}"
   onclick={() => {
     problem = '';

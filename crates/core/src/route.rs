@@ -28,6 +28,40 @@ impl Modifiers {
     }
 }
 
+/// What the browser extension asks for, instead of what the settings say about
+/// clicks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Wish {
+    /// Show the popup.
+    Ask,
+    /// Only the rules count.
+    Rules,
+    Browser {
+        key: String,
+        is_private: bool,
+    },
+    App {
+        key: String,
+    },
+}
+
+impl Wish {
+    /// `None` if it does not say where to.
+    pub fn decision(&self) -> Option<Decision> {
+        let (target, is_private) = match self {
+            Self::Browser { key, is_private } => (Target::Browser(key.clone()), *is_private),
+            Self::App { key } => (Target::App(key.clone()), false),
+            Self::Ask | Self::Rules => return None,
+        };
+        Some(Decision {
+            target,
+            rule: None,
+            is_private,
+        })
+    }
+}
+
 /// Everything captured at the moment of the click.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Request {
@@ -35,6 +69,8 @@ pub struct Request {
     pub source_app: Option<String>,
     pub modifiers: Modifiers,
     pub cursor: (i32, i32),
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wish: Option<Wish>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +94,11 @@ pub enum Action {
 pub fn decide(request: &Request, config: &Config, rules: &CompiledRules) -> Action {
     if !weburl::is_safe(&request.url) {
         return Action::Reject;
+    }
+    match &request.wish {
+        // What was asked for by hand still works while the rules are paused.
+        Some(wish) if *wish != Wish::Rules => return grant(wish, request, config, rules),
+        _ => {}
     }
     if config.paused {
         return Action::Open {
@@ -93,6 +134,54 @@ pub fn decide(request: &Request, config: &Config, rules: &CompiledRules) -> Acti
     }
 }
 
+fn grant(wish: &Wish, request: &Request, config: &Config, rules: &CompiledRules) -> Action {
+    let url = match config.paused {
+        true => request.url.clone(),
+        false => cleaned(&request.url, config),
+    };
+    let app = request.source_app.as_deref();
+    if !config.paused && rules.evaluate(&url, app, config).target == Target::Block {
+        return Action::Block { url };
+    }
+    match wish.decision() {
+        Some(decision) => Action::Open {
+            url,
+            decision,
+            reason: CHOSEN_BY_HAND.into(),
+        },
+        None => Action::Popup {
+            url,
+            fallback: false,
+        },
+    }
+}
+
+/// Whether a link clicked in a browser should leave it. `here` are the entries
+/// that open in that same browser. Without a rule, a link stays where it is.
+pub fn leaves(
+    url: &str,
+    source_app: Option<&str>,
+    here: &[&str],
+    config: &Config,
+    rules: &CompiledRules,
+) -> bool {
+    if config.paused || !weburl::is_safe(url) {
+        return false;
+    }
+    let decision = rules.evaluate(&cleaned(url, config), source_app, config);
+    match &decision.target {
+        Target::Browser(_) if decision.is_private => true,
+        Target::Browser(key) => {
+            decision.rule.is_some()
+                && config
+                    .resolve_browser(key)
+                    .is_some_and(|(key, _)| !here.contains(&key))
+        }
+        Target::Ask => config.is_popup_on_in(config.active_space()),
+        Target::Protocol(_) | Target::App(_) | Target::Block => true,
+    }
+}
+
 /// Route by rules only, ignoring any popup setting. A rule that asks then means
 /// the default browser, since there is nobody to ask.
 pub fn apply_rules(
@@ -108,14 +197,22 @@ pub fn apply_rules(
     open(url, decision, config)
 }
 
-/// Route a blocked link after all, by the other rules.
+/// Route a blocked link after all: to where the user asked, else by the other
+/// rules.
 pub fn apply_unblocked(
     url: String,
-    source_app: Option<&str>,
+    request: &Request,
     config: &Config,
     rules: &CompiledRules,
 ) -> Action {
-    let decision = rules.evaluate_unblocked(&url, source_app, config);
+    if let Some(decision) = request.wish.as_ref().and_then(Wish::decision) {
+        return Action::Open {
+            url,
+            decision,
+            reason: CHOSEN_BY_HAND.into(),
+        };
+    }
+    let decision = rules.evaluate_unblocked(&url, request.source_app.as_deref(), config);
     open(url, decision, config)
 }
 
@@ -147,6 +244,9 @@ pub fn cleaned(url: &str, config: &Config) -> String {
 
 /// `Some(fallback)` if the popup should be shown.
 fn popup_mode(request: &Request, config: &Config) -> Option<bool> {
+    if request.wish.is_some() {
+        return None;
+    }
     let space = config.active_space();
     if !config.is_popup_on_in(space) {
         return None;
@@ -170,6 +270,137 @@ mod tests {
         ctrl: false,
         alt: false,
     };
+
+    fn wish(config: &Config, url: &str, wish: Wish) -> Action {
+        let request = Request {
+            url: url.into(),
+            // Held for the shortcut, or left over from Alt+click.
+            modifiers: SHIFT,
+            wish: Some(wish),
+            ..Request::default()
+        };
+        decide(&request, config, &CompiledRules::new(&config.rules))
+    }
+
+    fn with_rules() -> Config {
+        Config::parse(
+            r#"{"browsers": {"one": {"command": "a.exe"}, "two": {"command": "b.exe"}},
+                "default_browser": "one",
+                "rules": [
+                    {"type": "domain", "match": "two.test", "browser": "two"},
+                    {"type": "domain", "match": "one.test", "browser": "one"},
+                    {"type": "domain", "match": "hidden.test", "browser": "one", "private": true},
+                    {"type": "domain", "match": "ask.test", "ask": true},
+                    {"type": "domain", "match": "no.test", "block": true}
+                ]}"#,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_wish_of_the_extension_beats_the_click_settings() {
+        let config = with_rules();
+        let ask = wish(&config, "https://two.test/", Wish::Ask);
+        assert!(matches!(
+            ask,
+            Action::Popup {
+                fallback: false,
+                ..
+            }
+        ));
+        let one = Wish::Browser {
+            key: "one".into(),
+            is_private: true,
+        };
+        let Action::Open { decision, .. } = wish(&config, "https://two.test/", one) else {
+            panic!("not opened")
+        };
+        assert_eq!(decision.target, Target::Browser("one".into()));
+        assert!(decision.is_private && decision.rule.is_none());
+        let rules = wish(&config, "https://two.test/", Wish::Rules);
+        assert!(matches!(rules, Action::Open { decision, .. } if decision.rule == Some(0)));
+        let asks = wish(&config, "https://ask.test/", Wish::Rules);
+        assert!(matches!(asks, Action::Popup { .. }));
+        assert_eq!(
+            wish(&config, "javascript:alert(1)", Wish::Ask),
+            Action::Reject
+        );
+    }
+
+    #[test]
+    fn a_wish_does_not_get_around_a_block_unless_paused() {
+        let config = with_rules();
+        let app = || Wish::App { key: "x".into() };
+        for w in [Wish::Ask, Wish::Rules, app()] {
+            let action = wish(&config, "https://no.test/", w);
+            assert!(matches!(action, Action::Block { .. }));
+        }
+        let paused = Config {
+            paused: true,
+            ..config
+        };
+        let action = wish(&paused, "https://no.test/", Wish::Ask);
+        assert!(matches!(action, Action::Popup { .. }));
+    }
+
+    #[test]
+    fn opening_a_blocked_link_anyway_keeps_what_was_picked() {
+        let config = with_rules();
+        let rules = CompiledRules::new(&config.rules);
+        let open = |wish: Option<Wish>| {
+            let request = Request {
+                wish,
+                ..Request::default()
+            };
+            match apply_unblocked("https://no.test/".into(), &request, &config, &rules) {
+                Action::Open { decision, .. } => decision,
+                other => panic!("{other:?}"),
+            }
+        };
+        let picked = open(Some(Wish::Browser {
+            key: "two".into(),
+            is_private: true,
+        }));
+        assert_eq!(picked.target, Target::Browser("two".into()));
+        assert!(picked.is_private);
+        assert_eq!(open(Some(Wish::Ask)).target, Target::Browser("one".into()));
+    }
+
+    #[test]
+    fn links_leave_a_browser_only_for_another_one() {
+        let config = with_rules();
+        let rules = CompiledRules::new(&config.rules);
+        let leaves = |url: &str, here: &[&str], config: &Config| {
+            super::leaves(url, Some("a.exe"), here, config, &rules)
+        };
+        assert!(leaves("https://two.test/", &["one"], &config));
+        assert!(!leaves("https://two.test/", &["two"], &config));
+        assert!(!leaves("https://one.test/", &["one"], &config));
+        // No rule: the default browser is not a reason to leave.
+        assert!(!leaves("https://other.test/", &["two"], &config));
+        assert!(leaves("https://hidden.test/", &["one"], &config));
+        assert!(leaves("https://no.test/", &["one"], &config));
+        assert!(leaves("https://ask.test/", &["one"], &config));
+        assert!(!leaves("mailto:a@two.test", &["one"], &config));
+        let paused = Config {
+            paused: true,
+            ..config
+        };
+        assert!(!leaves("https://two.test/", &["one"], &paused));
+    }
+
+    #[test]
+    fn requests_without_a_wish_look_as_before() {
+        let text = serde_json::to_string(&Request::default()).unwrap();
+        assert!(!text.contains("wish"));
+        let wish = Wish::App { key: "x".into() };
+        let request = Request {
+            wish: Some(wish),
+            ..Request::default()
+        };
+        let text = serde_json::to_string(&request).unwrap();
+        assert_eq!(serde_json::from_str::<Request>(&text).unwrap(), request);
+    }
 
     fn run(config: &Config, url: &str, modifiers: Modifiers) -> Action {
         let request = Request {
@@ -351,7 +582,7 @@ mod tests {
         assert_eq!(run(&c, "https://a.com", SHIFT), blocked);
         // Opening it anyway follows the other rules.
         let compiled = CompiledRules::new(&c.rules);
-        let action = apply_unblocked("https://a.com".into(), None, &c, &compiled);
+        let action = apply_unblocked("https://a.com".into(), &Request::default(), &c, &compiled);
         let Action::Open {
             decision, reason, ..
         } = action

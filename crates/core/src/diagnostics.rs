@@ -49,7 +49,7 @@ fn summary(
     webview: &str,
 ) -> String {
     format!(
-        "Gatekeeper {version}\n{}\nWebView2 {webview}\nDefault for links: {}\nStarts with Windows: {}\n\n{}",
+        "Betterlink {version}\n{}\nWebView2 {webview}\nDefault for links: {}\nStarts with Windows: {}\n\n{}",
         windows_version(),
         yes_no(registry.is_default()),
         yes_no(registry.autostart().is_some()),
@@ -284,7 +284,7 @@ mod tests {
             "1.2.3",
             "9",
         );
-        assert!(text.starts_with("Gatekeeper 1.2.3\nWindows "), "{text}");
+        assert!(text.starts_with("Betterlink 1.2.3\nWindows "), "{text}");
         assert!(
             text.contains(
                 "Browsers: 1 chrome, 1 edge, 1 other\nApps: 1\nRules: 1 Domain, 1 Other\n"

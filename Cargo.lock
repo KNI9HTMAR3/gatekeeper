@@ -1052,8 +1052,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "gatekeeper-bridge"
+version = "0.13.0"
+dependencies = [
+ "base64 0.23.1",
+ "gatekeeper-core",
+ "png",
+ "serde",
+ "serde_json",
+ "winresource",
+]
+
+[[package]]
 name = "gatekeeper-core"
-version = "0.8.0"
+version = "0.13.0"
 dependencies = [
  "indexmap",
  "regex",
@@ -1069,7 +1081,7 @@ dependencies = [
 
 [[package]]
 name = "gatekeeper-e2e"
-version = "0.8.0"
+version = "0.13.0"
 dependencies = [
  "gatekeeper-core",
  "serde_json",
@@ -1078,7 +1090,7 @@ dependencies = [
 
 [[package]]
 name = "gatekeeper-settings"
-version = "0.8.0"
+version = "0.13.0"
 dependencies = [
  "base64 0.23.1",
  "gatekeeper-core",
@@ -1088,11 +1100,12 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",
+ "windows 0.101.0",
 ]
 
 [[package]]
 name = "gatekeeper-shim"
-version = "0.8.0"
+version = "0.13.0"
 dependencies = [
  "gatekeeper-core",
  "winresource",
@@ -1100,7 +1113,7 @@ dependencies = [
 
 [[package]]
 name = "gatekeeperd"
-version = "0.8.0"
+version = "0.13.0"
 dependencies = [
  "gatekeeper-core",
  "qrcodegen",

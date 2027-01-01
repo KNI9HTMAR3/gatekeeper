@@ -2,25 +2,17 @@
 //! without a daemon it routes the link itself, so links never break.
 #![windows_subsystem = "windows"]
 
-use std::{
-    path::PathBuf,
-    process::{Command, ExitCode},
-    time::{Duration, Instant},
-};
+use std::process::ExitCode;
 
 use gatekeeper_core::{
     config::{self, Config},
+    handoff::{send_when_ready, start_daemon},
     ipc, launch, log, paths,
     route::{self, Action, Request},
     rules::CompiledRules,
     spool::{self, Entry},
     sys,
 };
-
-const DAEMON_EXE: &str = "gatekeeperd.exe";
-/// How long to wait for a cold daemon when only it can show the popup.
-const DAEMON_START_TIMEOUT: Duration = Duration::from_secs(3);
-const DAEMON_POLL: Duration = Duration::from_millis(25);
 
 fn main() -> ExitCode {
     let Some(url) = std::env::args_os().nth(1) else {
@@ -62,17 +54,6 @@ fn load_config() -> Config {
     )
 }
 
-fn send_when_ready(pipe: &str, request: &Request) -> bool {
-    let deadline = Instant::now() + DAEMON_START_TIMEOUT;
-    while Instant::now() < deadline {
-        if ipc::send(pipe, request, ipc::CLIENT_TIMEOUT).is_ok() {
-            return true;
-        }
-        std::thread::sleep(DAEMON_POLL);
-    }
-    false
-}
-
 fn route_here(request: &Request, config: &Config) -> ExitCode {
     let rules = CompiledRules::new(&config.rules);
     let app = request.source_app.as_deref();
@@ -99,7 +80,9 @@ fn route_here(request: &Request, config: &Config) -> ExitCode {
     match launch::execute(&url, &decision, config) {
         Ok(target) => {
             if config.history.enabled && !decision.is_private {
-                let entry = Entry::now(&url, app, &reason, &target).in_space(config.space_note());
+                let entry = Entry::now(&url, app, &reason, &target)
+                    .in_space(config.space_note())
+                    .by_rule(decision.rule_id(config));
                 if let Err(e) = spool::append(&paths::spool_file(), &entry) {
                     log::write(&format!("history not saved: {e}"));
                 }
@@ -111,19 +94,5 @@ fn route_here(request: &Request, config: &Config) -> ExitCode {
             sys::alert(&format!("{}\n\n{e}", decision.failure()));
             ExitCode::FAILURE
         }
-    }
-}
-
-fn start_daemon(background: bool) {
-    let exe = std::env::current_exe()
-        .ok()
-        .and_then(|p| Some(p.parent()?.join(DAEMON_EXE)))
-        .unwrap_or_else(|| PathBuf::from(DAEMON_EXE));
-    let mut command = Command::new(exe);
-    if background {
-        command.arg("--background");
-    }
-    if let Err(e) = command.spawn() {
-        log::write(&format!("could not start the daemon: {e}"));
     }
 }

@@ -104,7 +104,7 @@ pub fn create(app: Arc<App>) -> Result<Handle> {
         let window = CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             class,
-            w!("Gatekeeper"),
+            w!("Betterlink"),
             WS_OVERLAPPED,
             0,
             0,
@@ -243,7 +243,7 @@ fn open_copied(window: HWND, app: &App) {
     if popup::is_open() {
         return;
     }
-    let text = popup::clipboard::text(window).unwrap_or_else(|e| {
+    let text = gatekeeper_core::clipboard::text(window).unwrap_or_else(|e| {
         log::write(&format!(
             "nothing to open on the clipboard: {}",
             e.message()

@@ -4,11 +4,11 @@ import { formOf, missingIn, readSite, type RuleForm, ruleOf, suggestApps, sugges
 import type { HistoryRow } from './types';
 
 const form = (f: Partial<RuleForm>): RuleForm => ({ mode: 'site', site: '', isPart: false, app: '', ...f });
-const row = (url: string, app = ''): HistoryRow => ({ id: 1, time: 1, url, app, reason: '', target: '', space: '' });
+const row = (url: string, app = ''): HistoryRow => ({ id: 1, time: 1, url, app, reason: '', rule: '', target: '', space: '' });
 
 test.each([
   ['github.com', 'github.com', ''],
-  [' https://www.github.com/KNI9HTMAR3/gatekeeper/?tab=readme#top ', 'github.com', '/KNI9HTMAR3/gatekeeper'],
+  [' https://www.github.com/KNI9HTMAR3/betterlink/?tab=readme#top ', 'github.com', '/KNI9HTMAR3/betterlink'],
   ['https://user:pw@example.com:8080?x=1', 'example.com', ''],
   ['github.com/company/', 'github.com', '/company'],
   ['www.github.com', 'www.github.com', ''],

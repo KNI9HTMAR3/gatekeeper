@@ -19,7 +19,7 @@ use windows::{
 };
 
 /// GitHub refuses requests without a name. It tells nothing about the user.
-const AGENT: PCWSTR = w!("Gatekeeper");
+const AGENT: PCWSTR = w!("Betterlink");
 const TIMEOUT_MS: i32 = 20_000;
 const CHUNK: usize = 64 * 1024;
 

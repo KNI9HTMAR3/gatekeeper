@@ -93,6 +93,23 @@ describe('rules', () => {
   test('moving some leaves the others where they are', () => {
     const { own } = s.rulesIn(c, 'work');
     expect(ids(s.reordered(rules, own.toReversed()))).toBe('15342');
+    // The file may have changed: what is gone stays gone, and newer contents stay.
+    const newer = [rule({ id: '5', match: 'new' }), rule({ id: '1' })];
+    expect(s.reordered(newer, rules)).toEqual(newer.toReversed());
+  });
+
+  test('a new one comes first and a known one keeps its place', () => {
+    expect(ids(s.withRule(rules, rule({ id: '9' })))).toBe('912345');
+    expect(s.withRule(rules, rule({ id: '2', match: 'new' }))[1]).toEqual(rule({ id: '2', match: 'new' }));
+  });
+
+  test('one can only be saved together with what it needs', () => {
+    const saved = config();
+    const draft = { ...both(), browsers: { ...saved.browsers, n: { command: 'n', args: [] } } };
+    const needs = (r: Parameters<typeof rule>[0]) => s.needsUnsaved(rule(r), draft, saved);
+    expect([needs({ browser: 'n' }), needs({ spaces: ['work'] })]).toEqual([true, true]);
+    // What is missing anyway is nothing to wait for.
+    expect([needs({}), needs({ browser: 'gone' }), needs({ browser: '', ask: true, spaces: [s.HOME, 'gone'] })]).toEqual([false, false, false]);
   });
 
   test('a new one is for the space it is made in, if there are several', () => {
@@ -140,6 +157,23 @@ test('removing a space never makes its rules apply always', () => {
   expect(next.rules).toEqual([rule({ enabled: false }), rule({ spaces: ['late'] }), rule({})]);
 });
 
+test('the next space takes the place of the first', () => {
+  const apps = { x: { name: 'X', sites: [], always: false } };
+  const heir = { ...work, icon: 'work', default_browser: 'b_two', popup_enabled: false, always_apps: ['x'] };
+  const rules = [rule({ spaces: [s.HOME] }), rule({ spaces: ['work', s.HOME] }), rule({ spaces: ['late'] }), rule({})];
+  const next = s.removeSpace({ ...config({ spaces: [heir, late], apps, space: s.HOME, picked_at: 9 }), rules }, s.HOME, at(2, 1));
+  expect(next).toMatchObject({ home: { id: s.HOME, name: 'work', icon: 'work' }, spaces: [late], default_browser: 'b_two', popup_enabled: false, apps: { x: { always: true } }, space: '', picked_at: 0 });
+  expect(next.home).not.toHaveProperty('schedule');
+  expect(next.rules).toEqual([rule({ enabled: false }), rule({ spaces: [s.HOME] }), rule({ spaces: ['late'] }), rule({})]);
+  // There is always one.
+  expect(s.removeSpace(config(), s.HOME, at(2, 1))).toEqual(config());
+});
+
+test('there is room for seven', () => {
+  const some = (n: number) => config({ spaces: Array.from({ length: n }, (_, i) => space(`s${i}`)) });
+  expect([s.isFull(some(5)), s.isFull(some(6))]).toEqual([false, true]);
+});
+
 test('looks', () => {
   expect(s.glyphOf('work')).toBe('\uE821');
   expect(s.glyphOf('constructor')).toBe(s.glyphOf('star'));
@@ -153,6 +187,9 @@ test('looks', () => {
 describe('in words', () => {
   test('problems', () => {
     expect(s.spaceProblem({ ...work, name: ' ' }, [])).toContain('name');
+    for (const name of ['PC', 'Workspace12']) expect(s.spaceProblem({ ...work, name }, [])).toContain('3 to 10');
+    for (const name of ['My work', 'Work!', 'Fun😀']) expect(s.spaceProblem({ ...work, name }, [])).toContain('only letters');
+    for (const name of ['DIY', 'Work2', 'Büro', 'වැඩ', 'ශ්‍රී', 'Workspace1']) expect(s.spaceProblem({ ...work, name }, [])).toBe('');
     expect(s.spaceProblem({ ...work, name: 'LATE' }, [late])).toContain('already');
     expect(s.spaceProblem({ ...work, schedule: { days: [], from: '09:00', to: '17:00' } }, [])).toContain('day');
     expect(s.spaceProblem(work, [late])).toBe('');

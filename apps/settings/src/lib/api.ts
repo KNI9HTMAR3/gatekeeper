@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
+import type { TaskbarButton } from './taskbar';
 import type {
   AppState,
   Config,
@@ -50,6 +51,7 @@ export const api = {
   historyRemove: (id: number) => invoke<void>('history_remove', { id }),
   historyRemoveDay: (day: string, filter: HistoryFilter) =>
     invoke<void>('history_remove_day', { day, filter }),
+  historyReplaceHome: (id: string) => invoke<void>('history_replace_home', { id }),
   historyClear: (filter: HistoryFilter) => invoke<void>('history_clear', { filter }),
   openLink: (url: string) => invoke<void>('open_link', { url }),
   setAutostart: (enabled: boolean) => invoke<void>('set_autostart', { enabled }),
@@ -62,5 +64,6 @@ export const api = {
   checkUpdate: () => invoke<Newer>('check_update'),
   downloadUpdate: () => invoke<void>('download_update'),
   installUpdate: () => invoke<void>('install_update'),
+  setTaskbarButtons: (buttons: TaskbarButton[]) => invoke<void>('set_taskbar_buttons', { buttons }),
   tryLink: () => invoke<void>('try_link'),
 };

@@ -13,7 +13,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
 $isNew = $MinLength -gt 0
 $form = [System.Windows.Forms.Form]@{
-    Text = 'Gatekeeper signing key'; TopMost = $true; StartPosition = 'CenterScreen'
+    Text = 'Betterlink signing key'; TopMost = $true; StartPosition = 'CenterScreen'
     FormBorderStyle = 'FixedDialog'; MaximizeBox = $false; MinimizeBox = $false
     AutoSize = $true; AutoSizeMode = 'GrowAndShrink'; Padding = 16
     Font = [System.Drawing.Font]::new('Segoe UI', 10)

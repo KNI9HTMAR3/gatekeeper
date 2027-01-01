@@ -127,6 +127,7 @@ export interface AppState {
   autostart: boolean;
   registered: boolean;
   is_default: boolean;
+  is_taskbar_light: boolean;
   version: string;
   update: Newer;
   /** Page to open with. */
@@ -203,6 +204,8 @@ export interface HistoryRow {
   url: string;
   app: string;
   reason: string;
+  /** Id of the rule that opened it, if one did. Older entries do not say. */
+  rule: string;
   target: string;
   /** Id of the space that was on, if there were several. */
   space: string;

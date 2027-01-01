@@ -1,21 +1,32 @@
 //! Small safe wrappers over the Win32 calls used around a click.
 
-use std::{collections::BTreeMap, path::Path};
+use std::{
+    collections::BTreeMap,
+    os::windows::io::AsRawHandle,
+    path::{Path, PathBuf},
+};
 
 use windows::{
     core::{w, Owned, BOOL, HSTRING, PCWSTR, PWSTR},
     Win32::{
-        Foundation::{HANDLE, HLOCAL, HWND, LPARAM, POINT},
+        Foundation::{
+            SetHandleInformation, HANDLE, HANDLE_FLAGS, HANDLE_FLAG_INHERIT, HLOCAL, HWND, LPARAM,
+            POINT,
+        },
         Security::{
             Authorization::ConvertSidToStringSidW,
             Cryptography::{BCryptHash, BCRYPT_SHA256_ALG_HANDLE},
             GetTokenInformation, TokenUser, PSID, TOKEN_QUERY, TOKEN_USER,
         },
+        System::Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+            TH32CS_SNAPPROCESS,
+        },
         System::SystemInformation::GetLocalTime,
         System::Threading::{
             GetCurrentProcess, OpenMutexW, OpenProcess, OpenProcessToken,
-            QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-            SYNCHRONIZATION_SYNCHRONIZE,
+            QueryFullProcessImageNameW, TerminateProcess, WaitForSingleObject, PROCESS_NAME_WIN32,
+            PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, SYNCHRONIZATION_SYNCHRONIZE,
         },
         UI::{
             HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2},
@@ -39,6 +50,9 @@ use crate::{
 };
 
 const MAX_IMAGE_PATH: usize = 1024;
+/// The right to wait for a process.
+const SYNCHRONIZE: u32 = 0x0010_0000;
+const END_TIMEOUT_MS: u32 = 2000;
 const THEME_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 /// Parts of Windows whose windows are not something to click a link in.
 const NOT_APPS: [&str; 6] = [
@@ -49,6 +63,24 @@ const NOT_APPS: [&str; 6] = [
     "systemsettings.exe",
     "textinputhost.exe",
 ];
+
+/// Keep programs started from here from holding on to our standard input and
+/// output. Whoever is at the other end would not notice when we are gone.
+pub fn keep_pipes_private() {
+    let pipes = [
+        std::io::stdin().as_raw_handle(),
+        std::io::stdout().as_raw_handle(),
+        std::io::stderr().as_raw_handle(),
+    ];
+    for pipe in pipes.into_iter().filter(|p| !p.is_null()) {
+        // SAFETY: standard handles stay open for as long as we run.
+        let done =
+            unsafe { SetHandleInformation(HANDLE(pipe), HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0)) };
+        if let Err(e) = done {
+            log::write(&format!("a pipe may outlive this program: {e}"));
+        }
+    }
+}
 
 /// Report real pixels instead of scaled ones, so that the cursor position means
 /// the same thing in every process.
@@ -75,6 +107,7 @@ pub fn capture(url: String) -> Request {
         source_app: foreground_app(),
         modifiers: modifiers(),
         cursor: cursor(),
+        wish: None,
     }
 }
 
@@ -140,7 +173,93 @@ pub fn is_taskbar_light() -> bool {
         .is_ok_and(|value| value != 0)
 }
 
+/// Id, parent id and file name of every running program.
+fn processes() -> Vec<(u32, u32, String)> {
+    let mut all = Vec::new();
+    let mut entry = PROCESSENTRY32W {
+        dwSize: size_of::<PROCESSENTRY32W>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: `entry` is a valid out pointer that states its size, and the
+    // snapshot is closed by `Owned`.
+    unsafe {
+        let Ok(list) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).map(|h| Owned::new(h))
+        else {
+            return all;
+        };
+        let mut found = Process32FirstW(*list, &mut entry);
+        while found.is_ok() {
+            let name = String::from_utf16_lossy(&entry.szExeFile);
+            let name = name.trim_end_matches('\0').to_owned();
+            all.push((entry.th32ProcessID, entry.th32ParentProcessID, name));
+            found = Process32NextW(*list, &mut entry);
+        }
+    }
+    all
+}
+
+fn program_of(pid: u32, access: u32) -> Option<(Owned<HANDLE>, PathBuf)> {
+    // SAFETY: the handle is closed by `Owned`.
+    unsafe {
+        let access = PROCESS_QUERY_LIMITED_INFORMATION.0 | access;
+        let process = OpenProcess(
+            windows::Win32::System::Threading::PROCESS_ACCESS_RIGHTS(access),
+            false,
+            pid,
+        );
+        let process = Owned::new(process.ok()?);
+        let path = image_path(*process)?;
+        Some((process, path))
+    }
+}
+
+/// The program that started this one. Some browsers use a command prompt for
+/// that, which does not count.
+pub fn starter() -> Option<PathBuf> {
+    let all = processes();
+    let parent = |id: u32| all.iter().find(|p| p.0 == id).map(|p| p.1);
+    let mut id = parent(std::process::id())?;
+    if all
+        .iter()
+        .any(|p| p.0 == id && p.2.eq_ignore_ascii_case("cmd.exe"))
+    {
+        id = parent(id)?;
+    }
+    program_of(id, 0).map(|(_, path)| path)
+}
+
+/// End every running copy of exactly this program. Only for one that can be
+/// stopped at any time.
+pub fn end_all(program: &Path) {
+    let Some(name) = program.file_name().map(|n| n.to_string_lossy()) else {
+        return;
+    };
+    let copies = processes()
+        .into_iter()
+        .filter(|p| p.2.eq_ignore_ascii_case(&name));
+    for (id, ..) in copies {
+        let Some((process, path)) = program_of(id, PROCESS_TERMINATE.0 | SYNCHRONIZE) else {
+            continue;
+        };
+        if path.as_os_str().eq_ignore_ascii_case(program.as_os_str()) {
+            // SAFETY: a valid handle with the rights for both.
+            unsafe {
+                if let Err(e) = TerminateProcess(*process, 0) {
+                    log::write(&format!("{name} not stopped: {e}"));
+                }
+                // Its file is in use until it is gone.
+                WaitForSingleObject(*process, END_TIMEOUT_MS);
+            }
+        }
+    }
+}
+
 fn image_name(process: HANDLE) -> Option<String> {
+    let path = image_path(process)?;
+    Some(path.file_name()?.to_string_lossy().into_owned())
+}
+
+fn image_path(process: HANDLE) -> Option<PathBuf> {
     let mut buffer = [0u16; MAX_IMAGE_PATH];
     let mut len = MAX_IMAGE_PATH as u32;
     // SAFETY: `len` is the capacity of `buffer` on input and the length on output.
@@ -153,8 +272,7 @@ fn image_name(process: HANDLE) -> Option<String> {
         )
         .ok()?;
     }
-    let path = String::from_utf16_lossy(&buffer[..len as usize]);
-    Some(Path::new(&path).file_name()?.to_string_lossy().into_owned())
+    Some(String::from_utf16_lossy(&buffer[..len as usize]).into())
 }
 
 pub fn modifiers() -> Modifiers {
@@ -185,7 +303,7 @@ pub fn alert(message: &str) {
         MessageBoxW(
             None,
             &HSTRING::from(message),
-            w!("Gatekeeper"),
+            w!("Betterlink"),
             MB_ICONERROR | MB_SETFOREGROUND,
         );
     }

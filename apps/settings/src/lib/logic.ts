@@ -1,6 +1,6 @@
 /** Pure config edits and text helpers. Nothing here mutates its input. */
 import { allSpaces, type Own, settingsIn, withOwn } from './spaces';
-import type { Browser, Config, Detected, DetectedApp, LinkApp, PopupItem, Rule, RuleKind, Suggestion } from './types';
+import type { Browser, Config, Detected, DetectedApp, HistoryRow, LinkApp, PopupItem, Rule, RuleKind, Suggestion } from './types';
 
 const BRANDS = ['chrome', 'edge', 'firefox', 'brave', 'opera', 'vivaldi', 'arc', 'zen'] as const;
 export type Brand = (typeof BRANDS)[number];
@@ -145,7 +145,7 @@ export function destinationProblem(config: Config, rule: Rule, privates: readonl
   if (rule.private) {
     if (!(rule.browser in config.browsers)) return 'Its browser was removed, so these links do not open';
     const isKnown = privates?.includes(rule.browser) ?? true;
-    return isKnown ? '' : `Gatekeeper cannot open private windows in ${labelOf(config, rule.browser)}, so these links do not open`;
+    return isKnown ? '' : `Betterlink cannot open private windows in ${labelOf(config, rule.browser)}, so these links do not open`;
   }
   return rule.browser in config.browsers ? '' : 'Its browser was removed, so the default opens instead';
 }
@@ -229,24 +229,27 @@ export function describeRule(rule: Rule): { app: string; link: string } {
 }
 
 export interface UsedRule {
-  /** Its place in the list now, or when the link was opened if it is gone. */
-  number: string;
-  /** What it applied to. Older entries do not say. */
-  condition: string;
-  /** The rule itself, unless it was changed or deleted since. */
+  /** What it applies to now, or did if it is gone. Very old entries do not say. */
+  label: string;
+  /** What it applied to when it opened the link, if that was something else. */
+  before?: string;
+  /** The rule itself, unless it is gone. */
   id?: string;
 }
 
-/** The rule that opened a link, from the reason in the history. */
-export function usedRule(rules: readonly Rule[], reason: string): UsedRule | null {
+/** The rule that opened a link. Never its number, which changes whenever rules move. */
+export function usedRule(rules: readonly Rule[], { reason, rule: id }: Pick<HistoryRow, 'reason' | 'rule'>): UsedRule | null {
   const [, number, condition = ''] = /^Rule #(\d+)(?:: (.*))?$/s.exec(reason) ?? [];
   if (!number) return null;
   const isIt = (rule: Rule | undefined) => rule !== undefined && conditionOf(rule) === condition;
-  // Several rules can have the same condition, so its own place comes first.
-  const place = Number(number) - 1;
-  const index = !condition ? -1 : isIt(rules[place]) ? place : rules.findIndex(isIt);
-  const id = rules[index]?.id;
-  return id === undefined ? { number, condition } : { number: String(index + 1), condition, id };
+  // Up to version 0.8 only the place and the condition were noted.
+  const atPlace = rules[Number(number) - 1];
+  const older = () => (condition ? (isIt(atPlace) ? atPlace : rules.find(isIt)) : undefined);
+  const rule = id ? rules.find((r) => r.id === id) : older();
+  if (!rule) return { label: condition };
+  const { app, link } = describeRule(rule);
+  const label = [programName(app), link].filter(Boolean).join(' · ');
+  return { label, id: rule.id, ...(isIt(rule) ? {} : { before: condition }) };
 }
 
 /** Same result as `Rule::condition` in the core crate. */

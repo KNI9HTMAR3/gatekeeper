@@ -3,7 +3,7 @@
     Installs, updates and uninstalls a test copy built from target\release.
 .DESCRIPTION
     The copy has its own identity, folders and registry key, so an installed
-    Gatekeeper and its data are not touched.
+    Betterlink and its data are not touched.
 #>
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot
@@ -43,6 +43,7 @@ function Wait-Daemon {
     for ($i = 0; $i -lt 100 -and -not (Get-Daemon); $i++) { Start-Sleep -Milliseconds 100 }
     Get-Daemon
 }
+function Get-BridgeFile { (Get-ItemProperty -LiteralPath "HKCU:\$registry\Software\Google\Chrome\NativeMessagingHosts\app.gatekeeper.bridge" -ErrorAction SilentlyContinue).'(default)' }
 function Get-Handler { (Get-ItemProperty -LiteralPath $command -ErrorAction SilentlyContinue).'(default)' }
 
 $redirects = @{ GATEKEEPER_DATA_DIR = $data; GATEKEEPER_PIPE = $name; GATEKEEPER_REGISTRY_ROOT = $registry }
@@ -51,7 +52,7 @@ foreach ($key in $redirects.Keys) {
     $before[$key] = [Environment]::GetEnvironmentVariable($key)
     [Environment]::SetEnvironmentVariable($key, $redirects[$key])
 }
-$setup = $null
+$setup = $renamed = $null
 try {
     & (Join-Path $PSScriptRoot 'build-installer.ps1') -SkipBuild -Define "AppId=$name", "AppName=$name", "CacheDir=$cache", "SettingsMutex=$name"
     $setup = (Get-ChildItem -LiteralPath (Join-Path $repo 'target\installer') -Filter "$name-Setup-*.exe").FullName
@@ -63,11 +64,14 @@ try {
     Set-Item -LiteralPath $command -Value $earlier
 
     Test-That 'installs' ((Invoke-Setup $setup $folder) -eq 0)
-    $same = 'gatekeeper-shim.exe', 'gatekeeperd.exe', 'gatekeeper-settings.exe' | Where-Object {
+    $same = 'gatekeeper-shim.exe', 'gatekeeper-bridge.exe', 'gatekeeperd.exe', 'gatekeeper-settings.exe' | Where-Object {
         (Get-FileHash -LiteralPath "$app\$_").Hash -eq (Get-FileHash -LiteralPath "$repo\target\release\$_").Hash }
-    Test-That 'all three programs are the built ones' ($same.Count -eq 3)
+    Test-That 'all four programs are the built ones' ($same.Count -eq 4)
     Test-That 'licences are included' ((Test-Path "$app\LICENSE.txt") -and (Test-Path "$app\THIRD-PARTY-NOTICES.txt"))
     Test-That 'links go to it' ((Get-Handler) -eq "`"$app\gatekeeper-shim.exe`" `"%1`"")
+    $about = Get-BridgeFile
+    Test-That 'browsers find the bridge' ($about -and (Get-Content -LiteralPath $about -Raw | ConvertFrom-Json).path -eq "$app\gatekeeper-bridge.exe")
+    Test-That 'has the browser extension' (Test-Path -LiteralPath "$app\extension\manifest.json")
     Test-That 'listed under installed apps' ((Get-ItemProperty $entry).DisplayName -eq $name)
     Test-That 'has a Start menu entry' (Test-Path -LiteralPath $shortcut)
     $first = Wait-Daemon
@@ -80,8 +84,16 @@ try {
     Test-That 'and leaves the running one alone' ((Get-Daemon).Id -eq $first.Id)
     $mutex.Dispose()
 
+    # As if a browser with the extension were open.
+    $id = (Get-Content -LiteralPath (Join-Path $repo 'extension\id.json') -Raw | ConvertFrom-Json).chromium
+    $info = New-Object Diagnostics.ProcessStartInfo "$app\gatekeeper-bridge.exe", "chrome-extension://$id/"
+    $info.UseShellExecute = $false
+    $info.RedirectStandardInput = $info.RedirectStandardOutput = $true
+    $browserSide = [Diagnostics.Process]::Start($info)
+    Test-That 'the bridge keeps running for a browser' (-not $browserSide.WaitForExit(500))
     Test-That 'updates while running' ((Invoke-Setup $setup) -eq 0)
     $second = Wait-Daemon
+    Test-That 'the bridge was replaced' ($browserSide.WaitForExit(1000))
     Test-That 'restarted from the same folder' ($second -and $second.Id -ne $first.Id)
     Test-That 'does not open a window by itself' ($null -eq (Get-SettingsWindow))
     Test-That 'updates from the settings window' ((Invoke-Setup $setup '/SHOWUPDATES=1') -eq 0)
@@ -104,6 +116,7 @@ try {
     Test-That 'uninstalls' ((Invoke-Uninstall) -eq 0)
     Test-That 'stopped' ($null -eq (Get-Daemon))
     Test-That 'folder, entry and shortcut are gone' (-not ((Test-Path $app) -or (Test-Path $entry) -or (Test-Path -LiteralPath $shortcut)))
+    Test-That 'browsers forget the bridge' ($null -eq (Get-BridgeFile))
     Test-That 'links go back to the earlier program' ((Get-Handler) -eq $earlier)
     Test-That 'data stays unless asked' ((Test-Path "$data\config.json") -and (Test-Path "$cache\EBWebView"))
 
@@ -114,11 +127,21 @@ try {
     Test-That 'uninstalls with data' ((Invoke-Uninstall '/REMOVEDATA=1') -eq 0)
     Test-That 'data and cache are gone' (-not ((Test-Path "$data\config.json") -or (Test-Path "$data\gatekeeper.log") -or (Test-Path "$data\update*") -or (Test-Path $cache)))
     Test-That 'a file that is not ours stays' (Test-Path "$data\not-ours.txt")
+
+    & (Join-Path $PSScriptRoot 'build-installer.ps1') -SkipBuild -Define "AppId=$name", "AppName=${name}New", "OldName=$name", "CacheDir=$cache", "SettingsMutex=$name"
+    $renamed = (Get-ChildItem -LiteralPath (Join-Path $repo 'target\installer') -Filter "${name}New-Setup-*.exe").FullName
+    $newShortcut = $shortcut -replace '\.lnk$', 'New.lnk'
+    $null = Invoke-Setup $setup $folder
+    $null = Wait-Daemon
+    Test-That 'updates to a new name' ((Invoke-Setup $renamed) -eq 0 -and $null -ne (Wait-Daemon))
+    Test-That 'in the same folder' ((Get-Handler) -eq "`"$app\gatekeeper-shim.exe`" `"%1`"" -and (Get-ItemProperty $entry).DisplayName -eq "${name}New")
+    Test-That 'with one Start menu entry' ((Test-Path -LiteralPath $newShortcut) -and -not (Test-Path -LiteralPath $shortcut))
+    Test-That 'and uninstalls' ((Invoke-Uninstall) -eq 0 -and -not ((Test-Path $app) -or (Test-Path $entry) -or (Test-Path -LiteralPath $newShortcut)))
 } finally {
     if (Test-Path "$app\unins000.exe") { $null = Invoke-Uninstall '/REMOVEDATA=1' }
     Get-Daemon | Stop-Process -Force
     if (Test-Path "HKCU:\$registry") { Remove-Item "HKCU:\$registry" -Recurse -Force }
-    if ($setup) { Remove-Item -LiteralPath $setup -Force }
+    foreach ($file in $setup, $renamed) { if ($file) { Remove-Item -LiteralPath $file -Force } }
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }
     foreach ($key in $before.Keys) { [Environment]::SetEnvironmentVariable($key, $before[$key]) }
 }

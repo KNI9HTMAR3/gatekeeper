@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const root = path.join(import.meta.dirname, '..');
 const output = path.join(root, 'THIRD-PARTY-NOTICES.txt');
-const PROGRAMS = ['gatekeeperd', 'gatekeeper-shim', 'gatekeeper-settings'];
+const PROGRAMS = ['gatekeeperd', 'gatekeeper-shim', 'gatekeeper-bridge', 'gatekeeper-settings'];
 /** What ends up in the bundled UI. Build tools are not in it. */
 const NPM = ['svelte', '@tauri-apps/api', 'tailwindcss'];
 const LICENSE_FILE = /^(licen[sc]e|copying|copyright|unlicense|notice)/i;
@@ -95,14 +95,14 @@ function render(all) {
     const list = users.map((p) => `${p.name} (${p.license})\n  ${p.source}`).sort();
     return `${RULE}\n${[...new Set(list)].join('\n')}\n${RULE}\n\n${text}`;
   });
-  const intro = `Gatekeeper contains the open-source software listed here, each under its own
+  const intro = `Betterlink contains the open-source software listed here, each under its own
 licence. The source code of every package is available, unchanged, at the
 address next to its name.
 
 SQLite, which is also included, is in the public domain.
 
 Names and logos of browsers and other products are trademarks of their owners,
-who neither made nor endorse Gatekeeper.`;
+who neither made nor endorse Betterlink.`;
   return `${intro}\n\n${parts.sort().join('\n\n')}\n`;
 }
 
