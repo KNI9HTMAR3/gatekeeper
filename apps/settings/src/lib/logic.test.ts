@@ -181,6 +181,31 @@ test('says when updates were last checked', () => {
   expect(l.formatChecked(at(27), now)).toMatch(/^Last checked: yesterday/);
 });
 
+describe('a second rule for the same links', () => {
+  const site = rule({ id: '1', match: 'x.com' });
+  const second = (change: Parameters<typeof rule>[0], first = site) => l.duplicateOf([first], rule({ id: '2', match: 'x.com', ...change }))?.id;
+
+  test('is noticed, wherever it opens and however it is written', () => {
+    expect([second({}), second({ match: ' X.com ' }), second({ browser: '', ask: true }), second({ type: 'protocol', protocol: 'steam://' })]).toEqual(['1', '1', '1', '1']);
+    expect(second({}, { ...site, enabled: false })).toBe('1');
+    // The other way round, the new one is for more links.
+    expect([second({ match: 'www.x.com' }), second({}, { ...site, match: 'www.x.com' })]).toEqual(['1', undefined]);
+    const slack = rule({ id: '1', type: 'app', match: 'Slack.exe' });
+    expect(second({ type: 'app', match: 'slack.EXE' }, slack)).toBe('1');
+  });
+  test('is not itself, and not one for other links', () => {
+    expect(l.duplicateOf([site], site)).toBeUndefined();
+    expect([second({ match: 'a.x.com' }), second({ type: 'url' }), second({ type: 'app+domain', domain: 'x.com', app: 'a.exe' })]).toEqual([undefined, undefined, undefined]);
+    expect(second({ type: 'regex', match: 'A' }, rule({ id: '1', type: 'regex', match: 'a' }))).toBeUndefined();
+  });
+  test('may be for another space, time or app', () => {
+    const schedule = { days: [1], from: '09:00', to: '17:00' };
+    expect([second({ spaces: ['w'] }), second({ schedule }), second({ browser: '', open_app: 'steam' })]).toEqual([undefined, undefined, undefined]);
+    expect(second({ spaces: ['w', 'v'] }, { ...site, spaces: ['v'] })).toBe('1');
+    expect(second({ browser: '', open_app: 'steam' }, rule({ id: '1', match: 'x.com', browser: '', open_app: 'steam' }))).toBe('1');
+  });
+});
+
 describe('the rule that opened a link', () => {
   const rules = [rule({ id: '1', match: 'x.com' }), rule({ id: '2', type: 'app+domain', domain: 'a.com', app: 'Slack.exe' })];
 

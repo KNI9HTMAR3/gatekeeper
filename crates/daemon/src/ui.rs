@@ -10,7 +10,7 @@ use std::{
     time::Instant,
 };
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::Config,
     hotkey::{self, Hotkey, Purpose},
     log, sys, update,
@@ -41,7 +41,7 @@ const WM_UPDATE_CHECKED: u32 = WM_APP + 13;
 const UPDATE_TIMER: usize = 1;
 /// Fires when another space may turn on by itself.
 const SPACE_TIMER: usize = 2;
-const SETTINGS_EXE: &str = "gatekeeper-settings.exe";
+const SETTINGS_EXE: &str = "betterlink-settings.exe";
 
 struct State {
     app: Arc<App>,
@@ -89,7 +89,7 @@ impl Handle {
 
 /// Create the windows. Call `run` on the same thread afterwards.
 pub fn create(app: Arc<App>) -> Result<Handle> {
-    let class = w!("GatekeeperMain");
+    let class = w!("BetterlinkMain");
     // SAFETY: standard class and window creation with 'static names. A normal
     // window rather than a message-only one: those get no broadcasts.
     let (window, taskbar_created) = unsafe {
@@ -243,7 +243,7 @@ fn open_copied(window: HWND, app: &App) {
     if popup::is_open() {
         return;
     }
-    let text = gatekeeper_core::clipboard::text(window).unwrap_or_else(|e| {
+    let text = betterlink_core::clipboard::text(window).unwrap_or_else(|e| {
         log::write(&format!(
             "nothing to open on the clipboard: {}",
             e.message()

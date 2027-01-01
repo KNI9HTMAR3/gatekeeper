@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use gatekeeper_core::{
+use betterlink_core::{
     apps,
     config::{self, Config, ConfigError},
     launch, log, paths,

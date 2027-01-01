@@ -32,8 +32,8 @@ pub const SHOW_FLAG: &str = "--updates";
 const LATEST: &str = "https://api.github.com/repos/KNI9HTMAR3/betterlink/releases/latest";
 const REPOSITORY: &str = "https://github.com/KNI9HTMAR3/betterlink/";
 /// Replaces the addresses above in a test run, which has its own data folder.
-const TEST_SERVER_ENV: &str = "GATEKEEPER_UPDATE_SERVER";
-const TEST_KEY_ENV: &str = "GATEKEEPER_UPDATE_KEY";
+const TEST_SERVER_ENV: &str = "BETTERLINK_UPDATE_SERVER";
+const TEST_KEY_ENV: &str = "BETTERLINK_UPDATE_KEY";
 /// Written by `scripts/signing.mjs`. Installed copies only accept what is
 /// signed with the private key that belongs to it.
 const PUBLIC_KEY: &str = include_str!("public-key.txt");

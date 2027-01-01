@@ -1,8 +1,8 @@
 //! Compares rule evaluation with results recorded from the Python app.
-//! Set `GATEKEEPER_PARITY` to check another recording, such as a real config.
+//! Set `BETTERLINK_PARITY` to check another recording, such as a real config.
 #![allow(clippy::unwrap_used)]
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::Config,
     rules::{CompiledRules, Target},
 };
@@ -25,7 +25,7 @@ struct Case {
 
 #[test]
 fn matches_recorded_python_decisions() {
-    let path = std::env::var("GATEKEEPER_PARITY")
+    let path = std::env::var("BETTERLINK_PARITY")
         .unwrap_or_else(|_| "tests/data/python_parity.json".into());
     let recording: Recording =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();

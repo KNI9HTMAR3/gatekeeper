@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::{Config, Theme},
     icon, log, paths, sys,
 };
@@ -290,7 +290,7 @@ fn fill(menu: HMENU, config: &Config, update: Option<&str>, has_last: bool) -> R
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gatekeeper_core::spaces::Space;
+    use betterlink_core::spaces::Space;
 
     #[test]
     fn has_the_colour_of_the_space_that_is_on() {

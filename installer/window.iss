@@ -1,4 +1,4 @@
-{ The setup window in Betterlink's own look. It lies over the standard wizard,
+{ Betterlink's own look, and the setup window in it. It lies over the standard wizard,
   whose buttons do the work and keep reacting to Enter and Escape. With high
   contrast the standard one stays. }
 
@@ -34,7 +34,7 @@ var
   Question: TSetupForm;
 
 function DwmSetWindowAttribute(Window: HWND; Attribute: Cardinal; var Value: Cardinal; Size: Cardinal): Integer;
-external 'DwmSetWindowAttribute@dwmapi.dll stdcall delayload setuponly';
+external 'DwmSetWindowAttribute@dwmapi.dll stdcall delayload';
 
 function Mix(Under, Over: TColor; Part, Whole: Integer): TColor;
 var
@@ -261,10 +261,24 @@ begin
   Result.OnClick := OnClick;
 end;
 
-{ Files exist for the scales that Windows offers. }
-procedure AddLogo;
+procedure LoadLogo(Parent: TPanel; Path: String; Left, Top: Integer);
 var
   Logo: TBitmapImage;
+begin
+  if not FileExists(Path) then
+    Exit;
+  Logo := TBitmapImage.Create(Parent);
+  Logo.Parent := Parent;
+  Logo.BackColor := Surface;
+  Logo.AutoSize := True;
+  Logo.PngImage.LoadFromFile(Path);
+  Logo.Left := Left;
+  Logo.Top := Top;
+end;
+
+{ Files exist for the scales that Windows offers. }
+function LogoName(Param: String): String;
+var
   Scale, I: Integer;
   Sizes: TArrayOfInteger;
 begin
@@ -273,14 +287,13 @@ begin
   for I := 1 to GetArrayLength(Sizes) - 1 do
     if Sizes[I] <= ScaleX(100) then
       Scale := Sizes[I];
-  ExtractTemporaryFile(Format('logo-%d.png', [Scale]));
-  Logo := TBitmapImage.Create(WizardForm);
-  Logo.Parent := Cover;
-  Logo.BackColor := Surface;
-  Logo.AutoSize := True;
-  Logo.PngImage.LoadFromFile(ExpandConstant(Format('{tmp}\logo-%d.png', [Scale])));
-  Logo.Left := ScaleX(Margin);
-  Logo.Top := ScaleY(112);
+  Result := Format('logo-%d.png', [Scale]);
+end;
+
+procedure AddLogo;
+begin
+  ExtractTemporaryFile(LogoName(''));
+  LoadLogo(Cover, ExpandConstant('{tmp}\') + LogoName(''), ScaleX(Margin), ScaleY(84));
 end;
 
 { Out of sight, but still there for Enter and Escape. }
@@ -299,13 +312,13 @@ begin
   MoveAway(Result);
 end;
 
-procedure MatchTitleBar;
+procedure ColorTitleBar(Window: HWND);
 var
   Color: Cardinal;
 begin
   Color := Surface;
   try
-    DwmSetWindowAttribute(WizardForm.Handle, CaptionColor, Color, 4);
+    DwmSetWindowAttribute(Window, CaptionColor, Color, 4);
   except
     { Windows 10 keeps its own dark title bar. }
   end;
@@ -433,5 +446,5 @@ begin
   WizardForm.OuterNotebook.Visible := False;
   Cover.BringToFront;
   FooterPanel.BringToFront;
-  MatchTitleBar;
+  ColorTitleBar(WizardForm.Handle);
 end;

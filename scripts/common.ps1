@@ -1,21 +1,19 @@
 # Shared by the install and build scripts.
 
-$Daemon = 'gatekeeperd.exe'
-$SettingsApp = 'gatekeeper-settings.exe'
-$Bridge = 'gatekeeper-bridge.exe'
-$Programs = @('gatekeeper-shim.exe', $Bridge, $Daemon, $SettingsApp)
+$Daemon = 'betterlinkd.exe'
+$SettingsApp = 'betterlink-settings.exe'
+$Bridge = 'betterlink-bridge.exe'
+$Programs = @('betterlink-shim.exe', $Bridge, $Daemon, $SettingsApp)
 # Everything the programs write. previous-handler.txt is missing on purpose: it
 # only remains if that command could not be restored.
-$DataFiles = @('config.json*', 'config.lock', 'history.db*', 'history-imported', 'pending-history*', 'gatekeeper.log*', 'update.json*', 'update.lock')
+$DataFiles = @('config.json*', 'config.lock', 'history.db*', 'history-imported', 'pending-history*', 'betterlink.log*', 'update.json*', 'update.lock')
 # Exit code of --unregister when the earlier program could not be restored.
 $PreviousIsGone = 2
-# Installed before the app got its new name, it stays where it is.
-$InstallDir = 'Gatekeeper', 'Betterlink' | ForEach-Object { Join-Path $env:LOCALAPPDATA "Programs\$_" } |
-    Where-Object { (Test-Path -LiteralPath (Join-Path $_ $Daemon)) -or $_ -like '*\Betterlink' } | Select-Object -First 1
+$InstallDir = Join-Path $env:LOCALAPPDATA 'Programs\Betterlink'
 $ExtensionDir = Join-Path $InstallDir 'extension'
 # Cache of the settings window, written by WebView2.
-$WebViewDir = Join-Path $env:LOCALAPPDATA 'app.gatekeeper.settings\EBWebView'
-$DataDir = if ($env:GATEKEEPER_DATA_DIR) { $env:GATEKEEPER_DATA_DIR } else { Join-Path $env:APPDATA 'Gatekeeper' }
+$WebViewDir = Join-Path $env:LOCALAPPDATA 'app.betterlink.settings\EBWebView'
+$DataDir = if ($env:BETTERLINK_DATA_DIR) { $env:BETTERLINK_DATA_DIR } else { Join-Path $env:APPDATA 'Betterlink' }
 
 function Invoke-Daemon {
     # The daemon has no console: wait for it and check how it ended.
@@ -25,7 +23,7 @@ function Invoke-Daemon {
     if ($process.ExitCode -eq $PreviousIsGone) {
         Write-Warning "The program that opened links before no longer exists. Its command is noted in $(Join-Path $DataDir 'previous-handler.txt')"
     } elseif ($process.ExitCode -ne 0) {
-        throw "gatekeeperd $($args[0]) failed. See $(Join-Path $DataDir 'gatekeeper.log')"
+        throw "betterlinkd $($args[0]) failed. See $(Join-Path $DataDir 'betterlink.log')"
     }
 }
 
@@ -58,7 +56,7 @@ function Build-Betterlink {
         Invoke-Checked 'npm ci' { npm ci }
         Invoke-Checked 'The settings build' { npx tauri build --no-bundle }
         Set-Location $Repo
-        Invoke-Checked 'The router build' { cargo build --release -p gatekeeper-shim -p gatekeeperd -p gatekeeper-bridge }
+        Invoke-Checked 'The router build' { cargo build --release -p betterlink-shim -p betterlinkd -p betterlink-bridge }
         Build-Extension $Repo
         Assert-NoLocalPaths $Repo
     } finally {

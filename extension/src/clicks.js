@@ -9,9 +9,9 @@
   const PATIENCE_MS = 500;
 
   // Set by a copy that still works. One left by an older version does not.
-  if (globalThis.gatekeeperIsAlive?.()) return;
+  if (globalThis.betterlinkIsAlive?.()) return;
   const isAlive = () => Boolean(api.runtime?.id);
-  globalThis.gatekeeperIsAlive = isAlive;
+  globalThis.betterlinkIsAlive = isAlive;
 
   let options = { auto: false, alt: false, alone: [] };
   const read = () =>

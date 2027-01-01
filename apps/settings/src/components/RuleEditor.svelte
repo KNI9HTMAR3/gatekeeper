@@ -2,9 +2,9 @@
   import { onMount, untrack } from 'svelte';
   import { api } from '../lib/api';
   import type { IconName } from '../lib/icons';
-  import { destinationOf, destinationProblem, formatClock, labelOf, programName, withDestination } from '../lib/logic';
+  import { destinationOf, destinationProblem, duplicateOf, formatClock, labelOf, programName, withDestination } from '../lib/logic';
   import { cleanSchedule, describeSchedule, scheduleProblem, WORK_HOURS } from '../lib/schedule';
-  import { allSpaces, either, spaceNames } from '../lib/spaces';
+  import { allSpaces, either, numberOf, spaceNames } from '../lib/spaces';
   import { formOf, missingIn, type Mode, readSite, ruleOf, suggestApps, suggestSites, toPattern } from '../lib/ruleForm';
   import { store } from '../lib/store.svelte';
   import type { HistoryRow, Rule } from '../lib/types';
@@ -23,7 +23,8 @@
     isNew,
     onclose,
     oncommit,
-  }: { rule: Rule; isNew: boolean; onclose: () => void; oncommit: (rule: Rule) => void } = $props();
+    onshow,
+  }: { rule: Rule; isNew: boolean; onclose: () => void; oncommit: (rule: Rule) => void; onshow: (id: string) => void } = $props();
 
   const MODES: { value: Mode; label: string; hint: string; icon: IconName }[] = [
     { value: 'site', label: 'Website', hint: 'Links to one site', icon: 'browsers' },
@@ -40,6 +41,8 @@
   let hasTimes = $state(untrack(() => rule.schedule !== undefined));
   let schedule = $state.raw(untrack(() => rule.schedule ?? WORK_HOURS));
   let problem = $state('');
+  /** One that already does the same. */
+  let twin = $state.raw<Rule>();
   let recent = $state.raw<HistoryRow[]>([]);
   let open = $state.raw<string[]>([]);
 
@@ -58,6 +61,7 @@
   $effect(() => {
     void [Object.values(form), Object.values(edited), hasTimes, schedule];
     problem = '';
+    twin = undefined;
   });
 
   onMount(async () => {
@@ -88,8 +92,22 @@
       const hasTarget = next.type === 'protocol' || next.ask || next.block || next.open_app || next.browser in c.browsers;
       problem = found?.message ?? (hasTarget ? '' : 'Choose where it opens');
       if (!problem && (next.open_app || next.private)) problem = destinationProblem(c, next, store.privateBrowsers);
-      if (!problem) oncommit(next);
+      if (problem) return;
+      // Two that were there before can still be edited.
+      const wasTwice = !isNew && duplicateOf(c.rules, rule) !== undefined;
+      twin = wasTwice ? undefined : duplicateOf(c.rules, next);
+      if (!twin) oncommit(next);
     });
+  }
+
+  /** What is wrong may be below the part that shows. */
+  const reveal = (message: HTMLElement) => message.scrollIntoView({ block: 'nearest' });
+
+  function targetOf(other: Rule): string {
+    if (other.type === 'protocol') return `opens them with ${other.protocol}`;
+    if (other.block) return 'blocks them';
+    if (other.ask) return 'asks every time';
+    return `opens them in ${other.open_app ? (c.apps[other.open_app]?.name ?? other.open_app) : labelOf(c, other.browser)}`;
   }
 </script>
 
@@ -206,7 +224,7 @@
       {#if hasTimes}<ScheduleFields bind:schedule />{/if}
     </div>
 
-    {#if form.mode !== 'pattern' && isReady && !problem}
+    {#if form.mode !== 'pattern' && isReady && !problem && !twin}
       <p class="border-accent bg-bg rounded-r-md border-l-2 px-3 py-2" aria-live="polite">
         {#if form.mode === 'app'}
           Every link you click in <strong class="font-semibold">{programName(form.app.trim())}</strong>
@@ -226,7 +244,14 @@
         {#if hasTimes && !scheduleProblem(schedule)}{describeSchedule(schedule, formatClock)}.{/if}
       </p>
     {/if}
-    {#if problem}<p class="text-danger text-xs whitespace-pre-wrap select-text" role="alert">{problem}</p>{/if}
+    {#if problem}<p class="text-danger text-xs whitespace-pre-wrap select-text" role="alert" {@attach reveal}>{problem}</p>{/if}
+    {#if twin}
+      {const number = $derived(numberOf(c, twin.id, [store.space.id, ...(twin.spaces ?? [])]))}
+      <div class="border-danger bg-bg flex items-center gap-4 rounded-r-md border-l-2 px-3 py-2" role="alert" {@attach reveal}>
+        <p class="min-w-0 flex-1"><strong class="font-semibold">You already have a rule for these links.</strong> Rule {number} {targetOf(twin)}{twin.enabled ? '' : ', but is turned off'}.</p>
+        <button type="button" class="btn shrink-0" onclick={() => twin && onshow(twin.id)}>Show it</button>
+      </div>
+    {/if}
   </div>
-  {#snippet actions()}<button class="btn btn-primary">{isNew ? 'Add rule' : 'Save'}</button>{/snippet}
+  {#snippet actions()}<button class="btn btn-primary">{isNew ? 'Add rule' : 'Apply'}</button>{/snippet}
 </Modal>

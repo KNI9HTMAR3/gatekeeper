@@ -237,7 +237,7 @@ export interface UsedRule {
   id?: string;
 }
 
-/** The rule that opened a link. Never its number, which changes whenever rules move. */
+/** The rule that opened a link, found by its id. The number noted then may belong to another by now. */
 export function usedRule(rules: readonly Rule[], { reason, rule: id }: Pick<HistoryRow, 'reason' | 'rule'>): UsedRule | null {
   const [, number, condition = ''] = /^Rule #(\d+)(?:: (.*))?$/s.exec(reason) ?? [];
   if (!number) return null;
@@ -254,6 +254,32 @@ export function usedRule(rules: readonly Rule[], { reason, rule: id }: Pick<Hist
 
 /** Same result as `Rule::condition` in the core crate. */
 export const conditionOf = (rule: Rule): string => Object.values(describeRule(rule)).filter(Boolean).join(' ');
+
+const isSame = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** What a rule applies to, the same for two that always match together. */
+function matchOf(rule: Rule): string[] {
+  const { app, link } = describeRule(rule);
+  const isPattern = rule.type === 'url' || rule.type === 'glob' || rule.type === 'regex';
+  // Steam and the like are websites too, and only open somewhere else.
+  const kind = isPattern || rule.type === 'app' ? rule.type : 'site';
+  return [kind, app.trim().toLowerCase(), isPattern ? link.trim() : link.trim().toLowerCase()];
+}
+
+/**
+ * A rule for the same links at the same times, so that one of the two would do
+ * nothing. One for a single space may differ from one for all, and links that an
+ * app cannot open go on to the next rule. One for x.com also counts for www.x.com.
+ */
+export function duplicateOf(rules: readonly Rule[], rule: Rule): Rule | undefined {
+  const spaces = rule.spaces ?? [];
+  const isForSame = ({ spaces: others = [] }: Rule) => (spaces.length === 0 ? others.length === 0 : others.some((id) => spaces.includes(id)));
+  const goesOn = (r: Rule) => !!(r.open_app ?? rule.open_app) && r.open_app !== rule.open_app;
+  const wanted = matchOf(rule);
+  const withoutWww = wanted.map((part) => (wanted[0] === 'site' ? part.replace(/^www\./, '') : part));
+  const isMatch = (r: Rule) => [wanted, withoutWww].some((match) => isSame(matchOf(r), match));
+  return rules.find((r) => r.id !== rule.id && isMatch(r) && isSame(r.schedule, rule.schedule) && isForSame(r) && !goesOn(r));
+}
 
 /** The rule a suggestion stands for. */
 export function suggestedRule({ site, app, browser, open_app }: Suggestion): Rule {

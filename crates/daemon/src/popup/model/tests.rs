@@ -1,4 +1,4 @@
-use gatekeeper_core::route::Request;
+use betterlink_core::route::Request;
 
 use super::*;
 

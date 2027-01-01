@@ -123,6 +123,18 @@ export function rulesIn(config: Config, id: string): { own: Rule[]; shared: Rule
   };
 }
 
+/**
+ * The number a rule has now on the Rules page: on the page of the first of these
+ * spaces that lists it. 0 if none does.
+ */
+export function numberOf(config: Config, rule: string, spaces: readonly string[]): number {
+  const places = spaces.map((id) => {
+    const { own, shared } = rulesIn(config, id);
+    return [...own, ...shared].findIndex((r) => r.id === rule) + 1;
+  });
+  return places.find((n) => n > 0) ?? 0;
+}
+
 /** The same rules with some of them in another order. All others keep their places. */
 export function reordered(rules: readonly Rule[], moved: readonly Rule[]): Rule[] {
   const inOrder = moved.flatMap(({ id }) => rules.find((r) => r.id === id) ?? []);
@@ -130,10 +142,6 @@ export function reordered(rules: readonly Rule[], moved: readonly Rule[]): Rule[
   const next = inOrder.values();
   return rules.map((rule) => (ids.has(rule.id) ? (next.next().value ?? rule) : rule));
 }
-
-/** Change a rule, or add it in front if it is new. */
-export const withRule = (rules: readonly Rule[], rule: Rule): Rule[] =>
-  rules.some((r) => r.id === rule.id) ? rules.map((r) => (r.id === rule.id ? rule : r)) : [rule, ...rules];
 
 /** Whether a rule needs a browser, an app or a space that was added but not saved yet. */
 export function needsUnsaved(rule: Rule, draft: Config, saved: Config): boolean {

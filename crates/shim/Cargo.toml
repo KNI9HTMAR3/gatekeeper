@@ -1,5 +1,5 @@
 [package]
-name = "gatekeeper-shim"
+name = "betterlink-shim"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-gatekeeper-core.workspace = true
+betterlink-core.workspace = true
 
 [lints]
 workspace = true

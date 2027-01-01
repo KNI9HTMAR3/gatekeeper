@@ -280,7 +280,7 @@ mod tests {
         .unwrap();
         let text = summary(
             Ok(&config),
-            &Registry::new(r"Software\GatekeeperTest-none"),
+            &Registry::new(r"Software\BetterlinkTest-none"),
             "1.2.3",
             "9",
         );
@@ -296,7 +296,7 @@ mod tests {
         let broken = Config::parse(r#"{"rules":"secret.test"#).unwrap_err();
         let text = summary(
             Err(&broken),
-            &Registry::new(r"Software\GatekeeperTest-none"),
+            &Registry::new(r"Software\BetterlinkTest-none"),
             "1",
             "9",
         );

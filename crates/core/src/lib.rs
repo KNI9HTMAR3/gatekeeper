@@ -7,6 +7,7 @@ pub mod clipboard;
 pub mod config;
 pub mod detect;
 pub mod diagnostics;
+pub mod former;
 pub mod handoff;
 #[cfg(feature = "history")]
 pub mod history;

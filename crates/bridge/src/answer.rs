@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use base64::{prelude::BASE64_STANDARD, Engine};
-use gatekeeper_core::{
+use betterlink_core::{
     apps, clipboard,
     config::{self, Browser, Config, LinkApp},
     handoff, icon, ipc, launch, paths,

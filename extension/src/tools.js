@@ -21,7 +21,7 @@ function say(text) {
 
 function explain(error) {
   if (error.message !== 'missing') return say(error.message);
-  say('This needs Betterlink 0.13 or newer on this computer. ');
+  say('This needs Betterlink 0.14 or newer on this computer. ');
   const link = Object.assign(make('a', '', 'Get Betterlink'), { href: DOWNLOAD, target: '_blank' });
   $('note').append(link);
 }

@@ -10,7 +10,7 @@ use std::{
 
 use crate::{ipc, log, route::Request};
 
-const DAEMON_EXE: &str = "gatekeeperd.exe";
+const DAEMON_EXE: &str = "betterlinkd.exe";
 /// How long to wait for a cold daemon when only it can show the popup.
 const DAEMON_START_TIMEOUT: Duration = Duration::from_secs(3);
 const DAEMON_POLL: Duration = Duration::from_millis(25);

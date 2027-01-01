@@ -6,11 +6,10 @@
 // GitHub. Everything that would leave installed copies without a usable update
 // is checked first, and the published files are checked once more afterwards.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { formerNameOf, isSigned, versionOf } from './signature.mjs';
+import { isSigned, versionOf } from './signature.mjs';
 
 const repo = path.dirname(import.meta.dirname);
 const { values, positionals } = parseArgs({
@@ -98,18 +97,7 @@ if (values['dry-run']) {
 } else {
   const title = `Betterlink ${version}`;
   const options = ['--repo', source, '--target', commit, '--title', title, '--notes-file', '-', '--latest'];
-  const folder = mkdtempSync(path.join(tmpdir(), 'release-'));
-  const former = path.join(folder, formerNameOf(version));
-  try {
-    copyFileSync(file, former);
-    copyFileSync(signature, `${former}.sig`);
-    const files = [file, signature, former, `${former}.sig`];
-    console.log(run('gh', ['release', 'create', `v${version}`, ...files, ...options], { input: notes }));
-  } finally {
-    rmSync(folder, { recursive: true });
-  }
-  for (const name of [path.basename(file), formerNameOf(version)]) {
-    await requireInstallable(source, version, name, publicKey).catch((e) => fail(`Published, but the check afterwards failed: ${e.message}`));
-  }
+  console.log(run('gh', ['release', 'create', `v${version}`, file, signature, ...options], { input: notes }));
+  await requireInstallable(source, version, path.basename(file), publicKey).catch((e) => fail(`Published, but the check afterwards failed: ${e.message}`));
   console.log('Published. Installed copies find it within a day.');
 }

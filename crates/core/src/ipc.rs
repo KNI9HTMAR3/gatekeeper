@@ -44,7 +44,7 @@ use windows::{
 
 use crate::{route::Request, sys};
 
-pub const PIPE_ENV: &str = "GATEKEEPER_PIPE";
+pub const PIPE_ENV: &str = "BETTERLINK_PIPE";
 /// How long a click may wait for the daemon before the shim handles it itself.
 pub const CLIENT_TIMEOUT: Duration = Duration::from_millis(700);
 const SERVER_TIMEOUT: Duration = Duration::from_secs(2);
@@ -60,7 +60,7 @@ pub fn pipe_name() -> Result<String> {
     if let Some(name) = std::env::var(PIPE_ENV).ok().filter(|n| !n.is_empty()) {
         return Ok(format!(r"\\.\pipe\{name}"));
     }
-    Ok(format!(r"\\.\pipe\gatekeeper-{}", sys::user_sid()?))
+    Ok(format!(r"\\.\pipe\betterlink-{}", sys::user_sid()?))
 }
 
 fn is(e: &Error, code: windows::Win32::Foundation::WIN32_ERROR) -> bool {
@@ -387,7 +387,7 @@ mod tests {
     fn unique() -> String {
         static N: AtomicU32 = AtomicU32::new(0);
         let n = N.fetch_add(1, Ordering::Relaxed);
-        format!(r"\\.\pipe\gatekeeper-test-{}-{n}", std::process::id())
+        format!(r"\\.\pipe\betterlink-test-{}-{n}", std::process::id())
     }
 
     fn request(url: &str) -> Request {

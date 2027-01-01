@@ -4,7 +4,7 @@
 
 use std::process::ExitCode;
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::{self, Config},
     handoff::{send_when_ready, start_daemon},
     ipc, launch, log, paths,

@@ -1,11 +1,9 @@
 import { api, toFailure } from './api';
 import { needsSetup } from './setup';
-import { activeSpace, needsUnsaved, type Own, picking, settingsIn, withOwn } from './spaces';
+import { activeSpace, HOME, needsUnsaved, type Own, picking, removeSpace, settingsIn, withOwn } from './spaces';
 import type { AppState, Config, Page, Problem, Rule, Suggestion } from './types';
 
 const TOAST_MS = 5000;
-/** Long enough to notice a mistake. */
-const UNDO_MS = 8000;
 const SETUP_KEY = 'setup-finished';
 
 /** What is known about a rule before its editor opens. */
@@ -19,7 +17,6 @@ export interface NewRule {
 interface Toast {
   text: string;
   isError: boolean;
-  undo?: () => void;
 }
 
 /**
@@ -58,6 +55,8 @@ class Store {
   /** The last of the changes that are written one after the other, and how many are left. */
   #last: Promise<unknown> = Promise.resolve();
   #waiting = 0;
+  /** Spaces that took the place of the first one, which the history learns after saving. */
+  #heirs: readonly string[] = [];
   #toastTimer: ReturnType<typeof setTimeout> | undefined;
   isDirty = $derived(
     this.#saved !== null && JSON.stringify(this.draft) !== JSON.stringify(this.#saved),
@@ -67,10 +66,10 @@ class Store {
     this.draft = { ...this.draft, ...change };
   }
 
-  notify(text: string, isError = false, undo?: () => void) {
+  notify(text: string, isError = false) {
     clearTimeout(this.#toastTimer);
-    this.toast = { text, isError, undo };
-    this.#toastTimer = setTimeout(() => (this.toast = null), undo ? UNDO_MS : TOAST_MS);
+    this.toast = { text, isError };
+    this.#toastTimer = setTimeout(() => (this.toast = null), TOAST_MS);
   }
 
   /** Run a backend call and report a failure. Returns whether it succeeded. */
@@ -89,6 +88,7 @@ class Store {
       const info = await api.loadState();
       this.#accept(info.config, info.stamp);
       this.draft = info.config;
+      this.#heirs = [];
       if (!this.info && info.page) this.page = info.page;
       if (!this.info) this.isSettingUp = needsSetup(info) && !localStorage.getItem(SETUP_KEY);
       this.info = info;
@@ -144,19 +144,24 @@ class Store {
   discard() {
     if (this.hasConflict) return this.load();
     if (this.#saved) this.draft = this.#saved;
+    this.#heirs = [];
   }
 
   async save(shouldOverwrite = false) {
     if (this.isSaving) return;
     this.isSaving = true;
     await this.#last;
-    const sent = this.draft;
+    const [sent, heirs] = [this.draft, this.#heirs];
     try {
       const stamp = shouldOverwrite ? (await api.loadState()).stamp : this.#stamp;
       const result = await api.saveConfig(sent, stamp);
       this.#accept(result.config, result.stamp);
       // Keep what was typed while saving.
       if (this.draft === sent) this.draft = result.config;
+      this.#heirs = this.#heirs.slice(heirs.length);
+      await this.attempt(async () => {
+        for (const id of heirs) await api.historyReplaceHome(id);
+      });
     } catch (e) {
       const failure = toFailure(e);
       if (failure.kind === 'conflict') this.hasConflict = true;
@@ -185,17 +190,22 @@ class Store {
     this.draft = withOwn(this.draft, this.space.id, change);
   }
 
-  /**
-   * Change the rules at once. Only a rule that needs something which is not saved
-   * yet waits for it. Returns whether the change is in effect.
-   */
-  async setRules(change: (rules: readonly Rule[]) => Rule[], rule?: Rule): Promise<boolean> {
-    if (rule && this.#saved && needsUnsaved(rule, this.draft, this.#saved)) {
-      this.patch({ rules: change(this.draft.rules) });
+  /** Like other edits, this waits until it is saved. */
+  deleteSpace(id: string) {
+    const [heir] = this.draft.spaces;
+    if (id === HOME && heir) this.#heirs = [...this.#heirs, heir.id];
+    this.draft = removeSpace(this.draft, id, new Date());
+  }
+
+  /** Add a rule at once, unless it needs something that is not saved yet. */
+  async addRule(rule: Rule, isLast = false) {
+    const change = ({ rules }: Config) => ({ rules: isLast ? [...rules, rule] : [rule, ...rules] });
+    // In the file the first space is still the one that is being deleted.
+    const isWaiting = this.#heirs.length > 0 || (this.#saved !== null && needsUnsaved(rule, this.draft, this.#saved));
+    if (isWaiting) {
+      this.patch(change(this.draft));
       this.notify('This rule needs your other changes. Save to turn it on.');
-      return false;
-    }
-    return this.applyNow(({ rules }) => ({ rules: change(rules) }));
+    } else if (await this.applyNow(change)) this.notify('Rule added');
   }
 
   /**

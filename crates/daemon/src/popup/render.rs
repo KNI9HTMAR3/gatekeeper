@@ -5,7 +5,7 @@ mod faces;
 
 use std::collections::HashMap;
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::{LinkApp, Theme},
     icon,
 };

@@ -1,4 +1,4 @@
-//! Lets the browser extension, and nothing else, start `gatekeeper-bridge.exe`.
+//! Lets the browser extension, and nothing else, start `betterlink-bridge.exe`.
 //!
 //! Browsers find such a program through a small file, which names the extensions
 //! that may use it, and the registry, which says where that file is.
@@ -10,9 +10,9 @@ use serde_json::json;
 
 use crate::registry::Registry;
 
-pub const EXE: &str = "gatekeeper-bridge.exe";
+pub const EXE: &str = "betterlink-bridge.exe";
 /// What the extension asks the browser for.
-const NAME: &str = "app.gatekeeper.bridge";
+const NAME: &str = "app.betterlink.bridge";
 const CHROMIUM_FILE: &str = "bridge-chromium.json";
 const FIREFOX_FILE: &str = "bridge-firefox.json";
 /// Where each family looks. Relatives of Firefox share its key.
@@ -45,12 +45,17 @@ pub fn is_from_extension(args: &[String]) -> bool {
     args.first() == Some(&origin()) || args.get(1) == Some(&KNOWN.firefox)
 }
 
+/// Where the browsers look for a program called `name`, those of Chromium first.
+pub(crate) fn host_keys(name: &str) -> impl Iterator<Item = String> + '_ {
+    let browsers = CHROMIUM_KEYS.into_iter().chain([FIREFOX_KEY]);
+    browsers.map(move |key| format!(r"{key}\{name}"))
+}
+
 fn registry_keys() -> impl Iterator<Item = (String, &'static str)> {
-    CHROMIUM_KEYS
+    let files = [CHROMIUM_FILE; CHROMIUM_KEYS.len()]
         .into_iter()
-        .map(|key| (key, CHROMIUM_FILE))
-        .chain([(FIREFOX_KEY, FIREFOX_FILE)])
-        .map(|(key, file)| (format!(r"{key}\{NAME}"), file))
+        .chain([FIREFOX_FILE]);
+    host_keys(NAME).zip(files)
 }
 
 /// Tell the browsers about `bridge`, whose folder also gets the two files.
@@ -115,7 +120,7 @@ mod tests {
 
     #[test]
     fn registering_can_be_undone_and_leaves_another_copy_alone() {
-        let root = format!(r"Software\GatekeeperTest-bridge-{}", std::process::id());
+        let root = format!(r"Software\BetterlinkTest-bridge-{}", std::process::id());
         let registry = Registry::new(&root);
         let (one, two) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         let (first, second) = (one.path().join(EXE), two.path().join(EXE));

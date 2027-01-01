@@ -1,5 +1,5 @@
 [package]
-name = "gatekeeper-e2e"
+name = "betterlink-e2e"
 description = "End-to-end tests; build the workspace first"
 version.workspace = true
 edition.workspace = true
@@ -12,7 +12,7 @@ name = "stub-browser"
 path = "src/stub_browser.rs"
 
 [dependencies]
-gatekeeper-core = { workspace = true, features = ["history"] }
+betterlink-core = { workspace = true, features = ["history"] }
 serde_json.workspace = true
 
 [dev-dependencies]

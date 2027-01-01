@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use gatekeeper_core::{
+use betterlink_core::{
     apps,
     config::{ClickAction, Config, LinkApp, Rule, RuleKind},
     launch,

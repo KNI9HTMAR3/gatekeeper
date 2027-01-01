@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gatekeeper_core::{
+use betterlink_core::{
     history::{Filter, History},
     ipc,
     registry::Registry,
@@ -24,10 +24,10 @@ impl Installed {
         let dir = tempfile::tempdir().unwrap();
         let built = Path::new(env!("CARGO_BIN_EXE_stub-browser"));
         fs::create_dir(dir.path().join("app")).unwrap();
-        for exe in ["gatekeeperd.exe", "gatekeeper-shim.exe"] {
+        for exe in ["betterlinkd.exe", "betterlink-shim.exe"] {
             fs::copy(built.with_file_name(exe), dir.path().join("app").join(exe)).unwrap();
         }
-        let registry = format!(r"Software\GatekeeperTest-{name}-{}", std::process::id());
+        let registry = format!(r"Software\BetterlinkTest-{name}-{}", std::process::id());
         Self { dir, registry }
     }
 
@@ -36,12 +36,12 @@ impl Installed {
     }
 
     fn command(&self, args: &[&str]) -> Command {
-        let mut command = Command::new(self.path("app/gatekeeperd.exe"));
+        let mut command = Command::new(self.path("app/betterlinkd.exe"));
         command
             .args(args)
-            .env("GATEKEEPER_DATA_DIR", self.path("data"))
-            .env("GATEKEEPER_REGISTRY_ROOT", &self.registry)
-            .env("GATEKEEPER_PIPE", self.pipe());
+            .env("BETTERLINK_DATA_DIR", self.path("data"))
+            .env("BETTERLINK_REGISTRY_ROOT", &self.registry)
+            .env("BETTERLINK_PIPE", self.pipe());
         command
     }
 
@@ -103,11 +103,11 @@ fn registering_and_unregistering_returns_to_the_start() {
     let registry = Registry::new(&app.registry);
     assert!(app.run(&["--register"]));
     let command = registry.current_command().unwrap();
-    assert!(command.contains("gatekeeper-shim.exe") && command.ends_with("\"%1\""));
+    assert!(command.contains("betterlink-shim.exe") && command.ends_with("\"%1\""));
     assert!(app.run(&["--unregister"]));
     assert!(registry.current_command().is_none());
 
-    fs::remove_file(app.path("app/gatekeeper-shim.exe")).unwrap();
+    fs::remove_file(app.path("app/betterlink-shim.exe")).unwrap();
     assert!(!app.run(&["--register"]));
     assert!(registry.current_command().is_none());
 }

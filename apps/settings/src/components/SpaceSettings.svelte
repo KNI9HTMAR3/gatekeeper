@@ -2,9 +2,8 @@
 <script lang="ts">
   import { prefersReducedMotion } from 'svelte/motion';
   import { slide } from 'svelte/transition';
-  import { api } from '../lib/api';
   import { cleanSchedule, scheduleProblem, WORK_HOURS } from '../lib/schedule';
-  import { allSpaces, editSpace, HOME, MAX_NAME, moveSpace, removeSpace, spaceProblem } from '../lib/spaces';
+  import { allSpaces, editSpace, HOME, MAX_NAME, moveSpace, spaceProblem } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import type { Schedule, Space } from '../lib/types';
   import Icon from './Icon.svelte';
@@ -47,12 +46,9 @@
     schedule = next;
   }
 
-  async function remove() {
+  function remove() {
     isRemoving = false;
-    const [id, next, now] = [space.id, heir?.id, new Date()];
-    const isGone = await store.applyNow((config) => removeSpace(config, id, now));
-    // The next one goes on under the id of the first, also in the history.
-    if (isGone && next) await store.attempt(() => api.historyReplaceHome(next));
+    store.deleteSpace(space.id);
   }
 </script>
 
@@ -100,9 +96,8 @@
     {/if}
   {/if}
   {#if c.spaces.length > 0}
-    {const mustWait = $derived(isHome && store.isDirty)}
-    <Setting title="Delete this space" hint={mustWait ? 'Save or cancel your changes first' : 'Your browsers, apps and history stay'}>
-      <button type="button" class="btn btn-delete" disabled={mustWait} onclick={() => (isRemoving = true)}><Icon name="trash" size={16} />Delete</button>
+    <Setting title="Delete this space" hint="Your browsers, apps and history stay">
+      <button type="button" class="btn btn-delete" onclick={() => (isRemoving = true)}><Icon name="trash" size={16} />Delete</button>
     </Setting>
   {/if}
 </Section>
@@ -110,7 +105,7 @@
 {#if isRemoving}
   <Modal title="Delete {space.name}?" onclose={() => (isRemoving = false)} onsubmit={remove}>
     <p class="text-muted">
-      Its settings are deleted at once, which cannot be undone.
+      Its settings are gone once you save.
       {#if heir}{heir.name} becomes your first space{#if heir.schedule}, which is on whenever no other one is, so its schedule goes too{/if}.{/if}
       {#if ownRules > 0}
         {ownRules === 1 ? 'One rule is' : `${ownRules} rules are`} only for this space. {ownRules === 1 ? 'It moves' : 'They move'} to “All spaces” and {ownRules === 1 ? 'is' : 'are'} turned off.

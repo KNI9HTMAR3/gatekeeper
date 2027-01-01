@@ -6,7 +6,7 @@
   import ImportDialog from './ImportDialog.svelte';
   import Setting from './Setting.svelte';
 
-  /** Same limit as `gatekeeper_core::transfer`. Checked before reading the file. */
+  /** Same limit as `betterlink_core::transfer`. Checked before reading the file. */
   const MAX_BYTES = 4 * 1024 * 1024;
 
   let input = $state<HTMLInputElement>();

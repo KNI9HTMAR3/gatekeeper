@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::{self, Config, Updates},
     log, paths, sys, update,
 };

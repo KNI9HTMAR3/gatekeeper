@@ -10,7 +10,7 @@ use std::{
     time::Duration,
 };
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::Config,
     history::{History, HistoryError},
     log, paths, spool,

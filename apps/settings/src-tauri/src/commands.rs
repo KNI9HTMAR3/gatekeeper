@@ -4,7 +4,7 @@
 use std::{path::PathBuf, process::Command};
 
 use base64::{prelude::BASE64_STANDARD, Engine};
-use gatekeeper_core::{
+use betterlink_core::{
     apps::{self, DetectedApp},
     bridge,
     config::{self, Browser, Config, ConfigError, LinkApp, Rule},
@@ -29,8 +29,8 @@ use crate::taskbar;
 const MAX_PAGE: u32 = 500;
 /// Sharp at twice the size they are shown at.
 const ICON_SIZE: i32 = 48;
-const SHIM: &str = "gatekeeper-shim.exe";
-const DAEMON: &str = "gatekeeperd.exe";
+const SHIM: &str = "betterlink-shim.exe";
+const DAEMON: &str = "betterlinkd.exe";
 /// Also the name of the page in the UI.
 pub const ABOUT_PAGE: &str = "about";
 const TRY_LINK: &str = "https://example.com/";
@@ -483,7 +483,7 @@ pub fn diagnostics() -> String {
     let loaded = config::load(&paths::config_file());
     let webview = tauri::webview_version().unwrap_or_else(|e| e.to_string());
     let version = env!("CARGO_PKG_VERSION");
-    gatekeeper_core::diagnostics::report(
+    betterlink_core::diagnostics::report(
         loaded.as_ref().map(|s| &s.config),
         &Registry::default(),
         version,

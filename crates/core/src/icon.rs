@@ -352,7 +352,7 @@ mod tests {
             assert!(pixels(*of_app(&app, 32).unwrap()).is_some());
         }
         let none = LinkApp {
-            link: "gatekeeper-none:x".into(),
+            link: "betterlink-none:x".into(),
             ..LinkApp::default()
         };
         assert!(of_app(&none, 32).is_none());

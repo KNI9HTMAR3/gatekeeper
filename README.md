@@ -11,8 +11,6 @@ Betterlink decides which browser, browser profile or app opens each link you
 click in Windows. Work links can go to your work profile, Steam links to Steam,
 and everything else to your usual browser.
 
-Up to version 0.8 it was called Gatekeeper.
-
 It is also a browser picker: hold <kbd>Shift</kbd> while clicking a link and
 choose for yourself in a small popup next to the cursor.
 
@@ -111,8 +109,7 @@ It isn't in the browsers' stores yet, so you add it by hand:
 
 - **Chrome, Edge, Brave, Vivaldi:** open `chrome://extensions`, turn on
   **Developer mode**, choose **Load unpacked** and pick
-  `%LOCALAPPDATA%\Programs\Betterlink\extension`, or in `Programs\Gatekeeper` if
-  you installed the app before it got its new name.
+  `%LOCALAPPDATA%\Programs\Betterlink\extension`.
 - **Firefox, Zen:** these only keep extensions that Mozilla has signed. To try it, build it
   as described below, open `about:debugging#/runtime/this-firefox`, choose
   **Load Temporary Add-on** and pick `target\extension\firefox\manifest.json`.
@@ -150,8 +147,7 @@ for the newest version, and it downloads that if you want it. The request says
 nothing about you or your links, but GitHub sees your IP address, as any website
 does. You can turn this off under **About**.
 
-These stay in `%APPDATA%\Gatekeeper` on your computer, a folder that kept its earlier
-name:
+These stay in `%APPDATA%\Betterlink` on your computer:
 
 - **Settings:** your browsers, apps, rules and spaces.
 - **History:** the time, the full address, the app it came from, the space that was on and
@@ -178,22 +174,22 @@ until you turn on one of its switches.
 The settings window is drawn by Microsoft's WebView2, which can send its own
 diagnostic data and crash reports to Microsoft. See
 [Microsoft's description](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy).
-Its cache is in `%LOCALAPPDATA%\app.gatekeeper.settings`.
+Its cache is in `%LOCALAPPDATA%\app.betterlink.settings`.
 The popup doesn't use WebView2.
 
 ## How it works
 
 | Program | Job |
 |---|---|
-| `gatekeeper-shim.exe` | Windows starts it for each link. It hands the link over and exits. |
-| `gatekeeperd.exe` | Waits in the notification area, applies your rules and shows the popup. |
-| `gatekeeper-bridge.exe` | A browser starts it for the extension, and for nothing else. |
-| `gatekeeper-settings.exe` | The settings window. It only runs while open. |
+| `betterlink-shim.exe` | Windows starts it for each link. It hands the link over and exits. |
+| `betterlinkd.exe` | Waits in the notification area, applies your rules and shows the popup. |
+| `betterlink-bridge.exe` | A browser starts it for the extension, and for nothing else. |
+| `betterlink-settings.exe` | The settings window. It only runs while open. |
 
 Their names are from before the app was called Betterlink. They stay, so that
 existing copies can be updated and Windows keeps your choice of default browser.
 
-If `gatekeeperd.exe` isn't running, the shim applies the rules itself, so links
+If `betterlinkd.exe` isn't running, the shim applies the rules itself, so links
 still open.
 
 ## Development
@@ -206,9 +202,9 @@ extension into `target/extension`.
 ```powershell
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p gatekeeper-core -p gatekeeperd -p gatekeeper-bridge --features gatekeeper-core/history,gatekeeper-core/update
-cargo build --release -p gatekeeperd -p gatekeeper-shim -p gatekeeper-bridge -p gatekeeper-e2e
-cargo test --release -p gatekeeper-e2e
+cargo test -p betterlink-core -p betterlinkd -p betterlink-bridge --features betterlink-core/history,betterlink-core/update
+cargo build --release -p betterlinkd -p betterlink-shim -p betterlink-bridge -p betterlink-e2e
+cargo test --release -p betterlink-e2e
 ```
 
 `scripts\test-installer.ps1` installs, updates and removes a separate test copy.
@@ -232,8 +228,7 @@ third-party notices. Add `--check` to only check them.
 
 The last step refuses a wrong version, a missing or wrong signature, and a commit
 that is not on GitHub. Afterwards it downloads the release and checks it the way
-an installed copy does. The setup file is also published as
-`Gatekeeper-Setup-<version>.exe`, which older copies look for. Add `--dry-run` to only run the checks beforehand.
+an installed copy does. Add `--dry-run` to only run the checks beforehand.
 
 Only sign what you would ship: a signed file stays valid for every older version.
 Keep a backup of the private key. Without it, installed copies cannot be updated.

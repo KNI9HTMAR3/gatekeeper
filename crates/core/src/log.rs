@@ -34,7 +34,7 @@ fn write_to(path: &Path, message: &str) {
         .and_then(|mut f| f.write_all(line.as_bytes()));
     if let Err(e) = result {
         // Nowhere better to report a broken log.
-        eprintln!("gatekeeper: {message} (log unavailable: {e})");
+        eprintln!("betterlink: {message} (log unavailable: {e})");
     }
 }
 

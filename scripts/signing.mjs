@@ -40,7 +40,7 @@ const { values, positionals } = parseArgs({
 });
 
 const isTest = Boolean(values.key && values.public);
-const keyFile = values.key ?? path.join(homedir(), 'Gatekeeper signing key', 'update-key.json');
+const keyFile = values.key ?? path.join(homedir(), 'Betterlink signing key', 'update-key.json');
 const publicFile = values.public ?? path.join(repo, 'crates', 'core', 'src', 'update', 'public-key.txt');
 
 function fail(message) {
@@ -62,7 +62,7 @@ function ask(minLength = 0) {
 }
 
 /** Tests cannot use the window. The real key never takes its passphrase from here. */
-const given = isTest ? process.env.GATEKEEPER_TEST_PASSPHRASE : undefined;
+const given = isTest ? process.env.BETTERLINK_TEST_PASSPHRASE : undefined;
 
 /** The two coordinates, which is what Windows expects. */
 function coordinates(key) {
@@ -122,7 +122,7 @@ function signSetup(file) {
     fail('This key does not belong to the public key in the program. Installed copies would refuse it.');
   }
   // A setup file from before a change of keys would cut its users off.
-  const program = path.join(repo, 'target', 'release', 'gatekeeperd.exe');
+  const program = path.join(repo, 'target', 'release', 'betterlinkd.exe');
   if (!isTest && !(existsSync(program) && readFileSync(program).includes(publicKey))) {
     fail('The programs in target\\release were not built with this key. Build the setup file again.');
   }

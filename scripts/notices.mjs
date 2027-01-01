@@ -6,7 +6,7 @@ import path from 'node:path';
 
 const root = path.join(import.meta.dirname, '..');
 const output = path.join(root, 'THIRD-PARTY-NOTICES.txt');
-const PROGRAMS = ['gatekeeperd', 'gatekeeper-shim', 'gatekeeper-bridge', 'gatekeeper-settings'];
+const PROGRAMS = ['betterlinkd', 'betterlink-shim', 'betterlink-bridge', 'betterlink-settings'];
 /** What ends up in the bundled UI. Build tools are not in it. */
 const NPM = ['svelte', '@tauri-apps/api', 'tailwindcss'];
 const LICENSE_FILE = /^(licen[sc]e|copying|copyright|unlicense|notice)/i;

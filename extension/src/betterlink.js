@@ -1,5 +1,5 @@
-// Talks to Betterlink through gatekeeper-bridge.exe, which the browser starts.
-const BRIDGE = 'app.gatekeeper.bridge';
+// Talks to Betterlink through betterlink-bridge.exe, which the browser starts.
+const BRIDGE = 'app.betterlink.bridge';
 /** Without anything to check, the bridge need not keep running. */
 const IDLE_MS = 20_000;
 

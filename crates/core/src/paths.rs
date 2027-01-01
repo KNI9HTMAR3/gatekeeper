@@ -1,9 +1,14 @@
-//! Locations of user data. `GATEKEEPER_DATA_DIR` redirects everything, which
+//! Locations of user data. `BETTERLINK_DATA_DIR` redirects everything, which
 //! keeps development and test runs away from the live installation.
 
 use std::path::PathBuf;
 
-pub const DATA_DIR_ENV: &str = "GATEKEEPER_DATA_DIR";
+use crate::former;
+
+pub const DATA_DIR_ENV: &str = "BETTERLINK_DATA_DIR";
+
+pub(crate) const DATA_DIR: &str = "Betterlink";
+pub(crate) const LOG_FILE: &str = "betterlink.log";
 
 fn own_data_dir() -> Option<PathBuf> {
     std::env::var_os(DATA_DIR_ENV)
@@ -19,9 +24,13 @@ pub fn data_dir() -> PathBuf {
     if let Some(dir) = own_data_dir() {
         return dir;
     }
-    std::env::var_os("APPDATA")
-        .map_or_else(std::env::temp_dir, PathBuf::from)
-        .join("Gatekeeper")
+    let roaming = std::env::var_os("APPDATA").map_or_else(std::env::temp_dir, PathBuf::from);
+    let (dir, former) = (roaming.join(DATA_DIR), former::data_dir(&roaming));
+    // Until it has been renamed, settings and history are still there.
+    if !dir.exists() && former.is_dir() {
+        return former;
+    }
+    dir
 }
 
 pub fn config_file() -> PathBuf {
@@ -43,5 +52,5 @@ pub fn previous_handler() -> PathBuf {
 }
 
 pub fn log_file() -> PathBuf {
-    data_dir().join("gatekeeper.log")
+    data_dir().join(LOG_FILE)
 }

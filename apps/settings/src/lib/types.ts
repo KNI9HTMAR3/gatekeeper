@@ -1,4 +1,4 @@
-/** Mirrors `gatekeeper_core::config`. Unknown fields must survive a round trip. */
+/** Mirrors `betterlink_core::config`. Unknown fields must survive a round trip. */
 
 export type ClickAction = 'rules' | 'popup_only' | 'popup_fallback';
 export type Modifier = 'Shift' | 'Ctrl' | 'Alt';

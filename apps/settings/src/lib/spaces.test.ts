@@ -98,9 +98,12 @@ describe('rules', () => {
     expect(s.reordered(newer, rules)).toEqual(newer.toReversed());
   });
 
-  test('a new one comes first and a known one keeps its place', () => {
-    expect(ids(s.withRule(rules, rule({ id: '9' })))).toBe('912345');
-    expect(s.withRule(rules, rule({ id: '2', match: 'new' }))[1]).toEqual(rule({ id: '2', match: 'new' }));
+  test('have the number they have on the page of a space', () => {
+    const c = { ...config({ spaces: [work, late] }), rules: [rule({ id: 'all' }), rule({ id: 'work', spaces: ['work'] }), rule({ id: 'late', spaces: ['late'] })] };
+    expect([s.numberOf(c, 'all', ['work']), s.numberOf(c, 'all', [s.HOME])]).toEqual([2, 1]);
+    // The page that is open comes first. What it does not list is on another.
+    expect([s.numberOf(c, 'all', [s.HOME, 'work']), s.numberOf(c, 'late', [s.HOME, 'late'])]).toEqual([1, 1]);
+    expect(s.numberOf(c, 'gone', [s.HOME, 'work'])).toBe(0);
   });
 
   test('one can only be saved together with what it needs', () => {

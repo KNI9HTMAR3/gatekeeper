@@ -7,7 +7,7 @@ fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let named = args.first().and_then(|a| a.strip_prefix("--out="));
     // A setup file cannot be told on its command line.
-    let (dir, args) = match (named, env::var("GATEKEEPER_STUB_OUT")) {
+    let (dir, args) = match (named, env::var("BETTERLINK_STUB_OUT")) {
         (Some(dir), _) => (dir.to_owned(), &args[1..]),
         (None, Ok(dir)) => (dir, &args[..]),
         (None, Err(_)) => return,

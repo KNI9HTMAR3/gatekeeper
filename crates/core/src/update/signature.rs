@@ -40,7 +40,7 @@ fn pair(hex: &str) -> Option<[u8; PAIR]> {
 fn statement(version: &str, setup: &[u8]) -> Option<String> {
     let hash = sys::sha256(setup)?;
     let hash: String = hash.iter().map(|b| format!("{b:02x}")).collect();
-    Some(format!("Gatekeeper update\n{version}\n{hash}\n"))
+    Some(format!("Betterlink update\n{version}\n{hash}\n"))
 }
 
 impl PublicKey {
@@ -94,8 +94,8 @@ pub(super) mod tests {
 
     /// Made by `scripts/signing.mjs` with a key that was thrown away, for a
     /// file with the text "the setup" as version 9.0.0.
-    pub const KEY: &str = "2ebd371a7048ac518258d55ea0dbb76fa6b0ed24d01618c123aab26d8f87485c03e9d640043487ed748fda14d1b2cee7edb4a7979c1334f0c6d980e3df9da5d8";
-    pub const SIGNATURE: &str = "4c789e43f58ef303299a6ee8c70d65d67dea583b034578e2172a114a927c68f7a5e844a13b5028c728330ac0f49added171e57593186d85e980c3ba523674365";
+    pub const KEY: &str = "0bddef9985b3e103c7017f8aa80cf7199d53601afa2c18b5d679a6e163f1a8d634278f30e87a7166768319aaa508e486ef976267f892f347e6a33a0db91008d2";
+    pub const SIGNATURE: &str = "0858e97fb91154a786d23531eea5990e7a958c43a13bb40577e17dbb2b3611cda1a3fdad0908227843f3009ef8c0a02369a11d36979de4a01f30174bafa4e27b";
 
     #[test]
     fn accepts_only_the_signed_file_as_the_signed_version() {

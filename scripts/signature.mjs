@@ -3,8 +3,6 @@
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import path from 'node:path';
 
-/** Copies from before the app got its new name look for this one. */
-export const formerNameOf = (version) => `Gatekeeper-Setup-${version}.exe`;
 const SETUP_NAME = /^Betterlink-Setup-(\d+\.\d+\.\d+)\.exe$/;
 /** The two numbers one after the other, which is what Windows expects. */
 export const SIGNATURE_FORMAT = { dsaEncoding: 'ieee-p1363' };
@@ -14,7 +12,7 @@ export const versionOf = (file) => SETUP_NAME.exec(path.basename(file ?? ''))?.[
 
 /** Contains the version, so that an old setup cannot pass as a new one. */
 export const statement = (version, setup) =>
-  Buffer.from(`Gatekeeper update\n${version}\n${createHash('sha256').update(setup).digest('hex')}\n`);
+  Buffer.from(`Betterlink update\n${version}\n${createHash('sha256').update(setup).digest('hex')}\n`);
 
 /** Two numbers of 32 bytes. As strict as the program, which refuses anything else. */
 function pair(text) {

@@ -4,7 +4,7 @@
 mod commands;
 mod taskbar;
 
-use gatekeeper_core::{log, paths, sys, update};
+use betterlink_core::{log, paths, sys, update};
 use tauri::{Emitter, Manager};
 
 fn main() {

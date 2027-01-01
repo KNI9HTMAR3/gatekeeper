@@ -58,7 +58,7 @@ const THEME_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Themes\Perso
 const NOT_APPS: [&str; 6] = [
     "applicationframehost.exe",
     "explorer.exe",
-    "gatekeeper-settings.exe",
+    "betterlink-settings.exe",
     "shellexperiencehost.exe",
     "systemsettings.exe",
     "textinputhost.exe",
@@ -344,8 +344,8 @@ pub(crate) unsafe fn sid_to_string(sid: PSID) -> windows::core::Result<String> {
 }
 
 /// The settings window holds this for as long as it is open.
-const SETTINGS_MUTEX: PCWSTR = w!("app.gatekeeper.settings-sim");
-const TEST_SETTINGS_MUTEX: PCWSTR = w!("app.gatekeeper.settings.isolated-sim");
+const SETTINGS_MUTEX: PCWSTR = w!("app.betterlink.settings-sim");
+const TEST_SETTINGS_MUTEX: PCWSTR = w!("app.betterlink.settings.isolated-sim");
 
 pub fn is_settings_open() -> bool {
     let name = if paths::has_own_data_dir() {
@@ -386,6 +386,6 @@ mod tests {
         assert!(user_sid().unwrap().starts_with("S-1-"));
         // SAFETY: pseudo handle, never closed.
         let name = image_name(unsafe { GetCurrentProcess() }).unwrap();
-        assert!(name.starts_with("gatekeeper_core") && name.ends_with(".exe"));
+        assert!(name.starts_with("betterlink_core") && name.ends_with(".exe"));
     }
 }

@@ -3,7 +3,7 @@
   import { api } from '../lib/api';
   import { formatDay, formatTime, programName, splitUrl, targetLabel, usedRule } from '../lib/logic';
   import { readSite } from '../lib/ruleForm';
-  import { colorOf, spaceOfEntry } from '../lib/spaces';
+  import { colorOf, numberOf, spaceOfEntry } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
   import { type Group, HEADING, layOut, ROW, rowCount, slicesBetween, topOfRow, totalHeight } from '../lib/timeline';
   import type { HistoryDay, HistoryFilter, HistoryRow } from '../lib/types';
@@ -294,18 +294,19 @@
                   {/if}
                 </span>
                 <span role="gridcell" class="text-muted w-24 shrink-0 truncate text-xs max-[860px]:hidden" data-tip={row.app}>{programName(row.app)}</span>
-                <span role="gridcell" class="text-muted w-28 shrink-0 text-xs whitespace-nowrap max-[860px]:w-24">
+                <span role="gridcell" class="text-muted w-20 shrink-0 text-xs whitespace-nowrap">
                   {#if used?.id !== undefined}
+                    {const number = $derived(numberOf(store.draft, used.id, [store.space.id, row.space]))}
                     <button
                       type="button"
                       tabindex={isActive ? 0 : -1}
-                      class="bg-raised hover:text-accent -ml-1.5 block max-w-full truncate rounded px-1.5 py-0.5 transition-colors duration-100"
-                      data-tip="Opened by your rule for {used.label}{used.before ? `, which was for ${used.before} then` : ''}. Click to see it"
-                      aria-label="Rule for {used.label}. Show it"
-                      onclick={() => showRule(used.id ?? '')}>{used.label || 'Rule'}</button
+                      class="bg-raised hover:text-accent -ml-1.5 rounded px-1.5 py-0.5 transition-colors duration-100"
+                      data-tip="{used.label}{used.before ? `, which was ${used.before} then` : ''} (show the rule)"
+                      aria-label="Rule {number || ''} for {used.label}. Show it"
+                      onclick={() => showRule(used.id ?? '')}>{number ? `Rule ${number}` : 'Rule'}</button
                     >
                   {:else if used}
-                    <span class="block truncate line-through" data-tip="{used.label ? `The rule for ${used.label}` : 'The rule'} is gone or was changed">{used.label || 'Rule'}</span>
+                    <span data-tip={used.label ? `It was for ${used.label}` : 'It was deleted or changed since'}>Deleted rule</span>
                   {:else}
                     {WITHOUT_RULE[row.reason] ?? ''}
                   {/if}

@@ -5,7 +5,7 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use gatekeeper_core::log;
+use betterlink_core::log;
 use windows::{
     core::{Result, HSTRING},
     Win32::{

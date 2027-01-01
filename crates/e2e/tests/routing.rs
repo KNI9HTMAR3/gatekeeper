@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gatekeeper_core::{
+use betterlink_core::{
     bridge,
     history::{Filter, History},
     ipc,
@@ -34,7 +34,7 @@ impl Sandbox {
         static N: AtomicU32 = AtomicU32::new(0);
         let dir = tempfile::tempdir().unwrap();
         let pipe = format!(
-            "gatekeeper-e2e-{}-{}",
+            "betterlink-e2e-{}-{}",
             std::process::id(),
             N.fetch_add(1, Ordering::Relaxed)
         );
@@ -72,14 +72,14 @@ impl Sandbox {
 
     fn command(&self, exe: &Path) -> Command {
         let mut c = Command::new(exe);
-        c.env("GATEKEEPER_DATA_DIR", self.dir.path())
-            .env("GATEKEEPER_PIPE", &self.pipe)
-            .env("GATEKEEPER_REGISTRY_ROOT", r"Software\GatekeeperTest-e2e");
+        c.env("BETTERLINK_DATA_DIR", self.dir.path())
+            .env("BETTERLINK_PIPE", &self.pipe)
+            .env("BETTERLINK_REGISTRY_ROOT", r"Software\BetterlinkTest-e2e");
         c
     }
 
     fn start_daemon(&mut self) {
-        let mut command = self.command(&bin("gatekeeperd.exe"));
+        let mut command = self.command(&bin("betterlinkd.exe"));
         self.daemon = Some(command.arg("--background").spawn().unwrap());
         wait_until("daemon pipe", || {
             // Listing does not touch the pipe, unlike trying to bind it.
@@ -98,7 +98,7 @@ impl Sandbox {
     fn shim(&self) -> PathBuf {
         let copy = self.dir.path().join("shim.exe");
         if !copy.exists() {
-            fs::copy(bin("gatekeeper-shim.exe"), &copy).unwrap();
+            fs::copy(bin("betterlink-shim.exe"), &copy).unwrap();
         }
         copy
     }
@@ -255,7 +255,7 @@ fn config_edits_apply_live_and_broken_ones_are_ignored() {
     std::thread::sleep(Duration::from_millis(1500));
     s.click("https://a.test/").wait().unwrap();
     assert_eq!(s.wait_opened(2)[1][0], "TWO");
-    let log = fs::read_to_string(s.dir.path().join("gatekeeper.log")).unwrap();
+    let log = fs::read_to_string(s.dir.path().join("betterlink.log")).unwrap();
     // More would mean that logging the failure triggers another reload.
     assert_eq!(log.matches("keeping the previous config").count(), 1);
 }
@@ -492,7 +492,7 @@ fn a_daemon_started_for_the_extension_leaves_the_browser_alone() {
         fs::copy(bin(name), &copy).unwrap();
         copy
     };
-    let (daemon, program) = (copy("gatekeeperd.exe"), copy(bridge::EXE));
+    let (daemon, program) = (copy("betterlinkd.exe"), copy(bridge::EXE));
     let mut extension = Extension::start_program(&s, &program, &[&extension_origin()]);
     let open = json!({"id": 1, "type": "open", "url": "https://two.test/", "wish": "rules"});
     assert_eq!(extension.ask(&open)["value"], true);

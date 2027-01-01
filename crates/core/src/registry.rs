@@ -1,26 +1,29 @@
 //! Per-user registration as a browser. Uses the same ProgID as the Python app
-//! so Windows keeps us as the default when the command changes. That, the names
-//! of the programs and the folder for data are still from when the app was called
-//! Gatekeeper: with others, everybody would have to set it up again.
+//! so Windows keeps us as the default when the command changes. It is the one thing
+//! that keeps the former name of the app, and only shows up in the registry: with
+//! another, everybody would have to choose Betterlink as the default again.
 
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
 
+use crate::former;
 use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST};
 use windows_registry::{Key, Result, CURRENT_USER};
 
-const SHIM_EXE: &str = "gatekeeper-shim.exe";
-const DAEMON_EXE: &str = "gatekeeperd.exe";
+const SHIM_EXE: &str = "betterlink-shim.exe";
+const DAEMON_EXE: &str = "betterlinkd.exe";
 const APP_NAME: &str = "Betterlink";
 /// Our entry among the programs that start with Windows.
-const RUN_NAME: &str = "Gatekeeper";
+const RUN_NAME: &str = "Betterlink";
+const APPROVED_KEY: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 const PROG_ID: &str = "Gatekeeper.Url";
 const DESCRIPTION: &str = "Link router for Windows";
 const HTTPS_CHOICE: &str = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-pub const ROOT_ENV: &str = "GATEKEEPER_REGISTRY_ROOT";
+pub const ROOT_ENV: &str = "BETTERLINK_REGISTRY_ROOT";
 
 /// What `Registry::give_back` did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +57,7 @@ impl Registry {
         Self { root }
     }
 
-    fn path(&self, sub: &str) -> String {
+    pub(crate) fn path(&self, sub: &str) -> String {
         format!("{}{sub}", self.root)
     }
 
@@ -96,9 +99,9 @@ impl Registry {
     /// that `give_back` can undo it.
     pub fn take_over(&self, shim: &Path, backup: &Path) -> io::Result<()> {
         // Another copy of the shim is not worth going back to.
-        let previous = self
-            .current_command()
-            .filter(|c| program_of(c).is_some_and(|p| p.file_name() != shim.file_name()));
+        let previous = self.current_command().filter(|c| {
+            program_of(c).is_some_and(|p| !is_shim(&p) && p.file_name() != shim.file_name())
+        });
         if let Some(command) = previous {
             if let Some(folder) = backup.parent() {
                 fs::create_dir_all(folder)?;
@@ -121,10 +124,7 @@ impl Registry {
         let is_ours = self
             .current_command()
             .and_then(|c| program_of(&c))
-            .is_some_and(|p| {
-                p.file_name()
-                    .is_some_and(|n| n.eq_ignore_ascii_case(SHIM_EXE))
-            });
+            .is_some_and(|p| is_shim(&p));
         let result = match previous {
             _ if !is_ours => GivenBack::WasNotOurs,
             Some(command) if can_run(&command) => {
@@ -216,6 +216,23 @@ impl Registry {
         }
     }
 
+    /// Keep starting with Windows if the entry `former` did, and stay off if that
+    /// was turned off in the Task Manager.
+    pub(crate) fn rename_autostart(&self, former: &str, daemon: &Path) -> Result<()> {
+        let run = self.create(RUN_KEY)?;
+        if run.get_value(former).is_err() {
+            return Ok(());
+        }
+        if let Ok(approved) = CURRENT_USER.open(self.path(APPROVED_KEY)) {
+            if let Ok(state) = approved.get_value(former) {
+                self.create(APPROVED_KEY)?.set_value(RUN_NAME, &state)?;
+                self.remove_value(APPROVED_KEY, former)?;
+            }
+        }
+        self.set_autostart(Some(daemon))?;
+        self.remove_value(RUN_KEY, former)
+    }
+
     pub fn autostart(&self) -> Option<String> {
         let key = CURRENT_USER.open(self.path(RUN_KEY)).ok()?;
         key.get_string(RUN_NAME).ok()
@@ -250,6 +267,15 @@ impl Registry {
     }
 }
 
+/// Whether it is ours, from this or an earlier version.
+fn is_shim(program: &Path) -> bool {
+    program.file_name().is_some_and(|name| {
+        [SHIM_EXE, former::SHIM_EXE]
+            .iter()
+            .any(|own| name.eq_ignore_ascii_case(own))
+    })
+}
+
 /// Whether the program and any files named in the command still exist.
 fn can_run(command: &str) -> bool {
     program_of(command).is_some_and(|p| p.is_file())
@@ -280,7 +306,7 @@ mod tests {
 
     #[test]
     fn registers_restores_and_cleans_up() {
-        let root = format!(r"Software\GatekeeperTest-{}", std::process::id());
+        let root = format!(r"Software\BetterlinkTest-{}", std::process::id());
         let reg = Registry::new(&root);
         assert!(reg.current_command().is_none() && !reg.is_default());
         for (sub, id, expected) in [
@@ -322,12 +348,12 @@ mod tests {
     #[test]
     fn taking_over_can_be_undone() {
         let reg = Registry::new(&format!(
-            r"Software\GatekeeperTest-undo-{}",
+            r"Software\BetterlinkTest-undo-{}",
             std::process::id()
         ));
         let folder = std::env::temp_dir().join(format!("gk-undo-{}", std::process::id()));
         let backup = folder.join("previous-handler.txt");
-        let shim = Path::new(r"C:\new\gatekeeper-shim.exe");
+        let shim = Path::new(r"C:\new\betterlink-shim.exe");
         // This test program stands in for the one registered before.
         let old = format!(
             "\"{}\" \"router.py\" \"%1\"",
@@ -338,7 +364,7 @@ mod tests {
         reg.take_over(shim, &backup).unwrap();
         assert_eq!(reg.current_command().unwrap(), command_for(shim));
         // Registering again, even from another folder, keeps the note.
-        reg.take_over(Path::new(r"D:\gatekeeper-shim.exe"), &backup)
+        reg.take_over(Path::new(r"D:\betterlink-shim.exe"), &backup)
             .unwrap();
         assert_eq!(reg.give_back(&backup).unwrap(), GivenBack::Restored);
         assert_eq!(reg.current_command().unwrap(), old);

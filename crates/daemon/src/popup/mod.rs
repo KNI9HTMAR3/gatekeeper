@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use gatekeeper_core::{config::Config, launch, log, rules::Target};
+use betterlink_core::{config::Config, launch, log, rules::Target};
 pub use window::is_shown_by_any;
 use windows::{
     core::{w, Result, BOOL},
@@ -74,7 +74,7 @@ const NOTICE_MS: u32 = 1200;
 /// Bit of a key message's LPARAM: the key was already down.
 const WAS_DOWN: isize = 1 << 30;
 /// Setting this logs how long the popup took to appear.
-const TRACE_ENV: &str = "GATEKEEPER_TRACE";
+const TRACE_ENV: &str = "BETTERLINK_TRACE";
 
 struct Popup {
     app: Arc<App>,
@@ -138,7 +138,7 @@ fn with<R>(f: impl FnOnce(&mut Popup) -> R) -> Option<R> {
 
 /// Create the hidden window and load everything a first click would wait for.
 pub fn create(app: Arc<App>) -> Result<()> {
-    let class = w!("GatekeeperPopup");
+    let class = w!("BetterlinkPopup");
     // SAFETY: standard class and window creation with 'static names.
     let window = unsafe {
         let instance = GetModuleHandleW(None)?.into();
@@ -538,7 +538,7 @@ fn copy_link() {
     }) else {
         return;
     };
-    if let Err(e) = gatekeeper_core::clipboard::set_text(window, &url) {
+    if let Err(e) = betterlink_core::clipboard::set_text(window, &url) {
         return log::write(&format!("link not copied: {e}"));
     }
     with(|p| {

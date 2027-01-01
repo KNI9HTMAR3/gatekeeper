@@ -1,4 +1,4 @@
-/** A key for every program, written like `Ctrl+Alt+G`. Mirrors `gatekeeper_core::hotkey`. */
+/** A key for every program, written like `Ctrl+Alt+G`. Mirrors `betterlink_core::hotkey`. */
 
 /** `keyCode` is old, but the only one that names keys the way Windows does, on every keyboard layout. */
 export type Pressed = Pick<KeyboardEvent, 'ctrlKey' | 'altKey' | 'shiftKey' | 'keyCode'>;

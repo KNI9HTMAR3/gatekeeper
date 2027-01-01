@@ -10,7 +10,7 @@ mod wire;
 use std::{io, process::ExitCode};
 
 use answer::Bridge;
-use gatekeeper_core::{bridge, log, sys};
+use betterlink_core::{bridge, log, sys};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args_os()

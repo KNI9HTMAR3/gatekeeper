@@ -1,9 +1,9 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { api } from '../lib/api';
-  import { blockerOf, conditionOf, describeRule, destinationProblem, formatClock, hostOf, isSameRule, KINDS, labelOf } from '../lib/logic';
+  import { blockerOf, conditionOf, describeRule, destinationProblem, duplicateOf, formatClock, hostOf, isSameRule, KINDS, labelOf } from '../lib/logic';
   import { describeSchedule } from '../lib/schedule';
-  import { either, reordered, rulesIn, spaceNames, spacesOfNew, withRule } from '../lib/spaces';
+  import { either, reordered, rulesIn, spaceNames, spacesOfNew } from '../lib/spaces';
   import { readSite } from '../lib/ruleForm';
   import { type NewRule, store } from '../lib/store.svelte';
   import type { Rule, TestResult } from '../lib/types';
@@ -114,19 +114,20 @@
     const known = c.rules.find((r) => r.id === rule.id);
     // Otherwise there would be something to save after changing nothing.
     if (known && isSameRule(known, rule)) return;
-    void put(rule, known ? 'Rule saved' : 'Rule added', (rules) => withRule(rules, rule));
+    if (known) store.patch({ rules: c.rules.map((r) => (r === known ? rule : r)) });
+    else void store.addRule(rule);
   }
 
-  async function put(rule: Rule, text: string, change: (rules: readonly Rule[]) => Rule[]) {
-    if (await store.setRules(change, rule)) store.notify(text);
+  function addSuggested(rule: Rule) {
+    const twin = duplicateOf(c.rules, rule);
+    if (!twin) return void store.addRule(rule, true);
+    store.notify(`You already have a rule for ${conditionOf(rule)}`, true);
+    void pointOut(twin.id);
   }
 
-  async function remove(rule: Rule) {
-    const at = c.rules.indexOf(rule);
-    const isGone = await store.setRules((rules) => rules.filter((r) => r.id !== rule.id));
-    if (!isGone) return;
-    const restore = () => store.setRules((rules) => rules.toSpliced(at, 0, rule), rule);
-    store.notify(`Rule for ${conditionOf(rule) || 'links'} deleted`, false, () => void restore());
+  function showTwin(id: string) {
+    editing = null;
+    void pointOut(id);
   }
 
   function problemOf(rule: Rule): string {
@@ -138,7 +139,7 @@
 </script>
 
 {#snippet list(rules: Rule[], label: string)}
-  <Reorder items={rules} {label} keyOf={(r) => r.id} nameOf={conditionOf} onmove={(moved) => store.setRules((all) => reordered(all, moved))} {row} />
+  <Reorder items={rules} {label} keyOf={(r) => r.id} nameOf={conditionOf} onmove={(moved) => store.patch({ rules: reordered(c.rules, moved) })} {row} />
 {/snippet}
 
 {#snippet row(rule: Rule)}
@@ -195,9 +196,9 @@
     <Toggle
       checked={rule.enabled}
       label="Rule {index + 1}"
-      onchange={(enabled) => store.setRules((all) => all.map((r) => (r.id === rule.id ? { ...r, enabled } : r)))}
+      onchange={(enabled) => store.patch({ rules: c.rules.map((r) => (r === rule ? { ...r, enabled } : r)) })}
     />
-    <button type="button" class="icon-btn" aria-label="Delete rule {index + 1}" onclick={() => remove(rule)}>
+    <button type="button" class="icon-btn" aria-label="Delete rule {index + 1}" onclick={() => store.patch({ rules: c.rules.filter((r) => r !== rule) })}>
       <Icon name="trash" size={16} />
     </button>
   </div>
@@ -209,7 +210,7 @@
       <button type="button" class="btn btn-primary" onclick={() => add()}><Icon name="plus" size={14} />Add rule</button>
     </PageHeader>
 
-    <SuggestedRules onadd={(rule) => put(rule, 'Rule added', (rules) => [...rules, rule])} />
+    <SuggestedRules onadd={addSuggested} />
 
     <div class="bg-bg border-line mb-5 rounded-lg border p-3">
       <div class="flex gap-2">
@@ -275,7 +276,7 @@
 
 {#if editing}
   {#key editing.id}
-    <RuleEditor rule={editing} isNew={!c.rules.some((r) => r.id === editing?.id)} onclose={() => (editing = null)} oncommit={commit} />
+    <RuleEditor rule={editing} isNew={!c.rules.some((r) => r.id === editing?.id)} onclose={() => (editing = null)} oncommit={commit} onshow={showTwin} />
   {/key}
 {/if}
 

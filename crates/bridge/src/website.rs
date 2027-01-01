@@ -1,6 +1,6 @@
 //! What the rules do with the website in the browser, and changing that.
 
-use gatekeeper_core::{
+use betterlink_core::{
     config::{Config, Rule, RuleKind},
     route::{self, Wish},
     rules::{CompiledRules, Decision, Target},
@@ -177,7 +177,7 @@ pub fn forgetting(id: &str, config: &Config) -> Result<Config, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use gatekeeper_core::spaces::Space;
+    use betterlink_core::spaces::Space;
 
     fn config(rules: &str) -> Config {
         let text = format!(

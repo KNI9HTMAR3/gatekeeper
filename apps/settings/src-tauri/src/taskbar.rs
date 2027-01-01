@@ -6,7 +6,7 @@
 use std::{cell::RefCell, mem};
 
 use base64::{engine::general_purpose::STANDARD, Engine};
-use gatekeeper_core::{
+use betterlink_core::{
     icon::{self, Pixels},
     log,
 };

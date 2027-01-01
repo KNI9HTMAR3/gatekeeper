@@ -50,7 +50,7 @@ fn sign_stub(dir: &Path) -> (String, Vec<u8>) {
             .arg(&key)
             .arg("--public")
             .arg(&public)
-            .env("GATEKEEPER_TEST_PASSPHRASE", "only for this test")
+            .env("BETTERLINK_TEST_PASSPHRASE", "only for this test")
             .status()
             .unwrap();
         assert!(status.success());
@@ -103,8 +103,8 @@ impl Copy {
         }
         let app = dir.path().join("app");
         fs::copy(
-            stub().with_file_name("gatekeeperd.exe"),
-            app.join("gatekeeperd.exe"),
+            stub().with_file_name("betterlinkd.exe"),
+            app.join("betterlinkd.exe"),
         )
         .unwrap();
         // What tells an installed copy from others.
@@ -123,7 +123,7 @@ impl Copy {
         let latest = latest.to_string().into_bytes();
         let (server, requests) = serve(latest, setup, signature);
         let n = N.fetch_add(1, Ordering::Relaxed);
-        let pipe = format!("gatekeeper-update-{}-{n}", std::process::id());
+        let pipe = format!("betterlink-update-{}-{n}", std::process::id());
         Self {
             dir,
             pipe,
@@ -139,15 +139,15 @@ impl Copy {
     }
 
     fn command(&self, flag: &str) -> Command {
-        let mut command = Command::new(self.path("app/gatekeeperd.exe"));
+        let mut command = Command::new(self.path("app/betterlinkd.exe"));
         command
             .arg(flag)
-            .env("GATEKEEPER_DATA_DIR", self.path("data"))
-            .env("GATEKEEPER_PIPE", &self.pipe)
-            .env("GATEKEEPER_REGISTRY_ROOT", r"Software\GatekeeperTest-e2e")
-            .env("GATEKEEPER_UPDATE_SERVER", &self.server)
-            .env("GATEKEEPER_UPDATE_KEY", &self.key)
-            .env("GATEKEEPER_STUB_OUT", self.path("out"));
+            .env("BETTERLINK_DATA_DIR", self.path("data"))
+            .env("BETTERLINK_PIPE", &self.pipe)
+            .env("BETTERLINK_REGISTRY_ROOT", r"Software\BetterlinkTest-e2e")
+            .env("BETTERLINK_UPDATE_SERVER", &self.server)
+            .env("BETTERLINK_UPDATE_KEY", &self.key)
+            .env("BETTERLINK_STUB_OUT", self.path("out"));
         command
     }
 
@@ -166,7 +166,7 @@ impl Copy {
     }
 
     fn log(&self) -> String {
-        fs::read_to_string(self.path("data/gatekeeper.log")).unwrap_or_default()
+        fs::read_to_string(self.path("data/betterlink.log")).unwrap_or_default()
     }
 
     /// The arguments of every setup that was started.

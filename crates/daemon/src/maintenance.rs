@@ -8,8 +8,8 @@ use std::{
     process::ExitCode,
 };
 
-use gatekeeper_core::{
-    bridge, config,
+use betterlink_core::{
+    bridge, config, former,
     history::{Filter, History},
     log, paths,
     registry::{GivenBack, Registry},
@@ -31,7 +31,7 @@ use windows::{
 
 use crate::updates;
 
-const SHIM_EXE: &str = "gatekeeper-shim.exe";
+const SHIM_EXE: &str = "betterlink-shim.exe";
 /// Unregistered, but the program registered before could not be restored.
 const EXIT_PREVIOUS_IS_GONE: u8 = 2;
 const STOP_TIMEOUT_MS: u32 = 15_000;
@@ -77,11 +77,14 @@ fn register() -> Outcome {
     if !shim.is_file() {
         return Err(format!("{} is missing", shim.display()).into());
     }
+    // The earlier version has just been stopped.
+    former::move_data();
     Registry::default().take_over(&shim, &paths::previous_handler())?;
     let bridge = sibling(bridge::EXE)?;
     if bridge.is_file() {
         bridge::register(&Registry::default(), &bridge)?;
     }
+    former::move_entries(&Registry::default(), &std::env::current_exe()?)?;
     Ok(())
 }
 
@@ -125,7 +128,7 @@ fn stop() -> Outcome {
     let mut window = HWND::default();
     loop {
         // SAFETY: plain window enumeration with a 'static class name.
-        window = match unsafe { FindWindowExW(None, Some(window), w!("GatekeeperMain"), None) } {
+        window = match unsafe { FindWindowExW(None, Some(window), w!("BetterlinkMain"), None) } {
             Ok(next) if !next.is_invalid() => next,
             _ => return Ok(()),
         };

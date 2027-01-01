@@ -56,8 +56,8 @@ impl Purpose {
     /// On the daemon's window while this key does not work.
     fn useless(self) -> PCWSTR {
         match self {
-            Self::CopiedLink => w!("GatekeeperKeyUseless"),
-            Self::NextSpace => w!("GatekeeperSpaceKeyUseless"),
+            Self::CopiedLink => w!("BetterlinkKeyUseless"),
+            Self::NextSpace => w!("BetterlinkSpaceKeyUseless"),
         }
     }
 }
@@ -175,7 +175,7 @@ pub fn report(window: HWND, purpose: Purpose, is_working: bool) {
 pub fn is_useless(purpose: Purpose) -> bool {
     // SAFETY: static strings. A window that is gone has no properties.
     unsafe {
-        FindWindowW(w!("GatekeeperMain"), None)
+        FindWindowW(w!("BetterlinkMain"), None)
             .is_ok_and(|window| !GetPropW(window, purpose.useless()).is_invalid())
     }
 }

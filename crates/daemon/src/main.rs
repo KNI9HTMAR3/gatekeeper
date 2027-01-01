@@ -14,7 +14,7 @@ mod work;
 
 use std::{process::ExitCode, sync::Arc, time::Instant};
 
-use gatekeeper_core::{ipc, log, paths, sys, update};
+use betterlink_core::{former, ipc, log, paths, sys, update};
 
 /// Passed when nobody asked to see a window: at sign-in and by the shim.
 const BACKGROUND_FLAG: &str = "--background";
@@ -46,6 +46,7 @@ fn main() -> ExitCode {
         }
     };
 
+    former::move_data();
     let app = Arc::new(app::App::start());
     let ui = match ui::create(app.clone()) {
         Ok(ui) => ui,

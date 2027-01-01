@@ -2,7 +2,7 @@
 .SYNOPSIS
     Removes Betterlink and restores the program that handled links before.
 .PARAMETER RemoveData
-    Also delete the settings and history in %APPDATA%\Gatekeeper, and the cache
+    Also delete the settings and history in %APPDATA%\Betterlink, and the cache
     of the settings window.
 #>
 [CmdletBinding()]

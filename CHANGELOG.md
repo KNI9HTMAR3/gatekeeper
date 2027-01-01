@@ -5,10 +5,12 @@ that make sense to someone who only uses the app. Every version here is also a
 release on GitHub. Numbers in between were only tried out and never released:
 what they changed is listed with the release after them.
 
-## 0.13.0 (2027-01-01)
+## 0.14.0 (2027-01-01)
 
-- Gatekeeper is now called Betterlink and has a new logo. Your settings, history
-  and default browser stay as they are.
+- A new name, Betterlink, and a new logo. Your settings, history and default
+  browser stay as they are.
+- Version 0.8 and older cannot install this one by themselves. Download the setup from
+  GitHub once. After that, updates work as before.
 - A browser extension for Chrome, Edge, Brave, Vivaldi, Firefox and Zen. Right-click
   a link or page to open it somewhere else, or use its button in the toolbar.
 - If you turn it on there, your rules also count for links you click inside a
@@ -33,10 +35,11 @@ what they changed is listed with the release after them.
   seven spaces.
 - The setup for new users asks for the name of the first space and can add more.
 - Any space can be deleted, also the first one, as long as one is left.
-- Rules are saved at once when you add, change, move or delete them. A deleted
-  rule can be brought back with Undo.
-- The history says what the rule that opened a link is for, instead of a number
-  that changes when rules move. Select it to go to the rule.
+- A new rule works as soon as you add it, without saving. If you already have one
+  for the same links, Betterlink tells you and shows it.
+- The number of a rule in the history stays right when you move rules. Select it
+  to go to the rule.
+- The window for uninstalling looks like the rest of Betterlink.
 
 ## 0.8.0 (2026-12-31)
 
@@ -59,7 +62,7 @@ what they changed is listed with the release after them.
 - QR in the popup shows the link as a code to scan with your phone.
 - Setup asks in its own look before you leave it. Pressing Enter on its Cancel
   button no longer installs.
-- About has a link to Gatekeeper on GitHub.
+- About has a link to the project on GitHub.
 
 ## 0.4.0 (2026-12-29)
 
@@ -71,7 +74,7 @@ what they changed is listed with the release after them.
 - The icon in the notification area has no background and suits light and dark
   taskbars. The logo is now green.
 - The search boxes are taller.
-- The setup window looks like the rest of Gatekeeper.
+- The setup window looks like the rest of the app.
 
 ## 0.3.1 (2026-12-28)
 
@@ -86,5 +89,5 @@ The first public version.
 - Skips redirect pages and removes tracking from links, if you like.
 - A history you can search and delete by day.
 - Settings can be exported and imported on another computer.
-- Finds new versions by itself and only installs those signed with Gatekeeper's
+- Finds new versions by itself and only installs those signed with our
   own key.

@@ -36,7 +36,7 @@ pub fn set_attribute<T>(window: HWND, attribute: i32, value: &T) {
 /// Whether the popup shows, even if that of another process.
 pub fn is_shown_by_any() -> bool {
     // SAFETY: a 'static class name, and a window that may already be gone.
-    unsafe { FindWindowW(w!("GatekeeperPopup"), None).is_ok_and(|w| IsWindowVisible(w).as_bool()) }
+    unsafe { FindWindowW(w!("BetterlinkPopup"), None).is_ok_and(|w| IsWindowVisible(w).as_bool()) }
 }
 
 /// Windows only lets the app that received the last input take the focus. A link
