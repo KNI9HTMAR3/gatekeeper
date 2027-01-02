@@ -2,10 +2,16 @@
 //! without a daemon it routes the link itself, so links never break.
 #![windows_subsystem = "windows"]
 
+mod console;
+
+use betterlink_core::i18n::tr;
 use std::process::ExitCode;
 
 use betterlink_core::{
+    apps,
+    command::{self, Command},
     config::{self, Config},
+    containers,
     handoff::{send_when_ready, start_daemon},
     ipc, launch, log, paths,
     route::{self, Action, Request},
@@ -15,33 +21,69 @@ use betterlink_core::{
 };
 
 fn main() -> ExitCode {
-    let Some(url) = std::env::args_os().nth(1) else {
+    let args: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    let Some(first) = args.first() else {
         // Started by hand: behave like the app icon.
         start_daemon(false);
         return ExitCode::SUCCESS;
     };
     sys::make_dpi_aware();
-    let request = sys::capture(url.to_string_lossy().into_owned());
+    match command::parse(&args) {
+        None => hand_over(&sys::capture(first.clone())),
+        Some(result) => result.and_then(run).unwrap_or_else(|problem| {
+            log::write("a command was not understood or not possible");
+            console::tell(&problem);
+            ExitCode::from(2)
+        }),
+    }
+}
+
+/// Carry out what a script or a launcher asks for.
+fn run(command: Command) -> Result<ExitCode, String> {
+    let changed = match command {
+        Command::Open { url, place } => {
+            let wish = command::wish(&place, &url, &apps::complete(load_config()))?;
+            let request = Request {
+                wish,
+                ..sys::capture(url)
+            };
+            return Ok(hand_over(&request));
+        }
+        Command::Space(name) => command::change(|c| command::in_space(&name, c)),
+        Command::Pause(paused) => command::change(|c| {
+            Ok(Config {
+                paused,
+                ..c.clone()
+            })
+        }),
+    };
+    changed.map(|()| ExitCode::SUCCESS)
+}
+
+fn hand_over(request: &Request) -> ExitCode {
     let pipe = match ipc::pipe_name() {
         Ok(name) => name,
         Err(e) => {
             log::write(&format!("no pipe name: {e}"));
-            return route_here(&request, &load_config());
+            return route_here(request, &load_config());
         }
     };
-    if ipc::send(&pipe, &request, ipc::CLIENT_TIMEOUT).is_ok() {
+    if ipc::send(&pipe, request, ipc::CLIENT_TIMEOUT).is_ok() {
         return ExitCode::SUCCESS;
     }
     start_daemon(true);
     let config = load_config();
     let wants_popup = matches!(
-        route::decide(&request, &config, &CompiledRules::new(&config.rules)),
+        route::decide(request, &config, &CompiledRules::new(&config.rules)),
         Action::Popup { .. } | Action::Block { .. }
     );
-    if wants_popup && send_when_ready(&pipe, &request) {
+    if wants_popup && send_when_ready(&pipe, request) {
         return ExitCode::SUCCESS;
     }
-    route_here(&request, &config)
+    route_here(request, &config)
 }
 
 fn load_config() -> Config {
@@ -59,7 +101,7 @@ fn route_here(request: &Request, config: &Config) -> ExitCode {
     let app = request.source_app.as_deref();
     let action = match route::decide(request, config, &rules) {
         // No popup without the daemon.
-        Action::Popup { url, .. } => route::apply_rules(url, app, config, &rules),
+        Action::Popup { url, .. } => route::apply_rules(url, request.source(), config, &rules),
         other => other,
     };
     let (url, decision, reason) = match action {
@@ -69,7 +111,7 @@ fn route_here(request: &Request, config: &Config) -> ExitCode {
             reason,
         } => (url, decision, reason),
         Action::Block { .. } => {
-            sys::alert("One of your rules blocks this link.");
+            sys::alert(tr("One of your rules blocks this link."));
             return ExitCode::SUCCESS;
         }
         _ => {
@@ -79,6 +121,7 @@ fn route_here(request: &Request, config: &Config) -> ExitCode {
     };
     match launch::execute(&url, &decision, config) {
         Ok(target) => {
+            containers::wait_for_links();
             if config.history.enabled && !decision.is_private {
                 let entry = Entry::now(&url, app, &reason, &target)
                     .in_space(config.space_note())

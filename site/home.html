@@ -1,0 +1,361 @@
+    <section class="hero wrap" aria-labelledby="title">
+      <h1 id="title">{{Every link in the right place}}</h1>
+      <p class="lead">{{Betterlink opens each link you click in the browser, profile or app you want. You set the rules.}}</p>
+      [[get]]
+      <p class="small">{{Free and open source, for Windows 10 and 11}}</p>
+    </section>
+
+    <section class="flow" id="how" aria-label="{{How it works: pick an app to follow its link}}"
+      data-from="{{From %1}}" data-site="{{If the website is}}" data-app="{{If the app is}}" data-none="{{If no rule fits}}"
+      data-opens="{{Your rule for %1 opens it in %2.}}" data-private="{{Your rule for %1 opens it in %2, in a private window.}}"
+      data-usual="{{No rule fits, so it opens in your usual browser.}}">
+      <svg class="lines" viewBox="-400 0 2000 340" aria-hidden="true">
+        <g class="base">
+          <path d="M-400 40H166Q180 40 190 50L300 160Q310 170 324 170H408"/>
+          <path d="M-400 170H408"/>
+          <path d="M-400 300H166Q180 300 190 290L300 180Q310 170 324 170"/>
+          <path d="M792 170H900Q920 170 920 150V60Q920 40 940 40H1600"/>
+          <path d="M920 150V147Q920 127 940 127H1600"/>
+          <path d="M900 170Q920 170 920 190V280Q920 300 940 300H1600"/>
+          <path d="M920 190V193Q920 213 940 213H1600"/>
+        </g>
+        <path class="way-in lit" pathLength="100"/>
+        <path class="way-out lit" pathLength="100"/>
+      </svg>
+      <ul class="from">
+        <li><button type="button" aria-pressed="false" data-link="acme.atlassian.net/WEB-218"><i><img src="[[root]]img/apps/outlook.webp" alt="" width="24" height="24"></i><span>Outlook</span></button></li>
+        <li><button type="button" aria-pressed="false" data-link="store.steampowered.com/app/620"><i><img src="[[root]]img/apps/discord.webp" alt="" width="24" height="24"></i><span>Discord</span></button></li>
+        <li><button type="button" aria-pressed="false" data-link="www.figma.com/plan"><i><img src="[[root]]img/apps/teams.webp" alt="" width="24" height="24"></i><span>Teams</span></button></li>
+        <li><button type="button" aria-pressed="false" data-link="localhost:3000"><i><img src="[[root]]img/apps/vscode.webp" alt="" width="24" height="24"></i><span>VS Code</span></button></li>
+        <li><button type="button" aria-pressed="false" data-link="reddit.com/r/ObsidianMD"><i><img src="[[root]]img/apps/obsidian.webp" alt="" width="24" height="24"></i><span>Obsidian</span></button></li>
+      </ul>
+      <span class="pill click"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9l4.5 11 1.8-4.7L20 13.5zM9 3v2M3 9h2M4.8 4.8l1.4 1.4M13.2 4.8l-1.4 1.4M4.8 13.2l1.4-1.4"/></svg>{{Click}}</span>
+      <div class="card">
+        <button type="button" class="next" title="{{Show the next link}}">
+          <span class="text"><span class="app"></span> <b class="link"></b></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7l5 5-5 5"/></svg>
+        </button>
+        <dl class="rule">
+          <div><dt class="if"></dt><dd class="match"></dd></div>
+          <div><dt>{{open it in}}</dt><dd class="goal"></dd></div>
+        </dl>
+        <div class="rings" aria-hidden="true"></div>
+        <span class="badge"><img src="[[root]]img/mark.svg" alt="" width="20" height="21"></span>
+      </div>
+      <span class="pill open"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-8 8M10 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-3"/></svg>{{Open}}</span>
+      <ul class="to">
+        <li data-id="work"><i><img src="[[root]]img/apps/edge.webp" alt="" width="24" height="24"></i><span><strong>Work</strong><small>{{Edge, work profile}}</small></span></li>
+        <li data-id="steam"><i><img src="[[root]]img/apps/steam.webp" alt="" width="24" height="24"></i><span><strong>Steam</strong><small>{{The app itself}}</small></span></li>
+        <li data-id="personal"><i><img src="[[root]]img/apps/chrome.webp" alt="" width="24" height="24"></i><span><strong>Personal</strong><small>{{Chrome, as usual}}</small></span></li>
+        <li data-id="private"><i><img src="[[root]]img/apps/brave.webp" alt="" width="24" height="24"></i><span><strong>Brave</strong><small data-plain="{{As usual}}">{{In a private window}}</small></span></li>
+      </ul>
+      <p class="why" role="status"></p>
+    </section>
+
+    <section class="works wrap" aria-labelledby="works">
+      <h2 id="works">{{Finds your browsers and their profiles}}</h2>
+      <ul><li>Chrome</li><li>Edge</li><li>Firefox</li><li>Brave</li><li>Vivaldi</li><li>Opera</li><li>Zen</li></ul>
+    </section>
+
+    <section class="part wrap" aria-labelledby="see">
+      <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg></span>
+      <h2 id="see">{{See it on Windows}}</h2>
+      <p class="lead">{{Add a rule once and your links follow it.<br>Or choose yourself each time.}}</p>
+      <div class="scene" data-click="{{Click}}" data-hold="{{Shift and click}}" data-press="{{Press S}}">
+        <div class="desk" data-on="added code game" aria-hidden="true">
+          <div class="piece talk">
+            <div class="head"><img src="[[root]]img/apps/discord.webp" alt="" width="18" height="18">Discord</div>
+            <div class="say"><span>N</span><p><b>Nina</b>{{Can you look at this?}}<u class="to-code">github.com/kni9htmar3/betterlink</u></p></div>
+            <div class="say"><span>L</span><p><b>Leo</b>{{This one is on sale}}<u class="to-game">store.steampowered.com/app/620</u></p></div>
+          </div>
+          <div class="piece deck" lang="en">
+            <div class="head">Rules<span class="new"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add rule</span></div>
+            <div class="body">
+              <ol><li class="fresh"><span class="number"></span><span class="match">github.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</span></li><li><span class="number"></span><span class="match">atlassian.net</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18">Work</span></li><li><span class="number"></span><span class="match">reddit.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span></li><li><span class="number"></span><span class="match">spotify.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/spotify.webp" alt="" width="18" height="18">Spotify</span></li></ol>
+              <div class="form"><small>Website</small><span class="type"><em>github.com</em></span><small>Open it in</small><span class="picks"><span><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span><span class="choice"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</span></span><span class="confirm"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</span></div>
+            </div>
+          </div>
+          <div class="piece code" lang="en"><div class="head"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</div><span class="pane"><span class="idle"><strong>New tab</strong><s></s><s></s><s></s></span><span class="came"><strong>Betterlink</strong><small>github.com</small><s></s><s></s></span></span></div>
+          <div class="piece game" lang="en"><div class="head"><img src="[[root]]img/apps/steam.webp" alt="" width="18" height="18">Steam</div><span class="pane"><span class="idle"><strong>Library</strong><s></s><s></s><s></s></span><span class="came"><strong>Portal 2</strong><small>Store page</small><s></s><s></s></span></span></div>
+          <div class="quick" lang="en"><b>store.steampowered.com</b><span><img src="[[root]]img/apps/steam.webp" alt="" width="18" height="18">Open in Steam<kbd>S</kbd></span><span><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal<kbd>1</kbd></span><span><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave<kbd>2</kbd></span></div>
+          <span class="hand"><svg viewBox="0 0 22 24"><path d="M2 1.500v18.500l5-4.600 3.200 7 3.400-1.500-3.200-6.900h7.100z"/></svg><b></b></span>
+        </div>
+        <div class="acts">
+          <button type="button" data-act aria-pressed="false"><strong>{{Add a rule}}</strong><span>{{Once for a website or an app}}</span></button>
+          <button type="button" data-act aria-pressed="false"><strong>{{Click a link}}</strong><span>{{It opens where your rule says}}</span></button>
+          <button type="button" data-act aria-pressed="false"><strong>{{Or choose yourself}}</strong><span>{{Hold Shift to see the popup}}</span></button>
+          <button type="button" class="pause" aria-pressed="false" aria-label="{{Pause}}" title="{{Pause}}" hidden><svg class="icon bars" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.500v13l10.500-6.500z"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="part wrap" aria-labelledby="rules">
+        <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M4 12h9M4 17h9M16 7.5l1.5 1.5L20.5 6M16.5 15l4 4M20.5 15l-4 4"/></svg></span>
+        <h2 id="rules">{{You set the rules}}</h2>
+        <p class="lead">{{Send links by website, by the app you clicked in, or both. Limit a rule to certain days and hours, use a private window, or block a site.}}</p>
+      <div class="sets" role="group" aria-label="{{Example rules}}"><button type="button" data-set="mixed" aria-pressed="true">{{A bit of everything}}</button><button type="button" data-set="work" aria-pressed="false">{{Work and private}}</button><button type="button" data-set="gaming" aria-pressed="false">{{Gaming}}</button><button type="button" data-set="developer" aria-pressed="false">{{Development}}</button></div>
+      <div class="window" role="group" lang="en" aria-label="The rules page in Betterlink, to try out">
+        <div class="bar" aria-hidden="true">
+          <svg class="logo-mark" viewBox="0 0 719.11 124" width="104" height="18"><use href="#logo"/></svg>
+          <span class="find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search or jump to<small>Ctrl K</small></span>
+          <span class="buttons"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+        </div>
+        <div class="side" aria-hidden="true"><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M458.62-138.63Q450-147.25 450-160v-160q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q510-332.75 510-320v50h290q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q812.75-210 800-210H510v50q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Z"/><path d="M160-210q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q147.25-270 160-270h160q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q332.75-210 320-210H160Z"/><path d="M298.62-378.63Q290-387.25 290-400v-50H160q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q147.25-510 160-510h130v-50q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q350-572.75 350-560v160q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Z"/><path d="M480-450q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q467.25-510 480-510h320q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q812.75-450 800-450H480Z"/><path d="M618.62-618.63Q610-627.25 610-640v-160q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q670-812.75 670-800v50h130q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q812.75-690 800-690H670v50q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Z"/><path d="M160-690q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q147.25-750 160-750h320q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q492.75-690 480-690H160Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M700-217.23V-144q0 12.77-8.62 21.38Q682.77-114 670-114t-21.38-8.62Q640-131.23 640-144v-127.54q0-20.38 14.04-34.42Q668.08-320 688.46-320H816q12.77 0 21.38 8.62Q846-302.77 846-290t-8.62 21.38Q828.77-260 816-260h-74.23l107.31 107.31q8.3 8.3 8.3 20.57t-8.3 21.2q-8.93 9.3-21.39 9.11-12.46-.19-21.38-9.11L700-217.23Z"/><path d="M480-100q-78.77 0-148.11-29.96-69.35-29.96-120.66-81.27-51.31-51.31-81.27-120.66Q100-401.23 100-480q0-78.77 29.96-148.11 29.96-69.35 81.27-120.66 51.31-51.31 120.66-81.27Q401.23-860 480-860q78.77 0 148.11 29.96 69.35 29.96 120.66 81.27 51.31 51.31 81.27 120.66Q860-558.77 860-480q0 10.38-.5 22.38-.5 12-1.89 22.39-1.61 12.77-10.73 20.15-9.11 7.39-22.5 7.39-11.77 0-20.07-10.16-8.31-10.15-6.69-22.3 2-10.39 2.19-19.93.19-9.54.19-19.92 0-21.92-2.88-43.65-2.89-21.74-9.04-43.27h-148.7q3.77 21.53 5.47 43.27 1.69 21.73 1.69 43.65 0 10.38-.19 22.08-.2 11.69-1.2 22.07-1.61 12.77-10.54 20.46-8.92 7.7-21.69 7.7-11.77 0-20.57-9.54-8.81-9.54-7.2-21.69 1-10.39 1.2-20.54.19-10.16.19-20.54 0-21.92-1.69-43.65-1.7-21.74-5.46-43.27H380.61q-3.76 21.53-5.46 43.27-1.69 21.73-1.69 43.65 0 21.92 1.69 43.65 1.7 21.74 5.46 43.27h117.08q12.77 0 21.39 8.62 8.61 8.61 8.61 21.38t-8.61 21.39q-8.62 8.61-21.39 8.61H394.38q13.16 47.23 34.27 90.58 21.12 43.35 51.35 81.65 10.77 0 21.54.12 10.77.11 21.15-1.27 12.39-1.62 20.69 6.38 8.31 8 8.31 20.39 0 13.38-6.88 22.31-6.89 8.92-19.66 10.53-10.38 1.39-22.38 1.89-12 .5-22.77.5ZM171.92-393.08h148.7q-3.77-21.53-5.47-43.27-1.69-21.73-1.69-43.65 0-21.92 1.69-43.65 1.7-21.74 5.47-43.27h-148.7q-6.15 21.53-9.04 43.27Q160-501.92 160-480q0 21.92 2.88 43.65 2.89 21.74 9.04 43.27Zm230.62 222q-24.15-37.46-41.5-78.15-17.35-40.69-28.27-83.85H197.08q31.3 61.77 84.92 104.23 53.62 42.47 120.54 57.77ZM197.08-626.92h135.69q10.15-43.54 27.31-84.23 17.15-40.7 42.46-77.77-67.31 14.92-120.73 57.38-53.43 42.46-84.73 104.62Zm197.3 0h171.24q-12.77-47.23-34.47-90.19-21.69-42.97-51.15-82.04-29.85 38.3-51.35 81.65-21.5 43.35-34.27 90.58Zm232.85 0h135.69q-31.3-62.16-84.73-104.81-53.42-42.66-120.73-57.19 24.15 37.46 40.92 78.34 16.77 40.89 28.85 83.66Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M212.31-140Q182-140 161-161q-21-21-21-51.31v-535.38Q140-778 161-799q21-21 51.31-21h222.3q12.77 0 21.39 8.62 8.61 8.61 8.61 21.38T456-768.62q-8.62 8.62-21.39 8.62h-222.3q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v535.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h535.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-222.3q0-12.77 8.62-21.39 8.61-8.61 21.38-8.61t21.38 8.61q8.62 8.62 8.62 21.39v222.3Q820-182 799-161q-21 21-51.31 21H212.31ZM760-717.85 409.85-367.69q-8.31 8.3-20.89 8.5-12.57.19-21.27-8.5-8.69-8.7-8.69-21.08 0-12.38 8.69-21.08L717.85-760H590q-12.77 0-21.38-8.62Q560-777.23 560-790t8.62-21.38Q577.23-820 590-820h193.84q15.47 0 25.81 10.35Q820-799.31 820-783.84V-590q0 12.77-8.62 21.38Q802.77-560 790-560t-21.38-8.62Q760-577.23 760-590v-127.85Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M212.31-527.31q-30.31 0-51.31-21-21-21-21-51.31v-148.07Q140-778 161-799q21-21 51.31-21h535.38Q778-820 799-799q21 21 21 51.31v148.07q0 30.31-21 51.31-21 21-51.31 21H212.31Zm0-60h535.38q5.39 0 8.85-3.46t3.46-8.85v-148.07q0-5.39-3.46-8.85t-8.85-3.46H212.31q-5.39 0-8.85 3.46t-3.46 8.85v148.07q0 5.39 3.46 8.85t8.85 3.46Z"/><path d="M212.31-140Q182-140 161-161q-21-21-21-51.31V-360q0-30.31 21-51.31 21-21 51.31-21h535.38q30.31 0 51.31 21 21 21 21 51.31v147.69Q820-182 799-161q-21 21-51.31 21H212.31Zm0-60h535.38q5.39 0 8.85-3.46t3.46-8.85V-360q0-5.39-3.46-8.85t-8.85-3.46H212.31q-5.39 0-8.85 3.46T200-360v147.69q0 5.39 3.46 8.85t8.85 3.46Z"/></svg></span><span class=on><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="m674.23-284-83.31 83.31q-8.31 8.3-20.69 8.11-12.38-.19-20.69-8.5t-8.31-20.88q0-12.58 8.31-20.89l82.92-82.92-83.31-83.31q-8.3-8.31-8.11-20.88.19-12.58 8.5-20.89 8.31-8.3 20.88-8.3 12.58 0 20.89 8.3l82.92 83.31 83.31-83.31q8.31-8.3 20.88-8.3 12.58 0 20.89 8.3 8.3 8.31 8.3 20.89 0 12.57-8.3 20.88L716-325.77l83.31 83.31q8.3 8.31 8.3 20.69t-8.3 20.69q-8.31 8.31-20.89 8.31-12.57 0-20.88-8.31L674.23-284Z"/><path d="M648.61-611.08L797.54-760q8.92-8.92 21.07-8.81 12.16.12 21.08 9.43 8.31 8.92 8.31 21.07 0 12.16-8.31 21.08L674.92-551.85Q664.08-541 649.61-541q-14.46 0-25.3-10.85l-81.77-81.77q-8.31-8.3-8.12-20.88.2-12.58 8.5-20.88 8.31-8.31 20.89-8.31 12.57 0 20.88 8.31l63.92 64.3Z"/><path d="M130-357.69h280q12.77 0 21.38 8.61 8.62 8.62 8.62 21.39 0 12.77-8.62 21.38-8.61 8.62-21.38 8.62H130q-12.77 0-21.38-8.62-8.62-8.61-8.62-21.38t8.62-21.39q8.61-8.61 21.38-8.61Z"/><path d="M130-662.31h280q12.77 0 21.38 8.62 8.62 8.61 8.62 21.38t-8.62 21.39q-8.61 8.61-21.38 8.61H130q-12.77 0-21.38-8.61-8.62-8.62-8.62-21.39 0-12.77 8.62-21.38 8.61-8.62 21.38-8.62Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-100q-137.38 0-241.46-85.08-104.08-85.08-130.85-216.61-2.84-12.77 4.85-22.81 7.69-10.04 20.46-11.65 12.77-1.62 22.5 6.07t13.19 20.46Q193-300.77 279.65-230.38 366.31-160 480-160q134 0 227-93t93-227q0-134-93-227t-227-93q-90.23 0-166.04 46.35-75.81 46.34-116.88 127.11h88.31q12.74 0 21.37 8.63 8.62 8.63 8.62 21.39 0 12.75-8.62 21.37-8.63 8.61-21.37 8.61h-123.5q-19.97 0-31.78-16.15-11.8-16.16-4.8-34.23 41.61-108.77 138.27-175.93Q360.23-860 480-860q78.85 0 148.2 29.92t120.65 81.21q51.3 51.29 81.22 120.63Q860-558.9 860-480.07q0 78.84-29.93 148.21-29.92 69.37-81.22 120.68T628.2-129.93Q558.85-100 480-100Z"/><path d="M510-492.15l100 100.38q8.31 8.18 8.31 20.82T610-349.81q-8.31 8.5-21.08 8.31-12.77-.19-21.07-8.5L460.96-456.89q-5.73-5.73-8.34-12.35-2.62-6.62-2.62-13.68v-152.46q0-12.75 8.63-21.38 8.63-8.62 21.38-8.62 12.76 0 21.37 8.62 8.62 8.63 8.62 21.38v143.23Z"/></svg></span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></span></div>
+        <div class="page rules-page">
+          <div class="title">
+            <div><strong class="name">Rules</strong><p>Send certain links to certain browsers. If several rules match, the top one decides.</p></div>
+            <button type="button" class="primary add" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add rule</button>
+          </div>
+          <form class="editor" hidden>
+            <label class="field">Website<input type="text" name="site" placeholder="github.com" autocomplete="off" spellcheck="false" maxlength="60"></label>
+            <fieldset><legend>Open it in</legend><label><input type="radio" name="to" value="work" checked><span><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18">Work</span></label><label><input type="radio" name="to" value="personal"><span><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span></label><label><input type="radio" name="to" value="private"><span><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</span></label></fieldset>
+            <button class="primary">Add</button>
+            <p class="problem" role="alert"></p>
+          </form>
+          <div class="tester">
+            <input class="url" type="text" value="acme.atlassian.net/WEB-218" aria-label="Paste a link to see where it opens" placeholder="Paste a link to see where it opens" autocomplete="off" spellcheck="false">
+            <input class="source" type="text" aria-label="From which app" placeholder="from any app" autocomplete="off" spellcheck="false">
+            <p class="result" role="status"></p>
+          </div>
+          <ol class="list">
+            <li data-id="atlassian" data-kind="site" data-match="atlassian.net" data-to="work">
+              <button type="button" class="grip" aria-label="Move the rule for atlassian.net. Use the arrow keys."><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" stroke-width="2.5"/></svg></button>
+              <span class="number"></span>
+              <span class="what"><span class="match site">atlassian.net</span></span>
+              <span class="wire"></span>
+              <span class="place"><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18">Work</span>
+              <button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Use the rule for atlassian.net"></button>
+              <button type="button" class="delete" aria-label="Delete the rule for atlassian.net"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+            </li>
+            <li data-id="steam" data-kind="site" data-match="steampowered.com" data-to="steam">
+              <button type="button" class="grip" aria-label="Move the rule for steampowered.com. Use the arrow keys."><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" stroke-width="2.5"/></svg></button>
+              <span class="number"></span>
+              <span class="what"><span class="match site">steampowered.com</span></span>
+              <span class="wire"></span>
+              <span class="place"><img src="[[root]]img/apps/steam.webp" alt="" width="18" height="18">Steam</span>
+              <button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Use the rule for steampowered.com"></button>
+              <button type="button" class="delete" aria-label="Delete the rule for steampowered.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+            </li>
+            <li data-id="spotify" data-kind="site" data-match="spotify.com" data-to="spotify">
+              <button type="button" class="grip" aria-label="Move the rule for spotify.com. Use the arrow keys."><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" stroke-width="2.5"/></svg></button>
+              <span class="number"></span>
+              <span class="what"><span class="match site">spotify.com</span></span>
+              <span class="wire"></span>
+              <span class="place"><img src="[[root]]img/apps/spotify.webp" alt="" width="18" height="18">Spotify</span>
+              <button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Use the rule for spotify.com"></button>
+              <button type="button" class="delete" aria-label="Delete the rule for spotify.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+            </li>
+            <li data-id="vscode" data-kind="app" data-match="VS Code" data-to="personal">
+              <button type="button" class="grip" aria-label="Move the rule for VS Code. Use the arrow keys."><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" stroke-width="2.5"/></svg></button>
+              <span class="number"></span>
+              <span class="what"><span class="match app">VS Code</span></span>
+              <span class="wire"></span>
+              <span class="place"><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span>
+              <button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Use the rule for VS Code"></button>
+              <button type="button" class="delete" aria-label="Delete the rule for VS Code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+            </li>
+            <li data-id="reddit" data-kind="site" data-match="reddit.com" data-to="private">
+              <button type="button" class="grip" aria-label="Move the rule for reddit.com. Use the arrow keys."><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01" stroke-width="2.5"/></svg></button>
+              <span class="number"></span>
+              <span class="what"><span class="match site">reddit.com</span><small><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="3"/><circle cx="16.5" cy="15.5" r="3"/><path d="M10.5 15c1-.7 2-.7 3 0M3.5 10h17M6.5 10l1.3-4.5h8.4L17.5 10"/></svg>Private window</small></span>
+              <span class="wire"></span>
+              <span class="place"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</span>
+              <button type="button" class="toggle" role="switch" aria-checked="true" aria-label="Use the rule for reddit.com"></button>
+              <button type="button" class="delete" aria-label="Delete the rule for reddit.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg></button>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <p class="try" data-between="{{%1 from %2}}">{{Try a link:}} <button type="button" data-url="store.steampowered.com" data-app="">store.steampowered.com</button> <button type="button" data-url="localhost:3000" data-app="VS Code">{{localhost:3000 from VS Code}}</button> <button type="button" data-url="reddit.com/r/whatisthis" data-app="">reddit.com/r/whatisthis</button> <button type="button" data-url="en.wikipedia.org" data-app="">en.wikipedia.org</button></p>
+      <p class="note">{{This is a working copy of the page in the app. Type another link, move a rule with its dots, or switch one off.}}</p>
+      <p class="note changed" hidden>{{Your change also counts in the picture at the top.}} <a href="#how">{{See it there}}</a></p>
+    </section>
+
+    <section class="part wrap" aria-labelledby="popup">
+        <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9l4.5 11 1.8-4.7L20 13.5zM9 3v2M3 9h2M4.8 4.8l1.4 1.4M13.2 4.8l-1.4 1.4M4.8 13.2l1.4-1.4"/></svg></span>
+        <h2 id="popup">{{Or choose as you click}}</h2>
+        <p class="lead">{{Hold <kbd>Shift</kbd> while you click a link in any app. A small popup opens next to the cursor, and one key sends the link on.}}</p>
+      <div class="duo">
+        <div class="stage">
+          <div class="popup" role="group" lang="en" aria-label="The popup, to try out">
+            <div class="address"><span><b>store.steampowered.com</b>/app/620/Portal_2/</span><button type="button" data-do="qr" aria-pressed="false">QR</button><button type="button" data-do="copy">Copy link</button></div>
+            <div class="choices">
+              <button type="button" data-key="S" data-name="Steam"><img src="[[root]]img/apps/steam.webp" alt="" width="20" height="20"><span>Open in Steam</span><kbd>S</kbd></button>
+              <button type="button" data-key="1" data-name="Personal"><img src="[[root]]img/apps/chrome.webp" alt="" width="20" height="20"><span>Personal</span><kbd>1</kbd></button>
+              <button type="button" data-key="2" data-name="Work"><img src="[[root]]img/apps/edge.webp" alt="" width="20" height="20"><span>Work</span><kbd>2</kbd></button>
+              <button type="button" data-key="3" data-name="Brave"><img src="[[root]]img/apps/brave.webp" alt="" width="20" height="20"><span>Brave</span><kbd>3</kbd></button>
+            </div>
+            <img class="qr" src="[[root]]img/qr.svg" alt="QR code of the link" width="160" height="160" hidden>
+            <div class="always">Always for<button type="button" data-do="site" aria-pressed="false">this site</button><button type="button" data-do="app" aria-pressed="false">this app</button><button type="button" data-do="private" aria-pressed="false">Private</button></div>
+          </div>
+          <p class="said" role="status" data-opens="{{The link opens in %1.}}" data-private="{{It uses a private window.}}" data-site="{{From now on, always for this site.}}" data-app="{{From now on, always for this app.}}" data-copy="{{This copies the link and closes the popup.}}">{{Click in the popup, or press its keys}}</p>
+        </div>
+        <dl class="keys">
+          <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>S</kbd></dt><dd>{{Open it where that key is shown}}</dd></div>
+          <div><dt><kbd>Tab</kbd></dt><dd>{{Always do this for the site or app}}</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>P</kbd></dt><dd>{{Use a private window}}</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>Q</kbd></dt><dd>{{Show a QR code for your phone}}</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>C</kbd></dt><dd>{{Copy the link}}</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="part wrap" aria-labelledby="spaces">
+        <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8.5" width="11.5" height="11.5" rx="3"/><path d="M8.5 5.5V5a1.5 1.5 0 0 1 1.5-1.5h8A2.5 2.5 0 0 1 20.5 6v8a1.5 1.5 0 0 1-1.5 1.5h-.5"/></svg></span>
+        <h2 id="spaces">{{A space for each part of your day}}</h2>
+        <p class="lead">{{Each space has its own browsers, popup, rules and history. Switch with a key, from the notification area, or let a schedule do it.}}</p>
+      <div class="picker" role="group" aria-label="{{Space}}" data-space="work">
+        <svg class="fork" viewBox="0 0 900 72" aria-hidden="true">
+          <path d="M450 0V72M450 0V16Q450 36 430 36H170Q150 36 150 56V72M450 16Q450 36 470 36H730Q750 36 750 56V72"/>
+          <path class="on-work" d="M450 0V16Q450 36 430 36H170Q150 36 150 56V72"/>
+          <path class="on-gaming" d="M450 0V72"/>
+          <path class="on-home" d="M450 0V16Q450 36 470 36H730Q750 36 750 56V72"/>
+        </svg>
+        <button type="button" class="blue" aria-pressed="true" aria-controls="space-work" data-id="work"><i><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="11.5" rx="2.5"/><path d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8M4 13h16"/></svg></i>{{Work}}</button>
+        <button type="button" class="violet" aria-pressed="false" aria-controls="space-gaming" data-id="gaming"><i><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7.5h8a5 5 0 0 1 4.9 6l-.5 2.6a2.2 2.2 0 0 1-3.9 1L15 15H9l-1.5 2.1a2.2 2.2 0 0 1-3.9-1l-.5-2.6a5 5 0 0 1 4.9-6zM8.5 10v3M7 11.5h3M15.5 10.5h.01M17 12.5h.01"/></svg></i>{{Gaming}}</button>
+        <button type="button" class="green" aria-pressed="false" aria-controls="space-home" data-id="home"><i><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11L12 4.5 19.5 11M6.5 9.5V19h11V9.5M10 19v-5h4v5"/></svg></i>{{Home}}</button>
+      </div>
+      <div class="screen">
+        <div class="space" id="space-work">
+          <div><p>{{Browsers and apps}}</p><span class="place"><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18">Work</span><span class="place"><img src="[[root]]img/apps/teams.webp" alt="" width="18" height="18">Teams</span></div>
+          <div><p>{{Rules}}</p><span class="line"><span>atlassian.net</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18">Work</span></span><span class="line"><span>teams.microsoft.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/teams.webp" alt="" width="18" height="18">Teams</span></span></div>
+          <div><p>{{Switches on}}</p><span class="when"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>{{Mon to Fri, 9:00 to 17:00}}</span></div>
+        </div>
+        <div class="space" id="space-gaming" hidden>
+          <div><p>{{Browsers and apps}}</p><span class="place"><img src="[[root]]img/apps/steam.webp" alt="" width="18" height="18">Steam</span><span class="place"><img src="[[root]]img/apps/discord.webp" alt="" width="18" height="18">Discord</span><span class="place"><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span></div>
+          <div><p>{{Rules}}</p><span class="line"><span>steampowered.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/steam.webp" alt="" width="18" height="18">Steam</span></span><span class="line"><span>discord.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/discord.webp" alt="" width="18" height="18">Discord</span></span></div>
+          <div><p>{{Switches on}}</p><span class="when"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9l4.5 11 1.8-4.7L20 13.5zM9 3v2M3 9h2M4.8 4.8l1.4 1.4M13.2 4.8l-1.4 1.4M4.8 13.2l1.4-1.4"/></svg>{{When you pick it}}</span></div>
+        </div>
+        <div class="space" id="space-home" hidden>
+          <div><p>{{Browsers and apps}}</p><span class="place"><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span><span class="place"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</span><span class="place"><img src="[[root]]img/apps/spotify.webp" alt="" width="18" height="18">Spotify</span></div>
+          <div><p>{{Rules}}</p><span class="line"><span>spotify.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/spotify.webp" alt="" width="18" height="18">Spotify</span></span><span class="line"><span>reddit.com</span><span class="wire"></span><span class="place"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</span></span></div>
+          <div><p>{{Switches on}}</p><span class="when"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>{{The rest of the time}}</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="part wrap" aria-labelledby="extension">
+        <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 9.5h17M7 7.3h.01M9.5 7.3h.01"/></svg></span>
+        <h2 id="extension">{{Inside your browser too}}</h2>
+        <p class="lead">{{Windows only asks Betterlink about links you click in other programs. The browser extension covers the rest.}}</p>
+      <div class="browser" role="group" lang="en" aria-label="The extension in a browser, to try out">
+        <div class="strip" aria-hidden="true"><span><img src="[[root]]img/apps/chrome.webp" alt="" width="16" height="16">Reddit</span></div>
+        <div class="address-bar">
+          <span class="lock" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+          <span class="where">www.reddit.com/r/whatisthis</span>
+          <button type="button" class="badge-button" aria-label="Betterlink" aria-expanded="true" aria-controls="panel"><img src="[[root]]img/icon.svg" alt="" width="22" height="22"></button>
+        </div>
+        <div class="webpage">
+          <div class="post" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+          <div class="panel" id="panel">
+            <div class="tabs" role="tablist" aria-label="Betterlink">
+              <button type="button" role="tab" id="tab-open" aria-controls="panel-open" aria-selected="true">Open</button>
+              <button type="button" role="tab" id="tab-website" aria-controls="panel-website" aria-selected="false" tabindex="-1">Website</button>
+              <button type="button" role="tab" id="tab-spaces" aria-controls="panel-spaces" aria-selected="false" tabindex="-1">Spaces</button>
+              <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Settings</button>
+            </div>
+            <div role="tabpanel" id="panel-open" aria-labelledby="tab-open">
+              <p class="host"><strong>www.reddit.com</strong><small>/r/whatisthis</small></p>
+              <p class="callout"><span>Your rules open this in Brave</span><button type="button" data-open="Brave">Move it</button></p>
+              <div class="rows"><button type="button" class="pick" data-open="Work"><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18"><span>Work</span></button><button type="button" class="pick" data-open="Brave"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18"><span>Brave</span></button></div>
+              <div class="option"><span>Private window</span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Private window" data-switch="private"></button></div>
+              <div class="option"><span>Close it here afterwards</span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Close it here afterwards" data-switch="close"></button></div>
+            </div>
+            <div role="tabpanel" id="panel-website" aria-labelledby="tab-website" hidden>
+              <p class="host"><strong>reddit.com</strong><small class="now">Your rule opens it in Brave</small></p>
+              <p class="legend">Always open it in</p>
+              <div class="rows"><button type="button" class="pick" aria-pressed="false" data-pick="site" data-name=""><span class="dot"></span><span>No rule</span></button><button type="button" class="pick" aria-pressed="false" data-pick="site" data-name="Personal"><span class="dot"></span><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18"><span>Personal</span></button><button type="button" class="pick" aria-pressed="false" data-pick="site" data-name="Work"><span class="dot"></span><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18"><span>Work</span></button><button type="button" class="pick" aria-pressed="true" data-pick="site" data-name="Brave"><span class="dot"></span><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18"><span>Brave</span></button></div>
+              <div class="option"><span>Leave this website alone<small>Here, no rule moves its links or its pages</small></span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Leave this website alone"></button></div>
+            </div>
+            <div role="tabpanel" id="panel-spaces" aria-labelledby="tab-spaces" hidden>
+              <div class="rows"><button type="button" class="pick" aria-pressed="false" data-pick="space" data-name="Work"><span class="dot"></span><span>Work</span></button><button type="button" class="pick" aria-pressed="false" data-pick="space" data-name="Gaming"><span class="dot"></span><span>Gaming</span></button><button type="button" class="pick" aria-pressed="true" data-pick="space" data-name="Home"><span class="dot"></span><span>Home</span></button></div>
+            </div>
+            <div role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
+              <div class="option"><span>Use my rules for links I click<small>Only if they lead to another website</small></span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Use my rules for links I click"></button></div>
+              <div class="option"><span>And for addresses I type<small>Bookmarks, too</small></span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="And for addresses I type"></button></div>
+              <div class="option"><span><kbd>Alt</kbd> + click to choose<small>Shows the popup next to the link</small></span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Alt + click to choose"></button></div>
+              <div class="option"><span>Mark pages that belong elsewhere<small>On the button in the toolbar</small></span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Mark pages that belong elsewhere"></button></div>
+              <div class="option"><span>Remove tracking from addresses<small>Such as utm_source, before a page opens</small></span><button type="button" class="toggle" role="switch" aria-checked="false" aria-label="Remove tracking from addresses"></button></div>
+            </div>
+            <p class="done" role="status"></p>
+          </div>
+        </div>
+      </div>
+      <ul class="three">
+        <li><strong>{{Send it on}}</strong>{{Move a link, a page or a group of tabs to another browser or app.}}</li>
+        <li><strong>{{See the rule}}</strong>{{Check which rule counts for the website you are on, and change it there.}}</li>
+        <li><strong>{{Use your rules}}</strong>{{Let them count for links you click and addresses you type. Off until you turn it on.}}</li>
+      </ul>
+      <!-- Once the extension is in the Chrome Web Store, put its link here instead of this paragraph. -->
+      <p class="note">{{It comes with Betterlink, and you add it by hand.}} <a href="[[github]]#browser-extension">{{See how to add it}}</a></p>
+    </section>
+
+    <section class="part wrap" aria-labelledby="private">
+        <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>
+        <h2 id="private">{{It stays on your computer}}</h2>
+        <p class="lead">{{There is no account and no tracking. Your rules and history are files on your PC. Search the history, delete a day, or turn it off.}}</p>
+      <div class="window" role="group" lang="en" aria-label="The history page in Betterlink, to try out">
+        <div class="bar" aria-hidden="true">
+          <svg class="logo-mark" viewBox="0 0 719.11 124" width="104" height="18"><use href="#logo"/></svg>
+          <span class="find"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Search or jump to<small>Ctrl K</small></span>
+          <span class="buttons"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+        </div>
+        <div class="side" aria-hidden="true"><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M458.62-138.63Q450-147.25 450-160v-160q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q510-332.75 510-320v50h290q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q812.75-210 800-210H510v50q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Z"/><path d="M160-210q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q147.25-270 160-270h160q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q332.75-210 320-210H160Z"/><path d="M298.62-378.63Q290-387.25 290-400v-50H160q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q147.25-510 160-510h130v-50q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q350-572.75 350-560v160q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Z"/><path d="M480-450q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q467.25-510 480-510h320q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q812.75-450 800-450H480Z"/><path d="M618.62-618.63Q610-627.25 610-640v-160q0-12.75 8.63-21.37 8.63-8.63 21.38-8.63 12.76 0 21.37 8.63Q670-812.75 670-800v50h130q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q812.75-690 800-690H670v50q0 12.75-8.63 21.37-8.63 8.63-21.38 8.63-12.76 0-21.37-8.63Z"/><path d="M160-690q-12.75 0-21.37-8.63-8.63-8.63-8.63-21.38 0-12.76 8.63-21.37Q147.25-750 160-750h320q12.75 0 21.37 8.63 8.63 8.63 8.63 21.38 0 12.76-8.63 21.37Q492.75-690 480-690H160Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M700-217.23V-144q0 12.77-8.62 21.38Q682.77-114 670-114t-21.38-8.62Q640-131.23 640-144v-127.54q0-20.38 14.04-34.42Q668.08-320 688.46-320H816q12.77 0 21.38 8.62Q846-302.77 846-290t-8.62 21.38Q828.77-260 816-260h-74.23l107.31 107.31q8.3 8.3 8.3 20.57t-8.3 21.2q-8.93 9.3-21.39 9.11-12.46-.19-21.38-9.11L700-217.23Z"/><path d="M480-100q-78.77 0-148.11-29.96-69.35-29.96-120.66-81.27-51.31-51.31-81.27-120.66Q100-401.23 100-480q0-78.77 29.96-148.11 29.96-69.35 81.27-120.66 51.31-51.31 120.66-81.27Q401.23-860 480-860q78.77 0 148.11 29.96 69.35 29.96 120.66 81.27 51.31 51.31 81.27 120.66Q860-558.77 860-480q0 10.38-.5 22.38-.5 12-1.89 22.39-1.61 12.77-10.73 20.15-9.11 7.39-22.5 7.39-11.77 0-20.07-10.16-8.31-10.15-6.69-22.3 2-10.39 2.19-19.93.19-9.54.19-19.92 0-21.92-2.88-43.65-2.89-21.74-9.04-43.27h-148.7q3.77 21.53 5.47 43.27 1.69 21.73 1.69 43.65 0 10.38-.19 22.08-.2 11.69-1.2 22.07-1.61 12.77-10.54 20.46-8.92 7.7-21.69 7.7-11.77 0-20.57-9.54-8.81-9.54-7.2-21.69 1-10.39 1.2-20.54.19-10.16.19-20.54 0-21.92-1.69-43.65-1.7-21.74-5.46-43.27H380.61q-3.76 21.53-5.46 43.27-1.69 21.73-1.69 43.65 0 21.92 1.69 43.65 1.7 21.74 5.46 43.27h117.08q12.77 0 21.39 8.62 8.61 8.61 8.61 21.38t-8.61 21.39q-8.62 8.61-21.39 8.61H394.38q13.16 47.23 34.27 90.58 21.12 43.35 51.35 81.65 10.77 0 21.54.12 10.77.11 21.15-1.27 12.39-1.62 20.69 6.38 8.31 8 8.31 20.39 0 13.38-6.88 22.31-6.89 8.92-19.66 10.53-10.38 1.39-22.38 1.89-12 .5-22.77.5ZM171.92-393.08h148.7q-3.77-21.53-5.47-43.27-1.69-21.73-1.69-43.65 0-21.92 1.69-43.65 1.7-21.74 5.47-43.27h-148.7q-6.15 21.53-9.04 43.27Q160-501.92 160-480q0 21.92 2.88 43.65 2.89 21.74 9.04 43.27Zm230.62 222q-24.15-37.46-41.5-78.15-17.35-40.69-28.27-83.85H197.08q31.3 61.77 84.92 104.23 53.62 42.47 120.54 57.77ZM197.08-626.92h135.69q10.15-43.54 27.31-84.23 17.15-40.7 42.46-77.77-67.31 14.92-120.73 57.38-53.43 42.46-84.73 104.62Zm197.3 0h171.24q-12.77-47.23-34.47-90.19-21.69-42.97-51.15-82.04-29.85 38.3-51.35 81.65-21.5 43.35-34.27 90.58Zm232.85 0h135.69q-31.3-62.16-84.73-104.81-53.42-42.66-120.73-57.19 24.15 37.46 40.92 78.34 16.77 40.89 28.85 83.66Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M212.31-140Q182-140 161-161q-21-21-21-51.31v-535.38Q140-778 161-799q21-21 51.31-21h222.3q12.77 0 21.39 8.62 8.61 8.61 8.61 21.38T456-768.62q-8.62 8.62-21.39 8.62h-222.3q-4.62 0-8.46 3.85-3.85 3.84-3.85 8.46v535.38q0 4.62 3.85 8.46 3.84 3.85 8.46 3.85h535.38q4.62 0 8.46-3.85 3.85-3.84 3.85-8.46v-222.3q0-12.77 8.62-21.39 8.61-8.61 21.38-8.61t21.38 8.61q8.62 8.62 8.62 21.39v222.3Q820-182 799-161q-21 21-51.31 21H212.31ZM760-717.85 409.85-367.69q-8.31 8.3-20.89 8.5-12.57.19-21.27-8.5-8.69-8.7-8.69-21.08 0-12.38 8.69-21.08L717.85-760H590q-12.77 0-21.38-8.62Q560-777.23 560-790t8.62-21.38Q577.23-820 590-820h193.84q15.47 0 25.81 10.35Q820-799.31 820-783.84V-590q0 12.77-8.62 21.38Q802.77-560 790-560t-21.38-8.62Q760-577.23 760-590v-127.85Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M212.31-527.31q-30.31 0-51.31-21-21-21-21-51.31v-148.07Q140-778 161-799q21-21 51.31-21h535.38Q778-820 799-799q21 21 21 51.31v148.07q0 30.31-21 51.31-21 21-51.31 21H212.31Zm0-60h535.38q5.39 0 8.85-3.46t3.46-8.85v-148.07q0-5.39-3.46-8.85t-8.85-3.46H212.31q-5.39 0-8.85 3.46t-3.46 8.85v148.07q0 5.39 3.46 8.85t8.85 3.46Z"/><path d="M212.31-140Q182-140 161-161q-21-21-21-51.31V-360q0-30.31 21-51.31 21-21 51.31-21h535.38q30.31 0 51.31 21 21 21 21 51.31v147.69Q820-182 799-161q-21 21-51.31 21H212.31Zm0-60h535.38q5.39 0 8.85-3.46t3.46-8.85V-360q0-5.39-3.46-8.85t-8.85-3.46H212.31q-5.39 0-8.85 3.46T200-360v147.69q0 5.39 3.46 8.85t8.85 3.46Z"/></svg></span><span><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="m674.23-284-83.31 83.31q-8.31 8.3-20.69 8.11-12.38-.19-20.69-8.5t-8.31-20.88q0-12.58 8.31-20.89l82.92-82.92-83.31-83.31q-8.3-8.31-8.11-20.88.19-12.58 8.5-20.89 8.31-8.3 20.88-8.3 12.58 0 20.89 8.3l82.92 83.31 83.31-83.31q8.31-8.3 20.88-8.3 12.58 0 20.89 8.3 8.3 8.31 8.3 20.89 0 12.57-8.3 20.88L716-325.77l83.31 83.31q8.3 8.31 8.3 20.69t-8.3 20.69q-8.31 8.31-20.89 8.31-12.57 0-20.88-8.31L674.23-284Z"/><path d="M648.61-611.08L797.54-760q8.92-8.92 21.07-8.81 12.16.12 21.08 9.43 8.31 8.92 8.31 21.07 0 12.16-8.31 21.08L674.92-551.85Q664.08-541 649.61-541q-14.46 0-25.3-10.85l-81.77-81.77q-8.31-8.3-8.12-20.88.2-12.58 8.5-20.88 8.31-8.31 20.89-8.31 12.57 0 20.88 8.31l63.92 64.3Z"/><path d="M130-357.69h280q12.77 0 21.38 8.61 8.62 8.62 8.62 21.39 0 12.77-8.62 21.38-8.61 8.62-21.38 8.62H130q-12.77 0-21.38-8.62-8.62-8.61-8.62-21.38t8.62-21.39q8.61-8.61 21.38-8.61Z"/><path d="M130-662.31h280q12.77 0 21.38 8.62 8.62 8.61 8.62 21.38t-8.62 21.39q-8.61 8.61-21.38 8.61H130q-12.77 0-21.38-8.61-8.62-8.62-8.62-21.39 0-12.77 8.62-21.38 8.61-8.62 21.38-8.62Z"/></svg></span><span class=on><svg class="fill" viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-100q-137.38 0-241.46-85.08-104.08-85.08-130.85-216.61-2.84-12.77 4.85-22.81 7.69-10.04 20.46-11.65 12.77-1.62 22.5 6.07t13.19 20.46Q193-300.77 279.65-230.38 366.31-160 480-160q134 0 227-93t93-227q0-134-93-227t-227-93q-90.23 0-166.04 46.35-75.81 46.34-116.88 127.11h88.31q12.74 0 21.37 8.63 8.62 8.63 8.62 21.39 0 12.75-8.62 21.37-8.63 8.61-21.37 8.61h-123.5q-19.97 0-31.78-16.15-11.8-16.16-4.8-34.23 41.61-108.77 138.27-175.93Q360.23-860 480-860q78.85 0 148.2 29.92t120.65 81.21q51.3 51.29 81.22 120.63Q860-558.9 860-480.07q0 78.84-29.93 148.21-29.92 69.37-81.22 120.68T628.2-129.93Q558.85-100 480-100Z"/><path d="M510-492.15l100 100.38q8.31 8.18 8.31 20.82T610-349.81q-8.31 8.5-21.08 8.31-12.77-.19-21.07-8.5L460.96-456.89q-5.73-5.73-8.34-12.35-2.62-6.62-2.62-13.68v-152.46q0-12.75 8.63-21.38 8.63-8.62 21.38-8.62 12.76 0 21.37 8.62 8.62 8.63 8.62 21.38v143.23Z"/></svg></span><span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></span></div>
+        <div class="page history-page">
+          <div class="title">
+            <div><strong class="name">History</strong><p class="total">6 links</p></div>
+            <input type="text" class="filter" aria-label="Search links and apps" placeholder="Search links and apps" autocomplete="off" spellcheck="false">
+            <button type="button" class="plain clear"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>Clear all</button>
+          </div>
+          <div class="day"><strong>Today</strong><span class="count">6 links</span></div>
+          <ol class="log">
+            <li><time>04:42 PM</time><span class="went"><b>acme.atlassian.net</b>/WEB-218</span><span class="from-app">Outlook</span><span class="by"><a class="chip" href="#rules" data-rule="atlassian">Rule 1</a></span><span class="place"><img src="[[root]]img/apps/edge.webp" alt="" width="18" height="18">Work</span></li>
+            <li><time>04:21 PM</time><span class="went"><b>store.steampowered.com</b>/app/620/Portal_2/</span><span class="from-app">Discord</span><span class="by"><a class="chip" href="#rules" data-rule="steam">Rule 2</a></span><span class="place"><img src="[[root]]img/apps/steam.webp" alt="" width="18" height="18">Steam</span></li>
+            <li><time>04:00 PM</time><span class="went"><b>localhost:3000</b>/</span><span class="from-app">VS Code</span><span class="by"><a class="chip" href="#rules" data-rule="vscode">Rule 4</a></span><span class="place"><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span></li>
+            <li><time>03:39 PM</time><span class="went"><b>open.spotify.com</b>/playlist/focus</span><span class="from-app">Obsidian</span><span class="by"><a class="chip" href="#rules" data-rule="spotify">Rule 3</a></span><span class="place"><img src="[[root]]img/apps/spotify.webp" alt="" width="18" height="18">Spotify</span></li>
+            <li><time>03:18 PM</time><span class="went"><b>github.com</b>/KNI9HTMAR3/betterlink</span><span class="from-app">VS Code</span><span class="by">Popup</span><span class="place"><img src="[[root]]img/apps/brave.webp" alt="" width="18" height="18">Brave</span></li>
+            <li><time>02:57 PM</time><span class="went"><b>en.wikipedia.org</b>/wiki/Link</span><span class="from-app">Obsidian</span><span class="by">No rule</span><span class="place"><img src="[[root]]img/apps/chrome.webp" alt="" width="18" height="18">Personal</span></li>
+          </ol>
+          <p class="empty" hidden><span></span> <button type="button" class="plain again">Show them again</button></p>
+        </div>
+      </div>
+      <p class="note">{{Once a day Betterlink asks GitHub for a newer version. You can turn that off too.}} <a href="[[to:privacy/]]">{{Read the privacy policy}}</a></p>
+    </section>
+
+    <section class="part wrap" aria-labelledby="start">
+        <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg></span>
+        <h2 id="start">{{Get started}}</h2>
+        <p class="lead">{{It takes three steps and no administrator rights.}}</p>
+      <ol class="steps">
+        <li><strong>{{Install it}}</strong>{{Download the setup file and run it on 64-bit Windows.}}</li>
+        <li><strong>{{Pick your browsers}}</strong>{{Betterlink lists your browsers and profiles. Keep the ones you use.}}</li>
+        <li><strong>{{Make it the default}}</strong>{{Choose Betterlink for HTTP and HTTPS in Windows Settings.}}</li>
+      </ol>
+      [[get]]
+      <p class="note">{{Windows may warn you about the setup file, because it has no paid code-signing certificate.}} <a href="[[github]]">{{The source code is public.}}</a></p>
+    </section>
+
+    <section class="part wrap" aria-labelledby="guides">
+      <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-1.6-4.600-2-7.500-2v13c2.900 0 5.500.4 7.500 2 2-1.600 4.600-2 7.500-2V5c-2.900 0-5.500.4-7.500 2zM12 7v13"/></svg></span>
+      <h2 id="guides">{{Guides}}</h2>
+      <p class="lead">{{Short answers for common wishes, step by step.}}</p>
+      [[guidelist]]
+    </section>
+
+    <section class="part wrap" aria-labelledby="questions">
+      <span class="node"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4.6 2.5c-1 .7-1.6 1.2-1.6 2.5M12 17.5h.01"/></svg></span>
+      <h2 id="questions">{{Questions}}</h2>
+      <div class="questions">
+        <details><summary>{{How do I open links from one app in a certain browser?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{Add a rule for the app, such as Teams or Discord, and choose the browser. From then on every link you click in that app opens there. A rule for a website works the same way.}}</p></details>
+        <details><summary>{{Can it open links in a certain browser profile?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{Yes. Betterlink finds the profiles of your browsers and treats each one as its own place. So your work profile and your private profile can have different rules.}}</p></details>
+        <details><summary>{{Which browsers does it work with?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{Chrome, Edge, Firefox, Brave, Vivaldi, Opera and Zen are found by themselves. You can add any other browser with its program file.}}</p></details>
+        <details><summary>{{Does it work with safe links from Outlook and Teams?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{Yes. Your rules check the real address, and the browser still opens the safe one.}}</p></details>
+        <details><summary>{{Which Windows do I need?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{64-bit Windows 11, or Windows 10 from version 1809. So far Betterlink has been tested on Windows 11.}}</p></details>
+        <details><summary>{{Which languages does it come in?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{Thirteen: English, German, Spanish, French, Italian, Dutch, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and simplified Chinese. It follows the language of Windows, and you can change it in the settings.}}</p></details>
+        <details><summary>{{What does it cost?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{Nothing. Betterlink is open source under the MIT licence, without ads or an account.}}</p></details>
+        <details><summary>{{How do I go back to my old browser?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{Choose your browser as the default in Windows Settings again. You can uninstall Betterlink there too, and it asks whether to delete your settings and history.}}</p></details>
+        <details><summary>{{How is it different from similar apps?}}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></summary><p>{{It combines rules, a popup, spaces and a browser extension.}} <a href="[[to:compare/]]">{{See the comparison}}</a></p></details>
+      </div>
+    </section>
+    <div class="rail" aria-hidden="true"></div>
+    <div class="rail right" aria-hidden="true"></div>
+  

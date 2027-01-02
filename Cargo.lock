@@ -218,7 +218,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "betterlink-bridge"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "base64 0.23.1",
  "betterlink-core",
@@ -230,7 +230,7 @@ dependencies = [
 
 [[package]]
 name = "betterlink-core"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "indexmap",
  "regex",
@@ -246,7 +246,7 @@ dependencies = [
 
 [[package]]
 name = "betterlink-e2e"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "betterlink-core",
  "serde_json",
@@ -255,7 +255,7 @@ dependencies = [
 
 [[package]]
 name = "betterlink-settings"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "base64 0.23.1",
  "betterlink-core",
@@ -270,15 +270,16 @@ dependencies = [
 
 [[package]]
 name = "betterlink-shim"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "betterlink-core",
+ "windows 0.101.0",
  "winresource",
 ]
 
 [[package]]
 name = "betterlinkd"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "betterlink-core",
  "qrcodegen",

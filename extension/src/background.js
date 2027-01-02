@@ -1,7 +1,7 @@
 // Brings everything together: the menu, the shortcut, and messages from pages and
 // the panel. Firefox loads the other scripts by itself.
 if (typeof importScripts === 'function') {
-  importScripts('shared.js', 'betterlink.js', 'moving.js', 'hint.js', 'cleaning.js');
+  importScripts('texts.js', 'shared.js', 'betterlink.js', 'moving.js', 'hint.js', 'cleaning.js', 'containers.js');
 }
 
 const CLICKS = {
@@ -29,7 +29,7 @@ let syncing = Promise.resolve();
 /** Do exactly what is wanted and allowed. */
 function sync() {
   watchAddresses();
-  for (const run of [syncClicks, syncCleaning, markAgain]) {
+  for (const run of [syncClicks, syncCleaning, markAgain, syncContainers]) {
     syncing = syncing.then(run).catch((e) => console.warn(`Betterlink: ${e.message}`));
   }
   return syncing;
@@ -58,8 +58,8 @@ api.runtime.onInstalled.addListener(() => {
   const add = (id, title, contexts) =>
     api.contextMenus.create({ id, title, contexts });
   api.contextMenus.removeAll().then(() => {
-    add('link', 'Open link somewhere else…', ['link']);
-    add('page', 'Open this page somewhere else…', ['page']);
+    add('link', t('Open link somewhere else…'), ['link']);
+    add('page', t('Open this page somewhere else…'), ['page']);
   });
   sync();
 });
@@ -89,7 +89,7 @@ const FROM_PAGES = {
     ifAllowed(async () => {
       // Frames cannot see which page they are in.
       if (isLeftAlone(tab?.url, (await settings()).alone)) return false;
-      return ask({ type: 'check', url });
+      return ask({ type: 'check', url, container: containerOf(tab) });
     }),
   open: ({ url, wish }) => ifAllowed(() => open(url, wish === 'rules' ? 'rules' : 'ask')),
 };
@@ -99,10 +99,10 @@ async function change(message) {
   await markAgain();
 }
 const FROM_PANEL = {
-  state: ({ url }) => {
+  state: ({ url, container }) => {
     // The list in Betterlink may have changed.
     syncCleaning().catch((e) => console.warn(`Betterlink: ${e.message}`));
-    return ask({ type: 'state', url });
+    return ask({ type: 'state', url, container });
   },
   icon: ({ kind, key }) => ask({ type: 'icon', kind, key }),
   move: moveTabs,
@@ -110,6 +110,7 @@ const FROM_PANEL = {
   remember: ({ url, wish }) => change({ type: 'remember', url, wish }),
   forget: ({ key }) => change({ type: 'forget', key }),
   space: ({ key }) => change({ type: 'space', key }),
+  claim,
 };
 
 api.runtime.onMessage.addListener((message, sender, reply) => {

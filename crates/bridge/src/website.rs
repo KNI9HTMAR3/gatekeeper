@@ -1,5 +1,6 @@
 //! What the rules do with the website in the browser, and changing that.
 
+use betterlink_core::i18n::tr;
 use betterlink_core::{
     config::{Config, Rule, RuleKind},
     route::{self, Wish},
@@ -121,7 +122,7 @@ pub fn remembering(
     wish: &Wish,
     config: &Config,
 ) -> Result<Config, String> {
-    let pattern = domain(url).ok_or("There can be no rule for this address.")?;
+    let pattern = domain(url).ok_or(tr("There can be no rule for this address."))?;
     // Those it replaces. Otherwise they would count again once it is deleted.
     let space = &config.active_space().id;
     let is_old = |r: &Rule| {
@@ -151,12 +152,12 @@ pub fn remembering(
             ..rule
         },
         Wish::Ask => Rule { ask: true, ..rule },
-        Wish::Rules => return Err("A rule needs to know where to.".into()),
+        Wish::Rules => return Err(tr("A rule needs to know where to.").into()),
     };
     let next = config.with_remembered(rule);
     let decision = CompiledRules::new(&next.rules).evaluate(url, app, &next);
     if decision.target == Target::Block {
-        return Err("Another rule blocks this website. Change that one in Betterlink.".into());
+        return Err(tr("Another rule blocks this website. Change that one in Betterlink.").into());
     }
     Ok(next)
 }
@@ -165,7 +166,7 @@ pub fn remembering(
 pub fn forgetting(id: &str, config: &Config) -> Result<Config, String> {
     let is_it = |r: &Rule| r.id == id && is_simple(r, config);
     if !config.rules.iter().any(is_it) {
-        return Err("Change this rule in Betterlink.".into());
+        return Err(tr("Change this rule in Betterlink.").into());
     }
     let rules = config.rules.iter().filter(|r| !is_it(r)).cloned().collect();
     Ok(Config {

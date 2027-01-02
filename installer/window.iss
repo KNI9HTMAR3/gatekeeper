@@ -169,8 +169,8 @@ begin
     Exit;
   HasFailed := True;
   Track.Visible := False;
-  ShowText('Betterlink was not installed', Text);
-  ShowButtons('Try again', 'Close');
+  ShowText(T('Betterlink was not installed'), Text);
+  ShowButtons(T('Try again'), T('Close'));
 end;
 
 procedure ShowPage(PageID: Integer);
@@ -181,16 +181,16 @@ begin
   Track.Visible := (PageID = wpPreparing) or (PageID = wpInstalling);
   case PageID of
     wpReady: begin
-      ShowText('Every link in the right place', 'Betterlink opens each link in the right browser, profile or app.' + #13#10#13#10 + 'It installs for your user only. Your default browser changes only when you choose Betterlink in Windows Settings.');
-      ShowButtons('Install', 'Cancel');
+      ShowText(T('Every link in the right place'), T('Betterlink opens each link in the right browser, profile or app.') + #13#10#13#10 + T('It installs for your user only. Your default browser changes only when you choose Betterlink in Windows Settings.'));
+      ShowButtons(T('Install'), T('Cancel'));
     end;
     wpPreparing, wpInstalling: begin
-      ShowText('Installing', 'This takes a few seconds.');
+      ShowText(T('Installing'), T('This takes a few seconds.'));
       ShowButtons('', '');
     end;
     wpFinished: begin
-      ShowText('Betterlink is installed', 'Open it to choose your browsers and to make it your default for links.');
-      ShowButtons('Open Betterlink', 'Close');
+      ShowText(T('Betterlink is installed'), T('Open it to choose your browsers and to make it your default for links.'));
+      ShowButtons(T('Open Betterlink'), T('Close'));
     end;
   end;
 end;
@@ -401,9 +401,9 @@ begin
   Question := CreateCustomForm(ScaleX(QuestionWidth), ScaleY(QuestionHeight), False, False);
   try
     if WizardForm.CurPageID = wpInstalling then
-      DrawQuestion('Stop installing?', 'Betterlink is only partly installed. You can run this setup again at any time.', 'Keep installing', 'Stop')
+      DrawQuestion(T('Stop installing?'), T('Betterlink is only partly installed. You can run this setup again at any time.'), T('Keep installing'), T('Stop'))
     else
-      DrawQuestion('Leave setup?', 'Nothing has been changed yet. You can run this setup again at any time.', 'Stay', 'Leave');
+      DrawQuestion(T('Leave setup?'), T('Nothing has been changed yet. You can run this setup again at any time.'), T('Stay'), T('Leave'));
     Question.FlipAndCenterIfNeeded(True, WizardForm, False);
     IsLeaving := False;
     Question.ShowModal;
@@ -439,7 +439,7 @@ begin
   MoveAway(WizardForm.BackButton);
   MoveAway(WizardForm.CancelButton);
   WizardForm.NextButton.Default := False;
-  with NewKey(WizardForm, 'Continue') do begin
+  with NewKey(WizardForm, T('Continue')) do begin
     Default := True;
     OnClick := @EnterInSetup;
   end;

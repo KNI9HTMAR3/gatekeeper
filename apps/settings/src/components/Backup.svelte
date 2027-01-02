@@ -1,5 +1,6 @@
 <!-- Moves the settings to another computer or back from a file. -->
 <script lang="ts">
+  import { t } from '../lib/i18n';
   import { api } from '../lib/api';
   import { store } from '../lib/store.svelte';
   import type { Config, Detected, DetectedApp, Incoming } from '../lib/types';
@@ -24,12 +25,12 @@
     run(async () => {
       const day = new Date().toLocaleDateString('sv');
       const file = await api.exportSettings(store.draft, `betterlink-settings-${day}.json`);
-      if (file) store.notify(`Saved to ${file}`);
+      if (file) store.notify(t('Saved to {0}', file));
     });
 
   const open = (file: File) =>
     run(async () => {
-      if (file.size > MAX_BYTES) throw new Error('This file is too large to be a settings file');
+      if (file.size > MAX_BYTES) throw new Error(t('This file is too large to be a settings file'));
       const incoming = await api.checkImport(await file.text());
       const [browsers, apps] = await Promise.all([api.detectBrowsers(), api.detectApps()]);
       preview = { incoming, found: { browsers, apps } };
@@ -38,19 +39,19 @@
   function apply(config: Config) {
     store.patch(config);
     preview = null;
-    store.notify('Imported. Look it over, then save.');
+    store.notify(t('Imported. Look it over, then save.'));
   }
 </script>
 
-<Setting title="Settings file" hint="Includes program locations and the sites in your rules, but no history">
-  <button type="button" class="btn" aria-disabled={isBusy} onclick={() => !isBusy && input?.click()}>Import…</button>
-  <button type="button" class="btn" aria-disabled={isBusy} onclick={save}>Export…</button>
+<Setting title={t('Settings file')} hint={t('Includes program locations and the sites in your rules, but no history')}>
+  <button type="button" class="btn" aria-disabled={isBusy} onclick={() => !isBusy && input?.click()}>{t('Import…')}</button>
+  <button type="button" class="btn" aria-disabled={isBusy} onclick={save}>{t('Export…')}</button>
   <input
     bind:this={input}
     type="file"
     accept=".json"
     class="hidden"
-    aria-label="Settings file to import"
+    aria-label={t('Settings file to import')}
     onchange={(e) => {
       const file = e.currentTarget.files?.[0];
       // So that choosing the same file again counts as a change.

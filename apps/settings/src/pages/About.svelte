@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n';
   import changelog from '../../../../CHANGELOG.md?raw';
   import { aboutLogo } from '../lib/logo';
   import Details from '../components/Details.svelte';
@@ -17,9 +18,9 @@
 
   const RELEASES = `${REPOSITORY}/releases`;
   const MODES: { value: UpdateMode; label: string; hint: string }[] = [
-    { value: 'ask', label: 'Ask me', hint: 'Looks once a day and tells you. You decide when to install.' },
-    { value: 'auto', label: 'Automatic', hint: 'Looks once a day and installs it while this window is closed.' },
-    { value: 'off', label: 'Off', hint: 'Never looks by itself' },
+    { value: 'ask', label: t('Ask me'), hint: t('Looks once a day and tells you. You decide when to install.') },
+    { value: 'auto', label: t('Automatic'), hint: t('Looks once a day and installs it while this window is closed.') },
+    { value: 'off', label: t('Off'), hint: t('Never looks by itself') },
   ];
   const [newest] = parseChangelog(changelog);
   let areNotesOpen = $state(false);
@@ -30,32 +31,32 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader isShared title="About" hint="Betterlink {store.info?.version}, link router for Windows.">
+    <PageHeader isShared title={t('About')} hint={t('Betterlink {0}, link router for Windows.', store.info?.version)}>
       <!-- Our own file. -->
       <div class="w-36 [&>svg]:block">{@html aboutLogo}</div>
     </PageHeader>
 
     {#if update?.version}
-      <section aria-label="New version" class="bg-accent-soft mb-6 rounded-lg px-5 py-4">
+      <section aria-label={t('New version')} class="bg-accent-soft mb-6 rounded-lg px-5 py-4">
         <div class="flex items-center justify-between gap-6">
           <div>
-            <h2 class="text-base font-semibold">Betterlink {update.version} is available</h2>
+            <h2 class="text-base font-semibold">{t('Betterlink {0} is available', update.version)}</h2>
             <p class="text-muted text-xs">
               {#if !update.can_install}
-                This copy was not installed with the setup file, so it cannot update itself.
+                {t('This copy was not installed with the setup file, so it cannot update itself.')}
               {:else if store.isDirty}
-                Save or cancel your changes first.
+                {t('Save or cancel your changes first.')}
               {:else}
-                This window closes and opens again. Your settings and history stay.
+                {t('This window closes and opens again. Your settings and history stay.')}
               {/if}
             </p>
           </div>
           {#if update.can_install}
             <button type="button" class="btn btn-primary shrink-0" disabled={store.updating !== '' || store.isDirty} onclick={() => store.installUpdate()}>
-              {store.updating === 'downloading' ? 'Downloading…' : 'Update now'}
+              {store.updating === 'downloading' ? t('Downloading…') : t('Update now')}
             </button>
           {:else}
-            <button type="button" class="btn btn-primary shrink-0" onclick={() => store.attempt(() => api.openLink(RELEASES))}>Open download page</button>
+            <button type="button" class="btn btn-primary shrink-0" onclick={() => store.attempt(() => api.openLink(RELEASES))}>{t('Open download page')}</button>
           {/if}
         </div>
         {#if update.notes.trim()}
@@ -64,16 +65,16 @@
       </section>
     {/if}
 
-    <Section title="Updates">
-      <Setting title="When there is a new version" hint={MODES.find((m) => m.value === mode)?.hint}>
-        <Segmented label="When there is a new version" value={mode} options={MODES} onchange={(updates) => store.patch({ updates })} />
+    <Section title={t('Updates')}>
+      <Setting title={t('When there is a new version')} hint={MODES.find((m) => m.value === mode)?.hint}>
+        <Segmented label={t('When there is a new version')} value={mode} options={MODES} onchange={(updates) => store.patch({ updates })} />
       </Setting>
-      <Setting title="Check now" hint={formatChecked(update?.checked_at ?? 0)}>
-        <button type="button" class="btn" disabled={store.updating !== ''} onclick={() => store.checkUpdate()}>{store.updating === 'checking' ? 'Checking…' : 'Check'}</button>
+      <Setting title={t('Check now')} hint={formatChecked(update?.checked_at ?? 0)}>
+        <button type="button" class="btn" disabled={store.updating !== ''} onclick={() => store.checkUpdate()}>{store.updating === 'checking' ? t('Checking…') : t('Check')}</button>
       </Setting>
       {#if newest}
-        <Setting title="What’s new" hint="Version {newest.version}, {formatDate(newest.date)}">
-          <button type="button" class="btn" onclick={() => (areNotesOpen = true)}>Show changes</button>
+        <Setting title={t('What’s new')} hint={t('Version {0}, {1}', newest.version, formatDate(newest.date))}>
+          <button type="button" class="btn" onclick={() => (areNotesOpen = true)}>{t('Show changes')}</button>
         </Setting>
       {/if}
     </Section>
@@ -82,7 +83,7 @@
 </div>
 
 {#if areNotesOpen && newest}
-  <Modal title="What’s new in {newest.version}" closeLabel="Close" isWide onclose={() => (areNotesOpen = false)} onsubmit={() => (areNotesOpen = false)}>
+  <Modal title={t('What’s new in {0}', newest.version)} closeLabel="Close" isWide onclose={() => (areNotesOpen = false)} onsubmit={() => (areNotesOpen = false)}>
     <NoteList notes={newest.notes} />
   </Modal>
 {/if}

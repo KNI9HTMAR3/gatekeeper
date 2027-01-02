@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n';
   import { labelOf } from '../lib/logic';
   import { store } from '../lib/store.svelte';
   import ProgramIcon from './ProgramIcon.svelte';
@@ -18,7 +19,7 @@
 <select class="field w-56" aria-label={label} {value} onchange={(e) => onchange(e.currentTarget.value)}>
   <button type="button"><selectedcontent></selectedcontent></button>
   {#if !keys.includes(value)}
-    <option {value} disabled>{value ? `${labelOf(store.draft, value)} (removed)` : 'Choose a browser'}</option>
+    <option {value} disabled>{value ? t('{0} (removed)', labelOf(store.draft, value)) : t('Choose a browser')}</option>
   {/if}
   {#each keys as key (key)}
     <option value={key}><span class="grid"><ProgramIcon browser={store.draft.browsers[key]} size={16} /></span><span class="truncate">{labelOf(store.draft, key)}</span></option>

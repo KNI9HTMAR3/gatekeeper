@@ -1,6 +1,7 @@
 //! Desktop apps that can open certain links themselves, such as Steam for its
 //! store pages. They are offered in the popup only for links they understand.
 
+use crate::i18n::tr;
 use serde::Serialize;
 use url::Url;
 use windows_registry::CLASSES_ROOT;
@@ -250,7 +251,7 @@ fn segment(url: &Url, number: usize) -> Option<String> {
 /// Why an app cannot work as configured, if so.
 pub fn check(app: &LinkApp) -> Result<(), String> {
     if app.sites.iter().all(|s| s.trim().is_empty()) {
-        return Err("Add at least one site".into());
+        return Err(tr("Add at least one site").into());
     }
     if !app.command.trim().is_empty() {
         return Ok(());
@@ -259,7 +260,7 @@ pub fn check(app: &LinkApp) -> Result<(), String> {
     // Every part exists in this link, so only a wrong placeholder can fail.
     fill(&app.link, "https://a.b/1/2/3/4/5/6/7/8/9")
         .map(drop)
-        .ok_or_else(|| "Use only {url}, {path} or {1} to {9} in braces".into())
+        .ok_or_else(|| tr("Use only {url}, {path} or {1} to {9} in braces").into())
 }
 
 #[cfg(test)]

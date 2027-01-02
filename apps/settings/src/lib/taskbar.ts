@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /** The buttons below the preview of the window that the taskbar shows. */
 import { allSpaces, colorOf, glyphOf } from './spaces';
 import type { Config, Space, Theme } from './types';
@@ -40,7 +41,7 @@ export function buttonsFor(config: Config, current: Space, isLight: boolean): Lo
   const isOn = !config.paused;
   const power: Look = {
     id: POWER,
-    tip: isOn ? 'Betterlink is on. Click to pause' : 'Betterlink is paused. Click to turn on',
+    tip: isOn ? t('Betterlink is on. Click to pause') : t('Betterlink is paused. Click to turn on'),
     glyph: POWER_GLYPH,
     color: isOn ? colorOf('green', theme) : GREY[theme],
     ink,
@@ -52,7 +53,7 @@ export function buttonsFor(config: Config, current: Space, isLight: boolean): Lo
   const from = Math.max(0, all.findIndex((s) => s.id === current.id) - room + 1);
   const spaces = all.slice(from, from + room).map((s): Look => {
     const isCurrent = s.id === current.id;
-    return { id: SPACE + s.id, tip: isCurrent ? `${s.name} is on` : `Switch to ${s.name}`, glyph: glyphOf(s.icon), color: colorOf(s.color, theme), ink, isOn: isCurrent };
+    return { id: SPACE + s.id, tip: isCurrent ? t('{0} is on', s.name) : t('Switch to {0}', s.name), glyph: glyphOf(s.icon), color: colorOf(s.color, theme), ink, isOn: isCurrent };
   });
   return [power, ...spaces];
 }
@@ -62,7 +63,7 @@ export function draw(look: Look, scale: number): TaskbarButton {
   const side = Math.round(SIDE * scale);
   const canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('The taskbar buttons cannot be drawn');
+  if (!context) throw new Error(t('The taskbar buttons cannot be drawn'));
   context.fillStyle = look.color;
   if (look.isOn) {
     context.beginPath();

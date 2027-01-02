@@ -1,5 +1,6 @@
 <!-- The space that is on, at the bottom of the sidebar. The button grows upwards into a list of the others. -->
 <script lang="ts">
+  import { t } from '../lib/i18n';
   import { tick } from 'svelte';
   import { cubicOut } from 'svelte/easing';
   import { prefersReducedMotion } from 'svelte/motion';
@@ -77,7 +78,7 @@
     onfocusout={(e) => e.relatedTarget && isOutside(e.relatedTarget) && close()}
   >
     {#if isOpen}
-      <div {id} role="group" aria-label="Other spaces" class="bg-raised flex min-h-0 flex-col rounded-lg pb-10" style:margin-bottom="-{CLOSED}px" transition:morph>
+      <div {id} role="group" aria-label={t('Other spaces')} class="bg-raised flex min-h-0 flex-col rounded-lg pb-10" style:margin-bottom="-{CLOSED}px" transition:morph>
         <div class="rows min-h-0 overflow-x-clip overflow-y-auto pt-1">
           {#each others as space (space.id)}
             <button
@@ -104,15 +105,15 @@
           {#if !isFull(c)}<button
             type="button"
             class="{row} text-muted hover:bg-hover hover:text-text h-9.5"
-            aria-label="New space"
-            data-tip={isCollapsed ? 'New space' : undefined}
+            aria-label={t('New space')}
+            data-tip={isCollapsed ? t('New space') : undefined}
             onclick={(e) => {
               close(e.detail === 0);
               store.isAddingSpace = true;
             }}
           >
             <span class="grid w-4.5 shrink-0 place-items-center"><Icon name="plus" size={16} /></span>
-            {#if !isCollapsed}New space{/if}
+            {#if !isCollapsed}{t('New space')}{/if}
           </button>{/if}
         </div>
       </div>
@@ -122,7 +123,7 @@
       type="button"
       aria-expanded={isOpen}
       aria-controls={isOpen ? id : undefined}
-      aria-label="Space: {store.space.name}"
+      aria-label={t('Space: {0}', store.space.name)}
       data-tip={isCollapsed && !isOpen ? store.space.name : undefined}
       class="{row} hover:bg-hover relative h-10 font-medium transition-colors duration-100"
       onclick={toggle}

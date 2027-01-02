@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /** First configuration, made from the answers of the setup. */
 import { allSpaces, freeColor, settingsIn } from './spaces';
 import type { AppState, Config, Detected, Modifier, Space } from './types';
@@ -9,10 +10,10 @@ export type Looks = Pick<Space, 'name' | 'icon' | 'color'>;
 
 /** Spaces to add with one click. */
 export const READY_SPACES: readonly Looks[] = [
-  { name: 'Work', icon: 'work', color: 'blue' },
-  { name: 'Personal', icon: 'person', color: 'violet' },
-  { name: 'Gaming', icon: 'game', color: 'pink' },
-  { name: 'Study', icon: 'study', color: 'orange' },
+  { name: t('Work'), icon: 'work', color: 'blue' },
+  { name: t('Personal'), icon: 'person', color: 'violet' },
+  { name: t('Gaming'), icon: 'game', color: 'pink' },
+  { name: t('Study'), icon: 'study', color: 'orange' },
 ];
 
 export interface Answers {

@@ -17,9 +17,15 @@ choose for yourself in a small popup next to the cursor.
 ## What it does
 
 - **Rules** match by website, by the app you clicked in, by both, or by a
-  pattern for the whole address. The first match wins, and a tester shows which
+  pattern for the whole address, and if you like by the title of the window, such as
+  one of two Slack workspaces. The first match wins, and a tester shows which
   rule a link would use. A rule can also open links in a private window,
   or block them.
+- **Notice**: after a rule opened a link, a small notice says where, and lets you
+  open it elsewhere or edit the rule. You can turn it off.
+- **Outlook and Teams links**: rules see the real address behind a Safe Link, while the
+  browser still opens the safe one.
+- **Short links**, if you turn it on: rules see where a `bit.ly` link leads.
 - **Suggested rules** come from what you keep picking in the popup.
 - **Spaces**, such as Work or Gaming, have their own browsers, apps, popup,
   rules and history. Switch in the settings or the notification area, with a key,
@@ -37,11 +43,15 @@ choose for yourself in a small popup next to the cursor.
   Betterlink. See [below](#browser-extension).
 - **Browser profiles** of Chrome, Edge, Brave, Firefox and others are found for
   you.
+- **Firefox containers** as places for links, with the [extension](#browser-extension).
+- **Scripts and launchers** can open links [with commands](#commands).
 - **Cleaner links**, if you turn it on: skip redirect pages and remove tracking
   parameters such as `utm_source`.
 - **History** of where each link went, which you can search, delete by day, or
   turn off.
 - **Export and import** of all settings.
+- **13 languages**: English, German, Spanish, French, Italian, Dutch, Polish,
+  Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and Simplified Chinese.
 
 ### Popup keys
 
@@ -55,6 +65,26 @@ choose for yourself in a small popup next to the cursor.
 | <kbd>Ctrl</kbd>+<kbd>Q</kbd> | Shows a QR code of the link |
 | <kbd>Tab</kbd> | Remembers the choice for this site or app |
 | <kbd>Esc</kbd> | Closes the popup |
+
+### Commands
+
+For scripts, and for launchers such as the Run window (<kbd>Win</kbd>+<kbd>R</kbd>):
+
+| Command | Does |
+|---|---|
+| `betterlink open <link>` | Opens the link as if you clicked it |
+| `betterlink open <link> --in "Chrome Work"` | Opens it in that browser or app |
+| `betterlink open <link> --in "Chrome Work" --private` | The same in a private window |
+| `betterlink ask <link>` | Shows the popup |
+| `betterlink space <name>` | Switches to that space |
+| `betterlink pause`, `betterlink resume` | Turns rules off and on |
+
+In a Command Prompt or batch file, put `start` in front. In PowerShell, use
+`Start-Process betterlink 'open https://example.com'`.
+
+Programs that can only open links can use `betterlink://open?url=…`, with `&in=…` for a
+certain browser or app, or `betterlink://ask?url=…`. The link has to be encoded, such as
+`https%3A%2F%2Fexample.com`.
 
 ## Install
 
@@ -142,10 +172,13 @@ The setup file is then in `target\installer`.
 Betterlink has no account and no telemetry. It only passes links to the program
 that opens them.
 
-Its own code connects to the internet for one thing: once a day it asks GitHub
-for the newest version, and it downloads that if you want it. The request says
-nothing about you or your links, but GitHub sees your IP address, as any website
-does. You can turn this off under **About**.
+Once a day it asks GitHub for the newest version, and it downloads that if you
+want it. The request says nothing about you or your links, but GitHub sees your IP
+address, as any website does. You can turn this off under **About**.
+
+If you turn on **Short links**, which are off at first, Betterlink asks the shortening
+service, such as `bit.ly`, where a short link leads before it opens. That service then
+sees the link and your IP address, as it does when you open the link.
 
 These stay in `%APPDATA%\Betterlink` on your computer:
 
@@ -159,8 +192,9 @@ These stay in `%APPDATA%\Betterlink` on your computer:
 - **Log:** errors and technical events, for problem reports. You see a report
   before you copy it, and nothing is sent.
 
-Two things are never saved: the last link, which is kept in memory so you can open
-it again, and what you copied, which is read only when you press the key for it.
+Three things are never saved: the last link, which is kept in memory so you can open
+it again, what you copied, which is read only when you press the key for it, and the
+title of the window you clicked in, which is only compared with your rules.
 
 The browser extension talks only to Betterlink on this computer. It passes on the
 links and pages you send, the address of the page when you open its panel and,
@@ -168,6 +202,8 @@ with the switch for links on, each link to another website you press the mouse
 button on. With the switches for typed addresses or for marking pages, it also
 passes on the addresses of the pages you visit. None of this is saved, except for
 links that then open somewhere else, which are in the history as always.
+In Firefox it also passes on the names of your containers, which Betterlink keeps in
+its settings so you can choose them.
 It stores its own settings in the browser and has no access to websites
 until you turn on one of its switches.
 
@@ -186,13 +222,14 @@ The popup doesn't use WebView2.
 | `betterlink-bridge.exe` | A browser starts it for the extension, and for nothing else. |
 | `betterlink-settings.exe` | The settings window. It only runs while open. |
 
-Their names are from before the app was called Betterlink. They stay, so that
-existing copies can be updated and Windows keeps your choice of default browser.
-
 If `betterlinkd.exe` isn't running, the shim applies the rules itself, so links
 still open.
 
 ## Development
+
+All texts are in English in the code, and their translations in `i18n`.
+`node scripts/texts.mjs` checks that none is missing. The website is made from `site`
+by `node scripts/site.mjs`, which writes `docs`.
 
 The code is in `crates/core` (rules, settings, history), `crates/shim`,
 `crates/daemon`, `crates/bridge`, `extension` (plain JavaScript) and
@@ -218,7 +255,8 @@ third-party notices. Add `--check` to only check them.
 
 ### Publish a version
 
-1. Raise the version in `Cargo.toml` and `apps/settings/package.json`, and add it
+1. Raise the version in `Cargo.toml`, `apps/settings/package.json` and `RELEASE` in
+   `site/layout.mjs`, run `node scripts/site.mjs`, and add the version
    to the top of `CHANGELOG.md`. The app shows that list under **About**, and the
    release gets the same notes. Push the commit.
 2. Build the setup file and sign it:
@@ -229,6 +267,10 @@ third-party notices. Add `--check` to only check them.
 The last step refuses a wrong version, a missing or wrong signature, and a commit
 that is not on GitHub. Afterwards it downloads the release and checks it the way
 an installed copy does. Add `--dry-run` to only run the checks beforehand.
+
+For winget, `node scripts\winget.mjs <setup file>` then writes the files for a pull
+request to [winget-pkgs](https://github.com/microsoft/winget-pkgs). Test them with
+`winget validate --manifest <folder>` first.
 
 Only sign what you would ship: a signed file stays valid for every older version.
 Keep a backup of the private key. Without it, installed copies cannot be updated.

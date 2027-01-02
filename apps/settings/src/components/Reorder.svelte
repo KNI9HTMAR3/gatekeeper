@@ -1,5 +1,6 @@
 <!-- A list whose rows move by dragging the handle, or with arrow keys on it. -->
 <script lang="ts" generics="T">
+  import { t } from '../lib/i18n';
   import type { Snippet } from 'svelte';
   import { flip } from 'svelte/animate';
   import { prefersReducedMotion } from 'svelte/motion';
@@ -56,7 +57,7 @@
         type="button"
         draggable="true"
         class="text-muted hover:text-text grid h-8 w-5 shrink-0 cursor-grab place-items-center opacity-35 group-hover:opacity-100 focus-visible:opacity-100"
-        aria-label="Move {nameOf(item)}. Use the up and down arrow keys."
+        aria-label={t('Move {0}. Use the up and down arrow keys.', nameOf(item))}
         ondragstart={(e) => {
           dragged = keyOf(item);
           const line = e.currentTarget.closest('li');

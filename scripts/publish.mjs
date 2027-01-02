@@ -5,7 +5,7 @@
 // Needs the GitHub CLI, signed in. Run it in a clone whose newest commit is on
 // GitHub. Everything that would leave installed copies without a usable update
 // is checked first, and the published files are checked once more afterwards.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -47,6 +47,13 @@ function requireVersion(version) {
   }
 }
 
+/** The website links straight to the setup file, so it has to name the new one. */
+function requireWebsite(version) {
+  if (!read('site', 'layout.mjs').includes(`RELEASE = '${version}'`)) fail(`The website does not offer ${version} yet. Change RELEASE in site/layout.mjs.`);
+  const check = spawnSync(process.execPath, [path.join(import.meta.dirname, 'site.mjs'), '--check'], { encoding: 'utf8' });
+  if (check.status !== 0) fail(`The pages of the website are out of date. Run node scripts/site.mjs.\n${check.stderr}`);
+}
+
 /** The commit to tag. It has to be what GitHub shows. */
 function publishedCommit(source) {
   if (run('git', ['status', '--porcelain'])) fail('There are changes that are not committed.');
@@ -86,6 +93,7 @@ if (!isSigned(version, readFileSync(file), readFileSync(signature, 'utf8'), publ
   fail('The signature does not belong to this setup file. Sign it again.');
 }
 requireVersion(version);
+requireWebsite(version);
 const notes = notesFor(version);
 const source = updateSource();
 if (!source) fail('The address for updates was not found in crates/core/src/update/mod.rs.');

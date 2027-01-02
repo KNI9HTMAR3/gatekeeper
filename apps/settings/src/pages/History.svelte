@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gap, locale, many, t } from '../lib/i18n';
   import { onMount, tick, untrack } from 'svelte';
   import { api } from '../lib/api';
   import { formatDay, formatTime, programName, splitUrl, targetLabel, usedRule } from '../lib/logic';
@@ -22,7 +23,7 @@
   const AHEAD = 60;
   const SEARCH_DELAY_MS = 150;
   /** Why a link went where it did, if no rule decided. */
-  const WITHOUT_RULE: Record<string, string> = { Default: 'No rule', Popup: 'Popup', Paused: 'Paused' };
+  const WITHOUT_RULE: Record<string, string> = { Default: t('No rule'), Popup: t('Popup'), Paused: t('Paused') };
 
   let search = $state('');
   let scope = $state<'space' | 'all'>('space');
@@ -41,7 +42,13 @@
   let removing = $state.raw<Group>();
   /** What `days` was searched for, while `filter` may already be ahead. */
   let shown = $state.raw(NOTHING);
-  const where = $derived(shown.space ? ` in ${shown.space.name}` : hasSpaces ? ' in all spaces' : '');
+  /** Which links a deletion is about, as sentences. */
+  const extent = $derived([
+    shown.space ? t('Only those of the space {0}.', shown.space.name) : hasSpaces ? t('This covers all spaces.') : '',
+    t('This cannot be undone.'),
+  ]);
+  const inSpaces = (links: string) =>
+    shown.space ? t('{0} in {1}', links, shown.space.name) : hasSpaces ? t('{0} in all spaces', links) : links;
   let viewport = $state<HTMLElement>();
   let searchBox = $state<HTMLElement>();
   /** Loaded parts of the list by position. Replaced on each change. */
@@ -168,7 +175,7 @@
   }
 
   const countLinks = (n: number, isMatching = false) =>
-    `${n.toLocaleString()} ${isMatching ? 'matching ' : ''}${n === 1 ? 'link' : 'links'}`;
+    many(isMatching ? '{1} matching link|{1} matching links' : '{1} link|{1} links', n, n.toLocaleString(locale()));
 
   const open = (row: HistoryRow) => store.attempt(() => api.openLink(row.url));
 
@@ -192,7 +199,7 @@
   }
 
   async function copy(row: HistoryRow) {
-    if (await store.attempt(() => navigator.clipboard.writeText(row.url))) store.notify('Link copied');
+    if (await store.attempt(() => navigator.clipboard.writeText(row.url))) store.notify(t('Link copied'));
   }
 
   function makeRule(row: HistoryRow) {
@@ -215,12 +222,12 @@
 
 <div class="flex h-full flex-col px-10 pt-8">
   <div class="mx-auto w-full max-w-220">
-    <PageHeader title="History" hint="{countLinks(total, shown.search !== '')}{where}" isShared={isEverything} canWrap={hasSpaces}>
+    <PageHeader title={t('History')} hint={inSpaces(countLinks(total, shown.search !== ''))} isShared={isEverything} canWrap={hasSpaces}>
       {#if hasSpaces}
-        <Segmented label="Which links" value={scope} options={[{ value: 'space', label: 'This space' }, { value: 'all', label: 'All spaces' }]} onchange={(next) => (scope = next)} />
+        <Segmented label={t('Which links')} value={scope} options={[{ value: 'space', label: t('This space') }, { value: 'all', label: t('All spaces') }]} onchange={(next) => (scope = next)} />
       {/if}
-      <input bind:this={searchBox} class={['field h-10', hasSpaces ? 'w-52' : 'w-60']} type="search" placeholder="Search links and apps" aria-label="Search history" spellcheck="false" bind:value={search} />
-      <button type="button" class="btn btn-delete h-10" disabled={total === 0} onclick={() => (isClearing = true)}><Icon name="trash" size={16} />{shown.search ? 'Delete matches' : 'Clear all'}</button>
+      <input bind:this={searchBox} class={['field h-10', hasSpaces ? 'w-52' : 'w-60']} type="search" placeholder={t('Search links and apps')} aria-label={t('Search history')} spellcheck="false" bind:value={search} />
+      <button type="button" class="btn btn-delete h-10" disabled={total === 0} onclick={() => (isClearing = true)}><Icon name="trash" size={16} />{shown.search ? t('Delete matches') : t('Clear all')}</button>
     </PageHeader>
   </div>
 
@@ -235,7 +242,7 @@
     <div
       role="grid"
       tabindex="-1"
-      aria-label="History"
+      aria-label={t('History')}
       aria-rowcount={total + groups.length}
       class="relative mx-auto max-w-220 outline-none"
       style:height="{totalHeight(groups)}px"
@@ -258,8 +265,8 @@
                 type="button"
                 tabindex={tabStop >= group.first && tabStop < group.first + group.count ? 0 : -1}
                 class="btn-inline opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                aria-label="Delete the links of {formatDay(group.day)}"
-                onclick={() => (removing = group)}><Icon name="trash" size={14} />{shown.search ? 'Delete matches' : 'Delete day'}</button
+                aria-label={t('Delete the links of {0}', formatDay(group.day))}
+                onclick={() => (removing = group)}><Icon name="trash" size={14} />{shown.search ? t('Delete matches') : t('Delete day')}</button
               >
             </span>
           </div>
@@ -287,10 +294,10 @@
                 >
                 <span role="gridcell" class="flex shrink-0 gap-0.5">
                   {#if isActive}
-                    <button type="button" class="icon-btn" data-tip="Open again (Enter)" aria-label="Open again" onclick={() => open(row)}><Icon name="open" size={16} /></button>
-                    <button type="button" class="icon-btn" data-tip="Copy link (Ctrl+C)" aria-label="Copy link" onclick={() => copy(row)}><Icon name="copy" size={16} /></button>
-                    <button type="button" class="icon-btn" data-tip="Make a rule for this site" aria-label="Make a rule for this site" onclick={() => makeRule(row)}><Icon name="rules" size={16} /></button>
-                    <button type="button" class="icon-btn" data-tip="Remove (Delete)" aria-label="Remove from history" onclick={() => remove(row)}><Icon name="trash" size={16} /></button>
+                    <button type="button" class="icon-btn" data-tip={t('Open again (Enter)')} aria-label={t('Open again')} onclick={() => open(row)}><Icon name="open" size={16} /></button>
+                    <button type="button" class="icon-btn" data-tip={t('Copy link (Ctrl+C)')} aria-label={t('Copy link')} onclick={() => copy(row)}><Icon name="copy" size={16} /></button>
+                    <button type="button" class="icon-btn" data-tip={t('Make a rule for this site')} aria-label={t('Make a rule for this site')} onclick={() => makeRule(row)}><Icon name="rules" size={16} /></button>
+                    <button type="button" class="icon-btn" data-tip={t('Remove (Delete)')} aria-label={t('Remove from history')} onclick={() => remove(row)}><Icon name="trash" size={16} /></button>
                   {/if}
                 </span>
                 <span role="gridcell" class="text-muted w-24 shrink-0 truncate text-xs max-[860px]:hidden" data-tip={row.app}>{programName(row.app)}</span>
@@ -301,19 +308,19 @@
                       type="button"
                       tabindex={isActive ? 0 : -1}
                       class="bg-raised hover:text-accent -ml-1.5 rounded px-1.5 py-0.5 transition-colors duration-100"
-                      data-tip="{used.label}{used.before ? `, which was ${used.before} then` : ''} (show the rule)"
-                      aria-label="Rule {number || ''} for {used.label}. Show it"
-                      onclick={() => showRule(used.id ?? '')}>{number ? `Rule ${number}` : 'Rule'}</button
+                      data-tip={used.before ? t('{0}, which was {1} then (show the rule)', used.label, used.before) : t('{0} (show the rule)', used.label)}
+                      aria-label={t('Rule {0} for {1}. Show it', number || '', used.label)}
+                      onclick={() => showRule(used.id ?? '')}>{number ? t('Rule {0}', number) : t('Rule')}</button
                     >
                   {:else if used}
-                    <span data-tip={used.label ? `It was for ${used.label}` : 'It was deleted or changed since'}>Deleted rule</span>
+                    <span data-tip={used.label ? t('It was for {0}', used.label) : t('It was deleted or changed since')}>{t('Deleted rule')}</span>
                   {:else}
                     {WITHOUT_RULE[row.reason] ?? ''}
                   {/if}
                 </span>
                 {#if hasSpaces && isEverything}
                   {const space = $derived(spaceOfEntry(store.draft, row.space))}
-                  <span role="gridcell" class="grid w-4 shrink-0" style:color={space && colorOf(space.color, store.draft.theme)} aria-label={space?.name ?? 'A deleted space'} data-tip={space ? `In ${space.name}` : 'In a space that was deleted'}>
+                  <span role="gridcell" class="grid w-4 shrink-0" style:color={space && colorOf(space.color, store.draft.theme)} aria-label={space?.name ?? t('A deleted space')} data-tip={space ? t('In {0}', space.name) : t('In a space that was deleted')}>
                     {#if space}<SpaceIcon icon={space.icon} size={14} />{/if}
                   </span>
                 {/if}
@@ -329,7 +336,7 @@
     </div>
     {#if isLoaded && total === 0}
       <p class="text-muted py-20 text-center">
-        {shown.search ? `Nothing matches “${shown.search}”${where}.` : shown.space ? `Links you open while ${shown.space.name} is on will show up here.` : 'Links you open will show up here.'}
+        {shown.search ? t('Nothing matches “{0}”.', shown.search) : shown.space ? t('Links you open while {0} is on will show up here.', shown.space.name) : t('Links you open will show up here.')}
       </p>
     {/if}
   </div>
@@ -337,21 +344,20 @@
 
 {#if removing}
   <Modal
-    title="{formatDay(removing.day)}: delete {countLinks(removing.count, shown.search !== '')}?"
+    title={t('{0}: delete {1}?', formatDay(removing.day), countLinks(removing.count, shown.search !== ''))}
     onclose={() => (removing = undefined)}
     onsubmit={() => removing && removeDay(removing)}
   >
     <p class="text-muted">
-      {shown.search ? `Only links of that day matching “${shown.search}”${where} are deleted.` : `All recorded links of that day${where} are deleted from this computer.`}
-      This cannot be undone.
+      {[shown.search ? t('Only links of that day matching “{0}” are deleted.', shown.search) : t('All recorded links of that day are deleted from this computer.'), ...extent].filter(Boolean).join(gap())}
     </p>
-    {#snippet actions()}<button class="btn btn-danger">Delete</button>{/snippet}
+    {#snippet actions()}<button class="btn btn-danger">{t('Delete')}</button>{/snippet}
   </Modal>
 {/if}
 
 {#if isClearing}
-  <Modal title={shown.search ? `Delete ${countLinks(total, true)}?` : shown.space ? `Clear the history of ${shown.space.name}?` : 'Clear the whole history?'} onclose={() => (isClearing = false)} onsubmit={clear}>
-    <p class="text-muted">{shown.search ? `The links matching “${shown.search}”${where} are deleted from this computer.` : `All recorded links${where} are deleted from this computer.`} This cannot be undone.</p>
-    {#snippet actions()}<button class="btn btn-danger">Delete</button>{/snippet}
+  <Modal title={shown.search ? t('Delete {0}?', countLinks(total, true)) : shown.space ? t('Clear the history of {0}?', shown.space.name) : t('Clear the whole history?')} onclose={() => (isClearing = false)} onsubmit={clear}>
+    <p class="text-muted">{[shown.search ? t('The links matching “{0}” are deleted from this computer.', shown.search) : t('All recorded links are deleted from this computer.'), ...extent].filter(Boolean).join(gap())}</p>
+    {#snippet actions()}<button class="btn btn-danger">{t('Delete')}</button>{/snippet}
   </Modal>
 {/if}

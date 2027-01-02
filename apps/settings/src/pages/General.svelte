@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { LANGUAGES, t } from '../lib/i18n';
+  import { parseSites } from '../lib/logic';
   import { store } from '../lib/store.svelte';
   import type { ClickAction, Theme } from '../lib/types';
   import Backup from '../components/Backup.svelte';
@@ -12,13 +14,13 @@
   import Toggle from '../components/Toggle.svelte';
 
   const CLICK: { value: ClickAction; label: string }[] = [
-    { value: 'rules', label: 'Follow rules' },
-    { value: 'popup_only', label: 'Ask' },
-    { value: 'popup_fallback', label: 'Ask, else follow rules' },
+    { value: 'rules', label: t('Follow rules') },
+    { value: 'popup_only', label: t('Ask') },
+    { value: 'popup_fallback', label: t('Ask, else follow rules') },
   ];
   const THEMES: { value: Theme; label: string }[] = [
-    { value: 'dark', label: 'Dark' },
-    { value: 'light', label: 'Light' },
+    { value: 'dark', label: t('Dark') },
+    { value: 'light', label: t('Light') },
   ];
   const MAX_HISTORY = 1_000_000;
 
@@ -40,33 +42,33 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="General" hint="What happens when you click a link anywhere in Windows." />
+    <PageHeader title={t('General')} hint={t('What happens when you click a link anywhere in Windows.')} />
 
     {#if info && !(info.registered && info.is_default)}
       <div class="bg-accent-soft mb-6 flex items-center justify-between gap-6 rounded-lg px-4 py-3">
         <div>
-          <p class="font-semibold">Windows does not send links here yet</p>
+          <p class="font-semibold">{t('Windows does not send links here yet')}</p>
           <p class="text-muted text-xs">
-            Choose Betterlink for HTTP and HTTPS in Windows Settings.
+            {t('Choose Betterlink for HTTP and HTTPS in Windows Settings.')}
           </p>
         </div>
-        <button type="button" class="btn btn-primary" onclick={() => store.connect()}>Open Windows Settings</button>
+        <button type="button" class="btn btn-primary" onclick={() => store.connect()}>{t('Open Windows Settings')}</button>
       </div>
     {/if}
 
     {#key store.space.id}<SpaceSettings space={store.space} />{/key}
 
-    <Section title="Links">
-      <Setting title="Default browser" hint="Used when no rule matches">
+    <Section title={t('Links')}>
+      <Setting title={t('Default browser')} hint={t('Used when no rule matches')}>
         <BrowserSelect
           value={store.own.default_browser}
-          label="Default browser"
+          label={t('Default browser')}
           onchange={(default_browser) => store.setOwn({ default_browser })}
         />
       </Setting>
-      <Setting title="On click" hint={store.own.popup_enabled ? '' : 'Asking needs the popup turned on'}>
+      <Setting title={t('On click')} hint={store.own.popup_enabled ? '' : t('Asking needs the popup turned on')}>
         <Segmented
-          label="On click"
+          label={t('On click')}
           value={store.own.default_click_action}
           options={CLICK}
           disabled={!store.own.popup_enabled}
@@ -76,17 +78,17 @@
     </Section>
 
     {#if c.spaces.length > 0}
-      <h2 class="border-line font-display mt-8 border-t pt-7 text-lg font-semibold">All spaces</h2>
-      <p class="text-muted mb-4">The same whichever one is on.</p>
+      <h2 class="border-line font-display mt-8 border-t pt-7 text-lg font-semibold">{t('All spaces')}</h2>
+      <p class="text-muted mb-4">{t('The same whichever one is on.')}</p>
     {/if}
-    <Section title="Privacy">
-      <Setting title="Skip redirect pages" hint="Goes straight to the link behind pages like l.facebook.com, and past any warning they show">
-        <Toggle checked={c.skip_redirects} label="Skip redirect pages" onchange={(skip_redirects) => store.patch({ skip_redirects })} />
+    <Section title={t('Privacy')}>
+      <Setting title={t('Skip redirect pages')} hint={t('Goes straight to the link behind pages like l.facebook.com, and past any warning they show')}>
+        <Toggle checked={c.skip_redirects} label={t('Skip redirect pages')} onchange={(skip_redirects) => store.patch({ skip_redirects })} />
       </Setting>
-      <Setting title="Remove tracking from links" hint="Deletes these parameters before opening">
+      <Setting title={t('Remove tracking from links')} hint={t('Deletes these parameters before opening')}>
         <Toggle
           checked={c.strip_params.enabled}
-          label="Remove tracking from links"
+          label={t('Remove tracking from links')}
           onchange={(enabled) => store.patch({ strip_params: { ...c.strip_params, enabled } })}
         />
       </Setting>
@@ -95,15 +97,32 @@
           class="field mb-3 w-full font-mono text-xs"
           rows="2"
           spellcheck="false"
-          aria-label="Parameters to remove. A star matches any ending."
+          aria-label={t('Parameters to remove. A star matches any ending.')}
           value={c.strip_params.params.join(', ')}
           onchange={(e) => setParams(e.currentTarget.value)}
         ></textarea>
       {/if}
-      <Setting title="Keep a history" hint="Stored only on this computer">
+      <Setting title={t('Look up short links')} hint={t('Rules then see where a link like bit.ly/x leads. For that, Betterlink asks the service that made it.')}>
+        <Toggle
+          checked={c.short_links.enabled}
+          label={t('Look up short links')}
+          onchange={(enabled) => store.patch({ short_links: { ...c.short_links, enabled } })}
+        />
+      </Setting>
+      {#if c.short_links.enabled}
+        <textarea
+          class="field mb-3 w-full font-mono text-xs"
+          rows="2"
+          spellcheck="false"
+          aria-label={t('Services that Betterlink may ask')}
+          value={c.short_links.sites.join(', ')}
+          onchange={(e) => store.patch({ short_links: { ...c.short_links, sites: parseSites(e.currentTarget.value) } })}
+        ></textarea>
+      {/if}
+      <Setting title={t('Keep a history')} hint={t('Stored only on this computer')}>
         {#if c.history.enabled}
           <label class="text-muted flex items-center gap-2">
-            up to
+            {t('up to')}
             <input
               type="number"
               min="1"
@@ -112,30 +131,40 @@
               value={c.history.max_entries}
               onchange={(e) => setLimit(e.currentTarget)}
             />
-            links
+            {t('links')}
           </label>
         {/if}
         <Toggle
           checked={c.history.enabled}
-          label="Keep a history"
+          label={t('Keep a history')}
           onchange={(enabled) => store.patch({ history: { ...c.history, enabled } })}
         />
       </Setting>
     </Section>
 
-    <Section title="App">
-      <Setting title="Route links" hint="Turn off to pause: every link then goes straight to your default browser, without rules or the popup">
-        <Toggle checked={!c.paused} label="Route links" onchange={() => store.togglePause()} />
+    <Section title={t('App')}>
+      <Setting title={t('Route links')} hint={t('Turn off to pause: every link then goes straight to your default browser, without rules or the popup')}>
+        <Toggle checked={!c.paused} label={t('Route links')} onchange={() => store.togglePause()} />
       </Setting>
-      <Setting title="Theme">
-        <Segmented label="Theme" value={c.theme} options={THEMES} onchange={(theme) => store.patch({ theme })} />
+      <Setting title={t('Say which rule opened a link')} hint={t('A small notice in the corner, with a way to open the link elsewhere or to edit the rule')}>
+        <Toggle checked={c.notices} label={t('Say which rule opened a link')} onchange={(notices) => store.patch({ notices })} />
       </Setting>
-      <Setting title="Start with Windows" hint="Keeps the popup ready. Links work either way.">
-        <Toggle checked={info?.autostart ?? false} label="Start with Windows" onchange={(on) => store.setAutostart(on)} />
+      <Setting title={t('Theme')}>
+        <Segmented label={t('Theme')} value={c.theme} options={THEMES} onchange={(theme) => store.patch({ theme })} />
+      </Setting>
+      <Setting title={t('Language')}>
+        <select class="field w-56" aria-label={t('Language')} value={c.language} onchange={(e) => store.setLanguage(e.currentTarget.value)}>
+          <button type="button"><selectedcontent></selectedcontent></button>
+          <option value="">{t('Same as Windows')}</option>
+          {#each Object.entries(LANGUAGES) as [code, name] (code)}<option value={code} lang={code}>{name}</option>{/each}
+        </select>
+      </Setting>
+      <Setting title={t('Start with Windows')} hint={t('Keeps the popup ready. Links work either way.')}>
+        <Toggle checked={info?.autostart ?? false} label={t('Start with Windows')} onchange={(on) => store.setAutostart(on)} />
       </Setting>
       {#if c.spaces.length > 0 || c.next_space_key}
-        <Setting title="Switch to the next space" hint="A key that works in every program">
-          <HotkeyField value={c.next_space_key} purpose="next_space" other={c.copied_link_key} label="Key for the next space" onchange={(next_space_key) => store.patch({ next_space_key })} />
+        <Setting title={t('Switch to the next space')} hint={t('A key that works in every program')}>
+          <HotkeyField value={c.next_space_key} purpose="next_space" other={c.copied_link_key} label={t('Key for the next space')} onchange={(next_space_key) => store.patch({ next_space_key })} />
         </Setting>
       {/if}
       <Backup />

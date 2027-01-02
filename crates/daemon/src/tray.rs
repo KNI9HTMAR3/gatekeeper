@@ -1,5 +1,6 @@
 //! Tray icon and its menu.
 
+use betterlink_core::i18n::{tr, tr_with};
 use std::cell::RefCell;
 
 use betterlink_core::{
@@ -7,7 +8,7 @@ use betterlink_core::{
     icon, log, paths, sys,
 };
 use windows::{
-    core::{w, Owned, Result, HSTRING, PCWSTR},
+    core::{Owned, Result, HSTRING, PCWSTR},
     Win32::{
         Foundation::{HWND, POINT},
         System::LibraryLoader::GetModuleHandleW,
@@ -67,7 +68,7 @@ fn look(config: &Config, is_light: bool) -> (String, u32) {
         false => (Theme::Dark, GREY),
     };
     if config.paused {
-        return ("Betterlink (paused)".into(), grey);
+        return (tr("Betterlink (paused)").into(), grey);
     }
     let space = config.active_space();
     let tip = match config.spaces.is_empty() {
@@ -252,25 +253,35 @@ fn fill(menu: HMENU, config: &Config, update: Option<&str>, has_last: bool) -> R
     // SAFETY: valid menus and strings that outlive each call.
     unsafe {
         if let Some(version) = update {
-            let label = HSTRING::from(format!("Update to {version}"));
+            let label = HSTRING::from(tr_with("Update to {0}", &[&version]));
             AppendMenuW(menu, MF_STRING, UPDATE, &label)?;
             AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
         }
         let again = if has_last { MF_STRING } else { MF_GRAYED };
-        AppendMenuW(menu, again, AGAIN, w!("Open last link somewhere else"))?;
+        AppendMenuW(
+            menu,
+            again,
+            AGAIN,
+            &HSTRING::from(tr("Open last link somewhere else")),
+        )?;
         AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
-        AppendMenuW(menu, MF_STRING, SETTINGS, w!("Settings"))?;
-        AppendMenuW(menu, check(config.paused), PAUSE, w!("Pause routing"))?;
+        AppendMenuW(menu, MF_STRING, SETTINGS, &HSTRING::from(tr("Settings")))?;
+        AppendMenuW(
+            menu,
+            check(config.paused),
+            PAUSE,
+            &HSTRING::from(tr("Pause routing")),
+        )?;
         if !config.spaces.is_empty() {
             let submenu = CreatePopupMenu()?;
-            let title = label(&format!("Space: {}", config.active_space().name));
+            let title = label(&tr_with("Space: {0}", &[&config.active_space().name]));
             AppendMenuW(menu, MF_POPUP, submenu.0 as usize, &title)?;
             fill_spaces(submenu, config)?;
         }
         let browsers = CreatePopupMenu()?;
         let title = match config.spaces.is_empty() {
-            true => label("Default browser"),
-            false => label(&format!("Default browser in {}", active.name)),
+            true => label(tr("Default browser")),
+            false => label(&tr_with("Default browser in {0}", &[&active.name])),
         };
         AppendMenuW(menu, MF_POPUP, browsers.0 as usize, &title)?;
         for (i, key) in config.browsers.keys().enumerate() {
@@ -283,7 +294,7 @@ fn fill(menu: HMENU, config: &Config, update: Option<&str>, has_last: bool) -> R
             )?;
         }
         AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
-        AppendMenuW(menu, MF_STRING, EXIT, w!("Exit"))
+        AppendMenuW(menu, MF_STRING, EXIT, &HSTRING::from(tr("Exit")))
     }
 }
 

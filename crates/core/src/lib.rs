@@ -4,7 +4,9 @@
 pub mod apps;
 pub mod bridge;
 pub mod clipboard;
+pub mod command;
 pub mod config;
+pub mod containers;
 pub mod detect;
 pub mod diagnostics;
 pub mod former;
@@ -12,6 +14,7 @@ pub mod handoff;
 #[cfg(feature = "history")]
 pub mod history;
 pub mod hotkey;
+pub mod i18n;
 pub mod icon;
 pub mod ipc;
 pub mod launch;
@@ -20,7 +23,11 @@ pub mod paths;
 pub mod registry;
 pub mod route;
 pub mod rules;
+pub mod safelinks;
 pub mod schedule;
+#[cfg(feature = "update")]
+pub mod shortlink;
+pub mod source;
 pub mod spaces;
 pub mod spool;
 pub mod suggest;

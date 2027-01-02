@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     config::{ClickAction, Config, Modifier},
     rules::{CompiledRules, Decision, Target},
+    source::Source,
     weburl,
 };
 
@@ -67,10 +68,22 @@ impl Wish {
 pub struct Request {
     pub url: String,
     pub source_app: Option<String>,
+    /// Title of the window it was clicked in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_title: Option<String>,
     pub modifiers: Modifiers,
     pub cursor: (i32, i32),
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wish: Option<Wish>,
+}
+
+impl Request {
+    pub fn source(&self) -> Source<'_> {
+        Source {
+            app: self.source_app.as_deref(),
+            title: self.source_title.as_deref(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -115,7 +128,7 @@ pub fn decide(request: &Request, config: &Config, rules: &CompiledRules) -> Acti
     }
     let url = cleaned(&request.url, config);
     let popup = popup_mode(request, config);
-    match apply_rules(url, request.source_app.as_deref(), config, rules) {
+    match apply_rules(url, request.source(), config, rules) {
         // Even before the popup, which would otherwise be a way around it.
         Action::Block { url } => Action::Block { url },
         Action::Open { url, .. } if popup.is_some() => Action::Popup {
@@ -139,8 +152,7 @@ fn grant(wish: &Wish, request: &Request, config: &Config, rules: &CompiledRules)
         true => request.url.clone(),
         false => cleaned(&request.url, config),
     };
-    let app = request.source_app.as_deref();
-    if !config.paused && rules.evaluate(&url, app, config).target == Target::Block {
+    if !config.paused && rules.evaluate(&url, request.source(), config).target == Target::Block {
         return Action::Block { url };
     }
     match wish.decision() {
@@ -184,13 +196,13 @@ pub fn leaves(
 
 /// Route by rules only, ignoring any popup setting. A rule that asks then means
 /// the default browser, since there is nobody to ask.
-pub fn apply_rules(
+pub fn apply_rules<'a>(
     url: String,
-    source_app: Option<&str>,
+    source: impl Into<Source<'a>>,
     config: &Config,
     rules: &CompiledRules,
 ) -> Action {
-    let decision = rules.evaluate(&url, source_app, config);
+    let decision = rules.evaluate(&url, source, config);
     if decision.target == Target::Block {
         return Action::Block { url };
     }
@@ -212,7 +224,7 @@ pub fn apply_unblocked(
             reason: CHOSEN_BY_HAND.into(),
         };
     }
-    let decision = rules.evaluate_unblocked(&url, request.source_app.as_deref(), config);
+    let decision = rules.evaluate_unblocked(&url, request.source(), config);
     open(url, decision, config)
 }
 

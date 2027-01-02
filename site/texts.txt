@@ -1,0 +1,3308 @@
+# The texts of the website in every language, in this order: English, German, Spanish,
+# French, Italian, Dutch, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian,
+# Japanese and simplified Chinese. Names of buttons and pages of the app (in <strong>)
+# stay English here, because scripts/site.mjs takes them from the texts of the app.
+
+Betterlink: open every link in the right browser on Windows
+Betterlink: jeden Link im richtigen Browser öffnen
+Betterlink: abre cada enlace en el navegador correcto
+Betterlink : ouvrez chaque lien dans le bon navigateur
+Betterlink: apri ogni link nel browser giusto su Windows
+Betterlink: open elke link in de juiste browser op Windows
+Betterlink: otwieraj każdy link we właściwej przeglądarce w Windows
+Betterlink: abra cada link no navegador certo
+Betterlink: Windows’ta her bağlantıyı doğru tarayıcıda aç
+Betterlink: каждая ссылка в нужном браузере в Windows
+Betterlink: кожне посилання в потрібному браузері у Windows
+Betterlink: Windowsのすべてのリンクを正しいブラウザーで開く
+Betterlink：在 Windows 上用合适的浏览器打开每个链接
+
+Betterlink is a free link router for Windows 10 and 11. Your rules decide which browser, browser profile or app opens each link, or you choose in a popup.
+Betterlink ist ein kostenloser Link-Verteiler für Windows 10 und 11. Deine Regeln bestimmen, welcher Browser, welches Profil oder welche App jeden Link öffnet.
+Betterlink reparte tus enlaces en Windows 10 y 11, gratis. Tus reglas deciden qué navegador, perfil o aplicación abre cada enlace, o lo eliges al momento.
+Betterlink répartit vos liens sous Windows 10 et 11, gratuitement. Vos règles décident quel navigateur, profil ou application ouvre chaque lien.
+Betterlink è uno smistatore di link gratuito per Windows 10 e 11. Le tue regole decidono quale browser, profilo o app apre ogni link, oppure scegli tu in un popup.
+Betterlink is een gratis linkverdeler voor Windows 10 en 11. Je regels bepalen welke browser, welk profiel of welke app elke link opent, of je kiest zelf in een pop-up.
+Betterlink to bezpłatny program kierujący linkami dla Windows 10 i 11. Twoje reguły decydują, która przeglądarka, profil lub aplikacja otworzy link, albo wybierasz w okienku.
+O Betterlink distribui seus links no Windows 10 e 11, de graça. Suas regras decidem qual navegador, perfil ou aplicativo abre cada link.
+Betterlink, Windows 10 ve 11 için ücretsiz bağlantı yönlendirici. Her bağlantıyı hangi tarayıcının, profilin veya uygulamanın açacağına kuralların karar verir ya da açılır pencerede sen seçersin.
+Betterlink — бесплатный распределитель ссылок для Windows 10 и 11. Ваши правила решают, какой браузер, профиль или приложение откроет ссылку, или вы выбираете сами в окошке.
+Betterlink — безкоштовний розподілювач посилань для Windows 10 і 11. Ваші правила вирішують, який браузер, профіль чи застосунок відкриє посилання, або ви обираєте самі у віконці.
+Betterlinkは、Windows 10と11用の無料のリンク振り分けアプリです。どのブラウザー、プロファイル、アプリで開くかをルールが決めます。ポップアップでその場で選ぶこともできます。
+Betterlink 是适用于 Windows 10 和 11 的免费链接分配工具。由您的规则决定用哪个浏览器、配置文件或应用打开每个链接，也可以在弹窗中自己选择。
+
+A link from Outlook goes through a Betterlink rule and opens in the Work profile of Edge.
+Ein Link aus Outlook läuft durch eine Regel von Betterlink und öffnet sich im Arbeitsprofil von Edge.
+Un enlace de Outlook pasa por una regla de Betterlink y se abre en el perfil de trabajo de Edge.
+Un lien d’Outlook passe par une règle de Betterlink et s’ouvre dans le profil professionnel d’Edge.
+Un link di Outlook passa per una regola di Betterlink e si apre nel profilo di lavoro di Edge.
+Een link uit Outlook gaat door een regel van Betterlink en opent in het werkprofiel van Edge.
+Link z Outlooka przechodzi przez regułę Betterlink i otwiera się w służbowym profilu Edge.
+Um link do Outlook passa por uma regra do Betterlink e abre no perfil de trabalho do Edge.
+Outlook’taki bir bağlantı Betterlink kuralından geçip Edge’in iş profilinde açılıyor.
+Ссылка из Outlook проходит через правило Betterlink и открывается в рабочем профиле Edge.
+Посилання з Outlook проходить через правило Betterlink і відкривається в робочому профілі Edge.
+OutlookのリンクがBetterlinkのルールを通り、Edgeの仕事用プロファイルで開きます。
+来自 Outlook 的链接经过一条 Betterlink 规则，在 Edge 的工作配置文件中打开。
+
+Skip to content
+Zum Inhalt springen
+Ir al contenido
+Aller au contenu
+Vai al contenuto
+Naar de inhoud
+Przejdź do treści
+Ir para o conteúdo
+İçeriğe geç
+Перейти к содержанию
+Перейти до вмісту
+本文へ移動
+跳到内容
+
+Main menu
+Hauptmenü
+Menú principal
+Menu principal
+Menu principale
+Hoofdmenu
+Menu główne
+Menu principal
+Ana menü
+Главное меню
+Головне меню
+メインメニュー
+主菜单
+
+Rules
+Regeln
+Reglas
+Règles
+Regole
+Regels
+Reguły
+Regras
+Kurallar
+Правила
+Правила
+ルール
+规则
+
+Spaces
+Bereiche
+Espacios
+Espaces
+Spazi
+Ruimtes
+Przestrzenie
+Espaços
+Alanlar
+Пространства
+Простори
+スペース
+空间
+
+Extension
+Erweiterung
+Extensión
+Extension
+Estensione
+Extensie
+Rozszerzenie
+Extensão
+Uzantı
+Расширение
+Розширення
+拡張機能
+扩展
+
+Guides
+Anleitungen
+Guías
+Guides
+Guide
+Handleidingen
+Poradniki
+Guias
+Rehberler
+Инструкции
+Інструкції
+ガイド
+指南
+
+Compare
+Vergleich
+Comparar
+Comparer
+Confronto
+Vergelijken
+Porównanie
+Comparar
+Karşılaştır
+Сравнение
+Порівняння
+比較
+对比
+
+Language
+Sprache
+Idioma
+Langue
+Lingua
+Taal
+Język
+Idioma
+Dil
+Язык
+Мова
+言語
+语言
+
+Switch between light and dark
+Zwischen Hell und Dunkel wechseln
+Cambiar entre claro y oscuro
+Basculer entre clair et sombre
+Passa dal tema chiaro a quello scuro e viceversa
+Wissel tussen licht en donker
+Przełącz jasny i ciemny motyw
+Alternar entre claro e escuro
+Açık ve koyu tema arasında geçiş yap
+Переключить светлую и тёмную тему
+Перемкнути світлу й темну тему
+ライトとダークを切り替え
+切换浅色和深色
+
+Light or dark
+Hell oder dunkel
+Claro u oscuro
+Clair ou sombre
+Chiaro o scuro
+Licht of donker
+Jasny lub ciemny
+Claro ou escuro
+Açık veya koyu
+Светлая или тёмная
+Світла чи темна
+ライトまたはダーク
+浅色或深色
+
+Download
+Download
+Descargar
+Télécharger
+Scarica
+Downloaden
+Pobierz
+Baixar
+İndir
+Скачать
+Завантажити
+ダウンロード
+下载
+
+Every link in the right place
+Jeder Link am richtigen Ort
+Cada enlace en su sitio
+Chaque lien au bon endroit
+Ogni link al posto giusto
+Elke link op de juiste plek
+Każdy link we właściwym miejscu
+Cada link no lugar certo
+Her bağlantı doğru yerde
+Каждая ссылка на своём месте
+Кожне посилання на своєму місці
+すべてのリンクを正しい場所へ
+每个链接都在合适的地方打开
+
+Betterlink opens each link you click in the browser, profile or app you want. You set the rules.
+Betterlink öffnet jeden Link, den du anklickst, im Browser, Profil oder Programm deiner Wahl. Du legst die Regeln fest.
+Betterlink abre cada enlace en el navegador, perfil o aplicación que quieras. Tú pones las reglas.
+Betterlink ouvre chaque lien dans le navigateur, le profil ou l’application de votre choix. C’est vous qui fixez les règles.
+Betterlink apre ogni link su cui fai clic nel browser, nel profilo o nell’app che vuoi. Le regole le decidi tu.
+Betterlink opent elke link waarop je klikt in de browser, het profiel of de app die je wilt. Jij bepaalt de regels.
+Betterlink otwiera każdy kliknięty link w przeglądarce, profilu lub aplikacji, które wybierzesz. Ty ustalasz reguły.
+O Betterlink abre cada link no navegador, perfil ou aplicativo que você quiser. Você define as regras.
+Betterlink, tıkladığın her bağlantıyı istediğin tarayıcıda, profilde veya uygulamada açar. Kuralları sen koyarsın.
+Betterlink открывает каждую нажатую ссылку в том браузере, профиле или приложении, которые вам нужны. Правила задаёте вы.
+Betterlink відкриває кожне натиснуте посилання в тому браузері, профілі чи застосунку, який вам потрібен. Правила задаєте ви.
+Betterlinkは、クリックしたリンクを思いどおりのブラウザー、プロファイル、アプリで開きます。ルールを決めるのはあなたです。
+Betterlink 会在您想要的浏览器、配置文件或应用中打开您点击的每个链接。规则由您来定。
+
+Link copied. Open it on your PC.
+Link kopiert. Öffne ihn auf deinem PC.
+Enlace copiado. Ábrelo en tu PC.
+Lien copié. Ouvrez-le sur votre PC.
+Link copiato. Aprilo sul PC.
+Link gekopieerd. Open hem op je pc.
+Link skopiowany. Otwórz go na komputerze.
+Link copiado. Abra-o no seu PC.
+Bağlantı kopyalandı. Bilgisayarında aç.
+Ссылка скопирована. Откройте её на компьютере.
+Посилання скопійовано. Відкрийте його на комп’ютері.
+リンクをコピーしました。パソコンで開いてください。
+链接已复制。请在电脑上打开。
+
+Download for Windows
+Für Windows herunterladen
+Descargar para Windows
+Télécharger pour Windows
+Scarica per Windows
+Downloaden voor Windows
+Pobierz dla Windows
+Baixar para Windows
+Windows için indir
+Скачать для Windows
+Завантажити для Windows
+Windows版をダウンロード
+下载 Windows 版
+
+Send this to my PC
+An meinen PC senden
+Enviar a mi PC
+Envoyer à mon PC
+Invia al mio PC
+Stuur dit naar mijn pc
+Wyślij na mój komputer
+Enviar para o meu PC
+Bilgisayarıma gönder
+Отправить на компьютер
+Надіслати на комп’ютер
+自分のパソコンに送る
+发送到我的电脑
+
+Betterlink runs on Windows, not on this device.
+Betterlink läuft unter Windows, nicht auf diesem Gerät.
+Betterlink funciona en Windows, no en este dispositivo.
+Betterlink fonctionne sous Windows, pas sur cet appareil.
+Betterlink funziona su Windows, non su questo dispositivo.
+Betterlink werkt op Windows, niet op dit apparaat.
+Betterlink działa w Windows, nie na tym urządzeniu.
+O Betterlink funciona no Windows, não neste aparelho.
+Betterlink bu cihazda değil, Windows’ta çalışır.
+Betterlink работает в Windows, а не на этом устройстве.
+Betterlink працює у Windows, а не на цьому пристрої.
+BetterlinkはWindows用で、この端末では動きません。
+Betterlink 在 Windows 上运行，无法在此设备上使用。
+
+Free and open source, for Windows 10 and 11
+Kostenlos und quelloffen, für Windows 10 und 11
+Gratis y de código abierto, para Windows 10 y 11
+Gratuit et open source, pour Windows 10 et 11
+Gratuito e open source, per Windows 10 e 11
+Gratis en open source, voor Windows 10 en 11
+Bezpłatny, z otwartym kodem, dla Windows 10 i 11
+Grátis e de código aberto, para Windows 10 e 11
+Ücretsiz ve açık kaynak, Windows 10 ve 11 için
+Бесплатно, с открытым кодом, для Windows 10 и 11
+Безкоштовно, з відкритим кодом, для Windows 10 і 11
+無料のオープンソース、Windows 10と11に対応
+免费开源，适用于 Windows 10 和 11
+
+How it works: pick an app to follow its link
+So funktioniert es: Wähle eine App und folge ihrem Link
+Cómo funciona: elige una aplicación y sigue su enlace
+Fonctionnement : choisissez une application et suivez son lien
+Come funziona: scegli un’app per seguire il suo link
+Zo werkt het: kies een app om zijn link te volgen
+Jak to działa: wybierz aplikację i śledź jej link
+Como funciona: escolha um aplicativo e siga o link
+Nasıl çalışır: bağlantısını izlemek için bir uygulama seç
+Как это работает: выберите приложение и проследите за его ссылкой
+Як це працює: виберіть застосунок і простежте за його посиланням
+しくみ: アプリを選ぶとリンクの行き先が見えます
+工作方式：选择一个应用，看它的链接去哪里
+
+From %1
+Aus %1
+Desde %1
+Depuis %1
+Da %1
+Uit %1
+Z: %1
+Do %1
+Kaynak: %1
+Откуда: %1
+Звідки: %1
+%1から
+来自 %1
+
+If the website is
+Website ist
+Si la web es
+Si le site est
+Se il sito è
+Als de website is
+Jeśli strona to
+Se o site for
+Site buysa
+Если сайт
+Якщо сайт
+サイトが
+如果网站是
+
+If the app is
+App ist
+Si la app es
+Si l’app est
+Se l’app è
+Als de app is
+Jeśli aplikacja to
+Se o app for
+Uygulama buysa
+Если приложение
+Якщо застосунок
+アプリが
+如果应用是
+
+If no rule fits
+Ohne Regel
+Si no hay regla
+Si aucune règle
+Se nessuna regola è adatta
+Als geen regel past
+Jeśli żadna reguła nie pasuje
+Se não há regra
+Hiçbir kural uymazsa
+Если нет подходящего правила
+Якщо жодне правило не підходить
+合うルールがないとき
+如果没有匹配的规则
+
+Your rule for %1 opens it in %2.
+Deine Regel für %1 öffnet ihn in %2.
+Tu regla para %1 lo abre en %2.
+Votre règle pour %1 l’ouvre dans %2.
+La tua regola per %1 lo apre in %2.
+Je regel voor %1 opent hem in %2.
+Twoja reguła (%1) otwiera go tutaj: %2.
+Sua regra para %1 o abre em %2.
+%1 kuralın bunu burada açar: %2.
+Ваше правило (%1) открывает её здесь: %2.
+Ваше правило (%1) відкриває його тут: %2.
+%1のルールにより、%2で開きます。
+您针对 %1 的规则会在 %2 中打开它。
+
+Your rule for %1 opens it in %2, in a private window.
+Deine Regel für %1 öffnet ihn in %2, in einem privaten Fenster.
+Tu regla para %1 lo abre en %2, en una ventana privada.
+Votre règle pour %1 l’ouvre dans %2, en navigation privée.
+La tua regola per %1 lo apre in %2, in una finestra privata.
+Je regel voor %1 opent hem in %2, in een privévenster.
+Twoja reguła (%1) otwiera go tutaj: %2, w oknie prywatnym.
+Sua regra para %1 o abre em %2, em uma janela privada.
+%1 kuralın bunu burada açar: %2, gizli pencerede.
+Ваше правило (%1) открывает её здесь: %2, в приватном окне.
+Ваше правило (%1) відкриває його тут: %2, у приватному вікні.
+%1のルールにより、%2のプライベートウィンドウで開きます。
+您针对 %1 的规则会在 %2 的隐私窗口中打开它。
+
+No rule fits, so it opens in your usual browser.
+Keine Regel passt, also öffnet er sich in deinem üblichen Browser.
+Ninguna regla coincide, así que se abre en tu navegador habitual.
+Aucune règle ne correspond, il s’ouvre donc dans votre navigateur habituel.
+Nessuna regola è adatta, quindi si apre nel tuo browser abituale.
+Er past geen regel, dus hij opent in je gewone browser.
+Żadna reguła nie pasuje, więc otwiera się w zwykłej przeglądarce.
+Nenhuma regra se aplica, então ele abre no seu navegador de sempre.
+Hiçbir kural uymuyor, bu yüzden her zamanki tarayıcında açılır.
+Подходящего правила нет, поэтому она откроется в обычном браузере.
+Жодне правило не підходить, тож воно відкриється у звичному браузері.
+合うルールがないため、いつものブラウザーで開きます。
+没有匹配的规则，因此在您常用的浏览器中打开。
+
+Click
+Klick
+Clic
+Clic
+Clic
+Klik
+Kliknięcie
+Clique
+Tıkla
+Нажатие
+Натискання
+クリック
+点击
+
+Show the next link
+Nächsten Link zeigen
+Mostrar el siguiente enlace
+Afficher le lien suivant
+Mostra il link successivo
+Toon de volgende link
+Pokaż następny link
+Mostrar o próximo link
+Sonraki bağlantıyı göster
+Показать следующую ссылку
+Показати наступне посилання
+次のリンクを表示
+显示下一个链接
+
+open it in
+öffne ihn in
+ábrelo en
+l’ouvrir dans
+aprilo in
+open hem in
+otwórz w
+abrir em
+şurada aç
+открыть в
+відкрити в
+開く場所
+打开于
+
+Open
+Öffnen
+Abrir
+Ouvrir
+Apri
+Open
+Otwarcie
+Abrir
+Aç
+Открытие
+Відкриття
+開く
+打开
+
+Edge, work profile
+Edge, Arbeitsprofil
+Edge, perfil de trabajo
+Edge, profil pro
+Edge, profilo di lavoro
+Edge, werkprofiel
+Edge, profil służbowy
+Edge, perfil de trabalho
+Edge, iş profili
+Edge, рабочий профиль
+Edge, робочий профіль
+Edge、仕事用プロファイル
+Edge，工作配置文件
+
+The app itself
+Die App selbst
+La propia app
+L’app elle-même
+L’app stessa
+De app zelf
+Sama aplikacja
+O próprio app
+Uygulamanın kendisi
+Само приложение
+Сам застосунок
+そのアプリ自体
+应用本身
+
+Chrome, as usual
+Chrome, wie immer
+Chrome, como siempre
+Chrome, comme d’habitude
+Chrome, come al solito
+Chrome, zoals altijd
+Chrome, jak zwykle
+Chrome, como sempre
+Chrome, her zamanki gibi
+Chrome, как обычно
+Chrome, як завжди
+Chrome、いつもどおり
+Chrome，和平时一样
+
+As usual
+Wie immer
+Como siempre
+Comme d’habitude
+Come al solito
+Zoals altijd
+Jak zwykle
+Como sempre
+Her zamanki gibi
+Как обычно
+Як завжди
+いつもどおり
+和平时一样
+
+In a private window
+Im privaten Fenster
+En ventana privada
+En navigation privée
+In una finestra privata
+In een privévenster
+W oknie prywatnym
+Em janela privada
+Gizli pencerede
+В приватном окне
+У приватному вікні
+プライベートウィンドウで
+在隐私窗口中
+
+Finds your browsers and their profiles
+Findet deine Browser und ihre Profile
+Encuentra tus navegadores y sus perfiles
+Trouve vos navigateurs et leurs profils
+Trova i tuoi browser e i loro profili
+Vindt je browsers en hun profielen
+Znajduje przeglądarki i ich profile
+Encontra seus navegadores e os perfis deles
+Tarayıcılarını ve profillerini bulur
+Находит браузеры и их профили
+Знаходить браузери та їхні профілі
+ブラウザーとそのプロファイルを見つけます
+查找您的浏览器及其配置文件
+
+See it on Windows
+So sieht es unter Windows aus
+Míralo en Windows
+Betterlink sous Windows
+Guardalo su Windows
+Bekijk het op Windows
+Zobacz w Windows
+Veja no Windows
+Windows’ta gör
+Посмотреть в Windows
+Подивитися у Windows
+Windowsでの様子を見る
+在 Windows 上看看
+
+You set the rules
+Du legst die Regeln fest
+Tú pones las reglas
+Vous fixez les règles
+Le regole le decidi tu
+Jij bepaalt de regels
+Ty ustalasz reguły
+Você define as regras
+Kuralları sen koyarsın
+Правила задаёте вы
+Правила задаєте ви
+ルールを決めるのはあなた
+规则由您来定
+
+Send links by website, by the app you clicked in, or both. Limit a rule to certain days and hours, use a private window, or block a site.
+Verteile Links nach Website, nach der App, in der du klickst, oder nach beidem. Begrenze eine Regel auf bestimmte Tage und Zeiten, nutze ein privates Fenster oder sperre eine Website.
+Reparte los enlaces por sitio web, por la aplicación en la que haces clic o por ambos. Limita una regla a ciertos días y horas, usa una ventana privada o bloquea un sitio.
+Répartissez les liens selon le site, l’application où vous cliquez, ou les deux. Limitez une règle à certains jours et heures, utilisez une fenêtre privée ou bloquez un site.
+Smista i link per sito, per app in cui hai fatto clic o per entrambi. Limita una regola a certi giorni e orari, usa una finestra privata o blocca un sito.
+Verdeel links op website, op de app waarin je klikte, of allebei. Beperk een regel tot bepaalde dagen en uren, gebruik een privévenster of blokkeer een site.
+Kieruj linki według strony, aplikacji, w której klikasz, lub obu naraz. Ogranicz regułę do wybranych dni i godzin, użyj okna prywatnego albo zablokuj stronę.
+Distribua os links por site, pelo aplicativo em que você clica ou por ambos. Limite uma regra a certos dias e horários, use uma janela privada ou bloqueie um site.
+Bağlantıları siteye, tıkladığın uygulamaya veya ikisine göre yönlendir. Bir kuralı belirli gün ve saatlerle sınırla, gizli pencere kullan ya da bir siteyi engelle.
+Распределяйте ссылки по сайту, по приложению, в котором вы нажали, или по обоим. Ограничьте правило днями и часами, используйте приватное окно или заблокируйте сайт.
+Розподіляйте посилання за сайтом, за застосунком, у якому ви натиснули, або за обома. Обмежте правило днями й годинами, використовуйте приватне вікно або заблокуйте сайт.
+サイト、クリックしたアプリ、またはその両方でリンクを振り分けます。曜日や時間を限る、プライベートウィンドウを使う、サイトをブロックすることもできます。
+按网站、按您点击时所在的应用，或同时按两者分配链接。还可以限定日期和时间、使用隐私窗口，或拦截某个网站。
+
+Try a link:
+Probiere einen Link:
+Prueba un enlace:
+Essayez un lien :
+Prova un link:
+Probeer een link:
+Wypróbuj link:
+Teste um link:
+Bir bağlantı dene:
+Попробуйте ссылку:
+Спробуйте посилання:
+リンクを試す:
+试试这个链接：
+
+localhost:3000 from VS Code
+localhost:3000 aus VS Code
+localhost:3000 desde VS Code
+localhost:3000 depuis VS Code
+localhost:3000 da VS Code
+localhost:3000 uit VS Code
+localhost:3000 z VS Code
+localhost:3000 do VS Code
+VS Code’dan localhost:3000
+localhost:3000 из VS Code
+localhost:3000 з VS Code
+VS Codeのlocalhost:3000
+VS Code 中的 localhost:3000
+
+This is a working copy of the page in the app. Type another link, move a rule with its dots, or switch one off.
+Das ist eine funktionierende Kopie der Seite in der App. Gib einen anderen Link ein, verschiebe eine Regel an ihren Punkten oder schalte eine aus.
+Es una copia funcional de la página de la aplicación. Escribe otro enlace, mueve una regla por sus puntos o desactiva una.
+Voici une copie interactive de la page de l’application. Saisissez un autre lien, déplacez une règle par ses points ou désactivez-en une.
+Questa è una copia funzionante della pagina dell’app. Scrivi un altro link, sposta una regola dai suoi puntini o disattivane una.
+Dit is een werkende kopie van de pagina in de app. Typ een andere link, versleep een regel aan de puntjes of zet er een uit.
+To działająca kopia strony z aplikacji. Wpisz inny link, przesuń regułę za kropki albo którąś wyłącz.
+Esta é uma cópia interativa da página do aplicativo. Digite outro link, mova uma regra pelos pontos ou desative uma delas.
+Bu, uygulamadaki sayfanın çalışan bir kopyası. Başka bir bağlantı yaz, bir kuralı noktalarından tutup taşı veya birini kapat.
+Это рабочая копия страницы приложения. Введите другую ссылку, перетащите правило за точки или выключите его.
+Це робоча копія сторінки застосунку. Введіть інше посилання, перетягніть правило за крапки або вимкніть його.
+これはアプリのページの動くコピーです。別のリンクを入力したり、点の部分をつかんでルールを動かしたり、オフにしたりしてみてください。
+这是应用页面的可操作副本。您可以输入其他链接、拖动圆点移动规则，或关闭某条规则。
+
+Your change also counts in the picture at the top.
+Deine Änderung gilt auch im Bild ganz oben.
+Tu cambio también cuenta en el esquema de arriba.
+Votre changement compte aussi dans le schéma en haut.
+La tua modifica vale anche nell’immagine in alto.
+Je wijziging telt ook in de afbeelding bovenaan.
+Twoja zmiana działa też na obrazku u góry.
+Sua mudança também vale no esquema do início.
+Değişikliğin yukarıdaki resimde de geçerli.
+Изменение действует и на картинке вверху.
+Зміна діє й на зображенні вгорі.
+変更は上の図にも反映されます。
+您的更改在上方的图中同样有效。
+
+See it there
+Dort ansehen
+Verlo allí
+Le voir en haut
+Guardala lì
+Bekijk het daar
+Zobacz ją tam
+Ver lá
+Orada gör
+Посмотреть там
+Подивитися там
+上の図で見る
+去上面看看
+
+Or choose as you click
+Oder wähle beim Klicken
+O elige al hacer clic
+Ou choisissez en cliquant
+O scegli mentre fai clic
+Of kies terwijl je klikt
+Albo wybieraj przy kliknięciu
+Ou escolha ao clicar
+Ya da tıklarken seç
+Или выбирайте при нажатии
+Або обирайте під час натискання
+クリックしながら選ぶことも
+也可以在点击时选择
+
+Hold <kbd>Shift</kbd> while you click a link in any app. A small popup opens next to the cursor, and one key sends the link on.
+Halte <kbd>Shift</kbd>, während du in einer App auf einen Link klickst. Neben dem Mauszeiger öffnet sich ein kleines Popup, und eine Taste schickt den Link weiter.
+Mantén pulsada <kbd>Shift</kbd> al hacer clic en un enlace de cualquier aplicación. Se abre una ventanita junto al cursor y una tecla envía el enlace.
+Maintenez <kbd>Shift</kbd> en cliquant sur un lien dans une application. Une petite fenêtre s’ouvre près du curseur, et une touche envoie le lien.
+Tieni premuto <kbd>Maiusc</kbd> mentre fai clic su un link in qualsiasi app. Accanto al cursore si apre un piccolo popup, e basta un tasto per inviare il link.
+Houd <kbd>Shift</kbd> ingedrukt terwijl je in een app op een link klikt. Naast de cursor verschijnt een kleine pop-up, en met één toets stuur je de link door.
+Przytrzymaj <kbd>Shift</kbd>, klikając link w dowolnej aplikacji. Obok kursora otworzy się małe okienko, a jeden klawisz wyśle link dalej.
+Segure <kbd>Shift</kbd> ao clicar em um link em qualquer aplicativo. Um pequeno pop-up abre ao lado do cursor, e uma tecla envia o link.
+Herhangi bir uygulamada bir bağlantıya tıklarken <kbd>Shift</kbd> tuşunu basılı tut. İmlecin yanında küçük bir pencere açılır ve tek bir tuş bağlantıyı gönderir.
+Удерживайте <kbd>Shift</kbd>, нажимая ссылку в любом приложении. Рядом с курсором появится небольшое окошко, и одна клавиша отправит ссылку дальше.
+Утримуйте <kbd>Shift</kbd>, натискаючи посилання в будь-якому застосунку. Біля курсора з’явиться невелике віконце, і одна клавіша надішле посилання далі.
+どのアプリでも、<kbd>Shift</kbd>を押しながらリンクをクリックします。カーソルの横に小さなポップアップが開き、キー1つでリンクを送れます。
+在任何应用中按住 <kbd>Shift</kbd> 点击链接。光标旁会出现一个小弹窗，按一个键即可送出链接。
+
+The link opens in %1.
+Der Link öffnet sich in %1.
+El enlace se abre en %1.
+Le lien s’ouvre dans %1.
+Il link si apre in %1.
+De link opent in %1.
+Link otwiera się tutaj: %1.
+O link abre em %1.
+Bağlantı burada açılır: %1.
+Ссылка открывается здесь: %1.
+Посилання відкривається тут: %1.
+リンクは%1で開きます。
+链接在 %1 中打开。
+
+It uses a private window.
+Dafür wird ein privates Fenster benutzt.
+Usa una ventana privada.
+Une fenêtre privée est utilisée.
+Usa una finestra privata.
+Hij gebruikt een privévenster.
+Używa okna prywatnego.
+Uma janela privada é usada.
+Gizli pencere kullanır.
+Используется приватное окно.
+Використовується приватне вікно.
+プライベートウィンドウを使います。
+它使用隐私窗口。
+
+From now on, always for this site.
+Ab jetzt immer für diese Website.
+Desde ahora, siempre para este sitio.
+Désormais, toujours pour ce site.
+D’ora in poi, sempre per questo sito.
+Vanaf nu altijd voor deze site.
+Od teraz zawsze dla tej strony.
+De agora em diante, sempre para este site.
+Artık bu site için hep böyle.
+Теперь всегда для этого сайта.
+Відтепер завжди для цього сайту.
+今後このサイトでは常にこうします。
+从现在起，此网站始终如此。
+
+From now on, always for this app.
+Ab jetzt immer für diese App.
+Desde ahora, siempre para esta aplicación.
+Désormais, toujours pour cette application.
+D’ora in poi, sempre per questa app.
+Vanaf nu altijd voor deze app.
+Od teraz zawsze dla tej aplikacji.
+De agora em diante, sempre para este aplicativo.
+Artık bu uygulama için hep böyle.
+Теперь всегда для этого приложения.
+Відтепер завжди для цього застосунку.
+今後このアプリでは常にこうします。
+从现在起，此应用始终如此。
+
+This copies the link and closes the popup.
+Das kopiert den Link und schließt das Popup.
+Esto copia el enlace y cierra la ventana.
+Cela copie le lien et ferme la fenêtre.
+Copia il link e chiude il popup.
+Dit kopieert de link en sluit de pop-up.
+To kopiuje link i zamyka okienko.
+Isso copia o link e fecha o pop-up.
+Bu, bağlantıyı kopyalar ve pencereyi kapatır.
+Копирует ссылку и закрывает окошко.
+Копіює посилання й закриває віконце.
+リンクをコピーしてポップアップを閉じます。
+这会复制链接并关闭弹窗。
+
+Click in the popup, or press its keys
+Klicke ins Popup oder drücke seine Tasten
+Haz clic en la ventana o pulsa sus teclas
+Cliquez dans la fenêtre ou utilisez ses touches
+Fai clic nel popup o premi i suoi tasti
+Klik in de pop-up of druk op de toetsen
+Klikaj w okienku albo naciskaj jego klawisze
+Clique no pop-up ou use as teclas dele
+Açılır pencerede tıkla veya tuşlarına bas
+Нажимайте в окошке или используйте его клавиши
+Натискайте у віконці або користуйтеся його клавішами
+ポップアップ内をクリックするか、キーを押してください
+在弹窗中点击，或按它的按键
+
+Open it where that key is shown
+Dort öffnen, wo diese Taste steht
+Abrirlo donde aparece esa tecla
+Ouvrir là où cette touche est affichée
+Aprilo dove compare quel tasto
+Open hem waar die toets staat
+Otwórz tam, gdzie widać ten klawisz
+Abrir onde essa tecla aparece
+O tuşun göründüğü yerde aç
+Открыть там, где показана эта клавиша
+Відкрити там, де показано цю клавішу
+そのキーが表示されている場所で開く
+在显示该按键的地方打开
+
+Always do this for the site or app
+Für die Website oder App immer so machen
+Hacerlo siempre con el sitio o la aplicación
+Toujours faire ainsi pour le site ou l’application
+Fallo sempre per il sito o per l’app
+Doe dit altijd voor de site of app
+Rób tak zawsze dla strony lub aplikacji
+Sempre fazer isso para o site ou aplicativo
+Site veya uygulama için bunu hep yap
+Всегда делать так для сайта или приложения
+Завжди робити так для сайту чи застосунку
+このサイトやアプリでは常にそうする
+对此网站或应用始终这样做
+
+Use a private window
+Ein privates Fenster benutzen
+Usar una ventana privada
+Utiliser une fenêtre privée
+Usa una finestra privata
+Gebruik een privévenster
+Użyj okna prywatnego
+Usar uma janela privada
+Gizli pencere kullan
+Использовать приватное окно
+Використати приватне вікно
+プライベートウィンドウを使う
+使用隐私窗口
+
+Show a QR code for your phone
+QR-Code für dein Handy zeigen
+Mostrar un código QR para el móvil
+Afficher un QR code pour votre téléphone
+Mostra un codice QR per il telefono
+Toon een QR-code voor je telefoon
+Pokaż kod QR dla telefonu
+Mostrar um QR code para o celular
+Telefonun için QR kodu göster
+Показать QR-код для телефона
+Показати QR-код для телефона
+スマートフォン用のQRコードを表示
+显示供手机扫描的二维码
+
+Copy the link
+Den Link kopieren
+Copiar el enlace
+Copier le lien
+Copia il link
+Kopieer de link
+Skopiuj link
+Copiar o link
+Bağlantıyı kopyala
+Скопировать ссылку
+Скопіювати посилання
+リンクをコピー
+复制链接
+
+A space for each part of your day
+Ein Bereich für jeden Teil deines Tages
+Un espacio para cada parte del día
+Un espace pour chaque moment de la journée
+Uno spazio per ogni parte della giornata
+Een ruimte voor elk deel van je dag
+Przestrzeń na każdą część dnia
+Um espaço para cada parte do seu dia
+Gününün her bölümü için bir alan
+Пространство для каждой части дня
+Простір для кожної частини дня
+一日の場面ごとにスペースを
+一天中的每个时段都有自己的空间
+
+Each space has its own browsers, popup, rules and history. Switch with a key, from the notification area, or let a schedule do it.
+Jeder Bereich hat eigene Browser, ein eigenes Popup, eigene Regeln und einen eigenen Verlauf. Wechsle per Taste, über den Infobereich oder nach Zeitplan.
+Cada espacio tiene sus navegadores, su ventana emergente, sus reglas y su historial. Cambia con una tecla, desde el área de notificación o según un horario.
+Chaque espace a ses navigateurs, sa fenêtre de choix, ses règles et son historique. Changez-en avec une touche, depuis la zone de notification ou selon un horaire.
+Ogni spazio ha i propri browser, popup, regole e cronologia. Cambialo con un tasto, dall’area di notifica, o lascia fare a un orario.
+Elke ruimte heeft eigen browsers, een eigen pop-up, regels en geschiedenis. Wissel met een toets, via het systeemvak of volgens een schema.
+Każda przestrzeń ma własne przeglądarki, okienko, reguły i historię. Przełączaj klawiszem, z obszaru powiadomień albo zdaj się na harmonogram.
+Cada espaço tem seus próprios navegadores, pop-up, regras e histórico. Troque com uma tecla, pela área de notificação ou por horário.
+Her alanın kendi tarayıcıları, açılır penceresi, kuralları ve geçmişi vardır. Bir tuşla, bildirim alanından veya bir programla geçiş yap.
+У каждого пространства свои браузеры, окошко, правила и журнал. Переключайте клавишей, из области уведомлений или по расписанию.
+Кожен простір має свої браузери, віконце, правила й журнал. Перемикайте клавішею, з області сповіщень або за розкладом.
+スペースごとに専用のブラウザー、ポップアップ、ルール、履歴があります。キーや通知領域から切り替えるか、スケジュールに任せられます。
+每个空间都有自己的浏览器、弹窗、规则和历史记录。可以用按键或从通知区域切换，也可以按时间计划自动切换。
+
+Space
+Bereich
+Espacio
+Espace
+Spazio
+Ruimte
+Przestrzeń
+Espaço
+Alan
+Пространство
+Простір
+スペース
+空间
+
+Work
+Arbeit
+Trabajo
+Travail
+Lavoro
+Werk
+Praca
+Trabalho
+İş
+Работа
+Робота
+仕事
+工作
+
+Gaming
+Gaming
+Juegos
+Jeux
+Giochi
+Gamen
+Gry
+Jogos
+Oyun
+Игры
+Ігри
+ゲーム
+游戏
+
+Home
+Zuhause
+Casa
+Maison
+Casa
+Thuis
+Dom
+Casa
+Ev
+Дом
+Дім
+自宅
+家
+
+Browsers and apps
+Browser und Apps
+Navegadores y aplicaciones
+Navigateurs et applications
+Browser e app
+Browsers en apps
+Przeglądarki i aplikacje
+Navegadores e aplicativos
+Tarayıcılar ve uygulamalar
+Браузеры и приложения
+Браузери й застосунки
+ブラウザーとアプリ
+浏览器和应用
+
+Switches on
+Schaltet sich ein
+Se activa
+S’active
+Si attiva
+Gaat aan
+Włącza się
+Ativa-se
+Açılma zamanı
+Включается
+Вмикається
+オンになるとき
+何时开启
+
+Mon to Fri, 9:00 to 17:00
+Mo bis Fr, 9:00 bis 17:00
+De lun. a vie., de 9:00 a 17:00
+Du lun. au ven., de 9 h à 17 h
+lun–ven, 9:00–17:00
+ma–vr, 9:00–17:00
+pon.–pt., 9:00–17:00
+Seg. a sex., das 9h às 17h
+Pzt–Cum, 9.00–17.00
+пн–пт, 9:00–17:00
+пн–пт, 9:00–17:00
+月~金、9:00~17:00
+周一至周五，9:00–17:00
+
+When you pick it
+Wenn du ihn wählst
+Cuando lo eliges
+Quand vous le choisissez
+Quando lo scegli tu
+Als je hem kiest
+Gdy ją wybierzesz
+Quando você escolhe
+Sen seçtiğinde
+Когда вы его выберете
+Коли ви його виберете
+自分で選んだとき
+您选择它时
+
+The rest of the time
+In der übrigen Zeit
+El resto del tiempo
+Le reste du temps
+Il resto del tempo
+De rest van de tijd
+W pozostałym czasie
+No resto do tempo
+Kalan zamanda
+В остальное время
+Решту часу
+それ以外の時間
+其余时间
+
+Inside your browser too
+Auch in deinem Browser
+También dentro del navegador
+Dans votre navigateur aussi
+Anche dentro il browser
+Ook in je browser
+Także w przeglądarce
+Também dentro do navegador
+Tarayıcının içinde de
+И внутри браузера тоже
+І всередині браузера теж
+ブラウザーの中でも
+在浏览器里也能用
+
+Windows only asks Betterlink about links you click in other programs. The browser extension covers the rest.
+Windows fragt Betterlink nur bei Links, die du in anderen Programmen anklickst. Den Rest übernimmt die Browser-Erweiterung.
+Windows solo consulta a Betterlink por los enlaces de otros programas. La extensión del navegador se ocupa del resto.
+Windows ne consulte Betterlink que pour les liens des autres programmes. L’extension de navigateur s’occupe du reste.
+Windows interpella Betterlink solo per i link su cui fai clic in altri programmi. Al resto pensa l’estensione per il browser.
+Windows vraagt Betterlink alleen naar links waarop je in andere programma’s klikt. De browserextensie doet de rest.
+Windows pyta Betterlink tylko o linki klikane w innych programach. Resztą zajmuje się rozszerzenie przeglądarki.
+O Windows só consulta o Betterlink para links clicados em outros programas. A extensão do navegador cuida do resto.
+Windows, Betterlink’e yalnızca diğer programlarda tıkladığın bağlantıları sorar. Gerisini tarayıcı uzantısı halleder.
+Windows обращается к Betterlink только при нажатии ссылок в других программах. Остальное берёт на себя расширение для браузера.
+Windows звертається до Betterlink лише щодо посилань, натиснутих в інших програмах. Решту бере на себе розширення для браузера.
+WindowsがBetterlinkに渡すのは、ほかのプログラムでクリックしたリンクだけです。残りはブラウザーの拡張機能が引き受けます。
+Windows 只会把您在其他程序中点击的链接交给 Betterlink。其余的由浏览器扩展负责。
+
+Send it on
+Weiterschicken
+Envíalo
+Transférez
+Invialo altrove
+Stuur het door
+Wyślij dalej
+Envie adiante
+Gönder
+Отправьте дальше
+Надішліть далі
+別の場所へ送る
+送到别处
+
+Move a link, a page or a group of tabs to another browser or app.
+Schicke einen Link, eine Seite oder eine Tab-Gruppe in einen anderen Browser oder eine App.
+Pasa un enlace, una página o un grupo de pestañas a otro navegador o aplicación.
+Envoyez un lien, une page ou un groupe d’onglets vers un autre navigateur ou une application.
+Sposta un link, una pagina o un gruppo di schede in un altro browser o in un’app.
+Verplaats een link, een pagina of een groep tabbladen naar een andere browser of app.
+Przenieś link, stronę lub grupę kart do innej przeglądarki albo aplikacji.
+Mande um link, uma página ou um grupo de abas para outro navegador ou aplicativo.
+Bir bağlantıyı, sayfayı veya sekme grubunu başka bir tarayıcıya ya da uygulamaya taşı.
+Перенесите ссылку, страницу или группу вкладок в другой браузер или приложение.
+Перенесіть посилання, сторінку чи групу вкладок до іншого браузера або застосунку.
+リンク、ページ、タブのグループを別のブラウザーやアプリへ移します。
+把链接、页面或一组标签页移到另一个浏览器或应用。
+
+See the rule
+Die Regel sehen
+Mira la regla
+Voyez la règle
+Vedi la regola
+Bekijk de regel
+Zobacz regułę
+Veja a regra
+Kuralı gör
+Посмотрите правило
+Подивіться правило
+ルールを見る
+查看规则
+
+Check which rule counts for the website you are on, and change it there.
+Sieh nach, welche Regel für die aktuelle Website gilt, und ändere sie gleich dort.
+Comprueba qué regla se aplica al sitio en el que estás y cámbiala allí mismo.
+Vérifiez quelle règle s’applique au site affiché, et modifiez-la sur place.
+Controlla quale regola vale per il sito in cui ti trovi e cambiala lì.
+Zie welke regel geldt voor de website waar je bent, en pas hem daar aan.
+Sprawdź, która reguła dotyczy otwartej strony, i zmień ją na miejscu.
+Confira qual regra vale para o site em que você está e mude-a ali mesmo.
+Bulunduğun site için hangi kuralın geçerli olduğuna bak ve orada değiştir.
+Узнайте, какое правило действует для открытого сайта, и измените его на месте.
+Дізнайтеся, яке правило діє для відкритого сайту, і змініть його на місці.
+今見ているサイトに効いているルールを確認し、その場で変更できます。
+查看您所在网站适用哪条规则，并就地更改。
+
+Use your rules
+Deine Regeln nutzen
+Usa tus reglas
+Utilisez vos règles
+Usa le tue regole
+Gebruik je regels
+Używaj swoich reguł
+Use suas regras
+Kurallarını kullan
+Используйте свои правила
+Використовуйте свої правила
+自分のルールを使う
+使用您的规则
+
+Let them count for links you click and addresses you type. Off until you turn it on.
+Lass sie auch für angeklickte Links und eingetippte Adressen gelten. Aus, bis du es einschaltest.
+Aplícalas a los enlaces en los que haces clic y a las direcciones que escribes. Está desactivado hasta que lo actives.
+Appliquez-les aux liens cliqués et aux adresses saisies. Désactivé tant que vous ne l’activez pas.
+Falle valere per i link su cui fai clic e gli indirizzi che scrivi. Disattivato finché non lo attivi.
+Laat ze gelden voor links waarop je klikt en adressen die je typt. Uit totdat je het aanzet.
+Niech działają dla klikanych linków i wpisywanych adresów. Wyłączone, dopóki tego nie włączysz.
+Aplique-as aos links em que você clica e aos endereços que digita. Fica desligado até você ligar.
+Tıkladığın bağlantılar ve yazdığın adresler için de geçerli olsun. Sen açana kadar kapalıdır.
+Пусть они действуют для нажатых ссылок и введённых адресов. Выключено, пока вы не включите.
+Нехай вони діють для натиснутих посилань і введених адрес. Вимкнено, доки ви не ввімкнете.
+クリックしたリンクや入力したアドレスにもルールを使えます。自分でオンにするまではオフです。
+让规则也用于您点击的链接和输入的地址。在您开启之前处于关闭状态。
+
+It comes with Betterlink, and you add it by hand.
+Sie wird mit Betterlink geliefert, und du fügst sie von Hand hinzu.
+Viene con Betterlink y se añade a mano.
+Elle est fournie avec Betterlink et s’ajoute à la main.
+È inclusa in Betterlink e la aggiungi a mano.
+Ze wordt met Betterlink meegeleverd, en je voegt haar zelf toe.
+Jest dołączone do Betterlink, a dodajesz je ręcznie.
+Ela vem com o Betterlink e é adicionada manualmente.
+Betterlink ile gelir ve elle eklenir.
+Оно входит в комплект Betterlink, добавить его нужно вручную.
+Воно входить до комплекту Betterlink, додати його треба вручну.
+Betterlinkに付属しており、追加は手動です。
+它随 Betterlink 一起提供，需要手动添加。
+
+See how to add it
+So geht es (Englisch)
+Ver cómo añadirla (en inglés)
+Voir comment l’ajouter (en anglais)
+Scopri come aggiungerla
+Bekijk hoe je haar toevoegt
+Zobacz, jak je dodać
+Veja como adicionar (em inglês)
+Nasıl ekleneceğine bak
+Как его добавить
+Як його додати
+追加の方法を見る
+查看添加方法
+
+It stays on your computer
+Alles bleibt auf deinem Computer
+Se queda en tu ordenador
+Tout reste sur votre ordinateur
+Resta sul tuo computer
+Het blijft op je computer
+Wszystko zostaje na Twoim komputerze
+Tudo fica no seu computador
+Bilgisayarında kalır
+Всё остаётся на вашем компьютере
+Усе лишається на вашому комп’ютері
+すべてあなたのコンピューターの中に
+一切都留在您的电脑上
+
+There is no account and no tracking. Your rules and history are files on your PC. Search the history, delete a day, or turn it off.
+Es gibt kein Konto und kein Tracking. Regeln und Verlauf sind Dateien auf deinem PC. Durchsuche den Verlauf, lösche einen Tag oder schalte ihn aus.
+Sin cuenta y sin rastreo. Tus reglas y tu historial son archivos en tu PC. Busca en el historial, borra un día o desactívalo.
+Ni compte, ni suivi. Vos règles et votre historique sont des fichiers sur votre PC. Cherchez dans l’historique, effacez une journée ou désactivez-le.
+Nessun account e nessun tracciamento. Regole e cronologia sono file sul tuo PC. Cerca nella cronologia, elimina un giorno o disattivala.
+Geen account en geen tracking. Je regels en geschiedenis zijn bestanden op je pc. Doorzoek de geschiedenis, verwijder een dag of zet haar uit.
+Bez konta i bez śledzenia. Reguły i historia to pliki na Twoim komputerze. Przeszukuj historię, usuń wybrany dzień albo ją wyłącz.
+Sem conta e sem rastreamento. Suas regras e seu histórico são arquivos no seu PC. Pesquise no histórico, apague um dia ou desative-o.
+Hesap yok, izleme yok. Kuralların ve geçmişin bilgisayarındaki dosyalardır. Geçmişte ara, bir günü sil veya geçmişi kapat.
+Без учётной записи и слежки. Правила и журнал — это файлы на вашем компьютере. Ищите в журнале, удалите один день или отключите его.
+Без облікового запису й стеження. Правила та журнал — це файли на вашому комп’ютері. Шукайте в журналі, видаліть один день або вимкніть його.
+アカウントも追跡もありません。ルールと履歴は自分のパソコンにあるファイルです。履歴は検索でき、1日分を削除したり、オフにしたりできます。
+没有账户，没有跟踪。规则和历史记录都是您电脑上的文件。您可以搜索历史记录、删除某一天，或将其关闭。
+
+Once a day Betterlink asks GitHub for a newer version. You can turn that off too.
+Einmal am Tag fragt Betterlink bei GitHub nach einer neueren Version. Auch das kannst du ausschalten.
+Una vez al día, Betterlink consulta en GitHub si hay una versión nueva. También puedes desactivarlo.
+Une fois par jour, Betterlink demande à GitHub s’il existe une nouvelle version. Vous pouvez aussi désactiver cela.
+Una volta al giorno Betterlink chiede a GitHub se c’è una versione più recente. Puoi disattivare anche questo.
+Eén keer per dag vraagt Betterlink aan GitHub of er een nieuwere versie is. Ook dat kun je uitzetten.
+Raz dziennie Betterlink pyta GitHub o nowszą wersję. To też możesz wyłączyć.
+Uma vez por dia, o Betterlink consulta o GitHub em busca de uma versão mais nova. Isso também pode ser desativado.
+Betterlink günde bir kez GitHub’a yeni sürüm olup olmadığını sorar. Bunu da kapatabilirsin.
+Раз в день Betterlink спрашивает у GitHub о новой версии. Это тоже можно отключить.
+Раз на день Betterlink питає в GitHub про новішу версію. Це теж можна вимкнути.
+Betterlinkは1日1回、新しいバージョンがないかGitHubに確認します。これもオフにできます。
+Betterlink 每天向 GitHub 询问一次是否有新版本。这也可以关闭。
+
+Read the privacy policy
+Datenschutzerklärung lesen (Englisch)
+Leer la política de privacidad (en inglés)
+Lire la politique de confidentialité (en anglais)
+Leggi l’informativa sulla privacy
+Lees het privacybeleid
+Przeczytaj politykę prywatności
+Leia a política de privacidade (em inglês)
+Gizlilik politikasını oku
+Политика конфиденциальности
+Політика конфіденційності
+プライバシーポリシーを読む
+阅读隐私政策
+
+Get started
+Loslegen
+Primeros pasos
+Pour commencer
+Per iniziare
+Aan de slag
+Pierwsze kroki
+Comece a usar
+Başla
+Начало работы
+Початок роботи
+はじめる
+开始使用
+
+It takes three steps and no administrator rights.
+Drei Schritte, ohne Administratorrechte.
+Son tres pasos y no hacen falta permisos de administrador.
+Trois étapes, sans droits d’administrateur.
+Bastano tre passaggi e non servono diritti di amministratore.
+In drie stappen, zonder beheerdersrechten.
+Trzy kroki, bez uprawnień administratora.
+São três passos, sem precisar de direitos de administrador.
+Üç adım sürer ve yönetici hakkı gerekmez.
+Три шага, права администратора не нужны.
+Три кроки, права адміністратора не потрібні.
+3つの手順で完了し、管理者権限は不要です。
+只需三步，无需管理员权限。
+
+Install it
+Installieren
+Instálalo
+Installez-le
+Installalo
+Installeer het
+Zainstaluj
+Instale
+Yükle
+Установите
+Встановіть
+インストールする
+安装
+
+Download the setup file and run it on 64-bit Windows.
+Lade die Setup-Datei herunter und starte sie unter Windows mit 64 Bit.
+Descarga el instalador y ejecútalo en Windows de 64 bits.
+Téléchargez le programme d’installation et lancez-le sous Windows 64 bits.
+Scarica il programma di installazione e avvialo su Windows a 64 bit.
+Download het installatiebestand en start het op 64-bits Windows.
+Pobierz instalator i uruchom go w 64-bitowym systemie Windows.
+Baixe o instalador e execute-o no Windows de 64 bits.
+Kurulum dosyasını indir ve 64 bit Windows’ta çalıştır.
+Скачайте установщик и запустите его в 64-разрядной Windows.
+Завантажте інсталятор і запустіть його в 64-розрядній Windows.
+セットアップファイルをダウンロードし、64ビット版のWindowsで実行します。
+下载安装程序，并在 64 位 Windows 上运行。
+
+Pick your browsers
+Browser auswählen
+Elige tus navegadores
+Choisissez vos navigateurs
+Scegli i tuoi browser
+Kies je browsers
+Wybierz przeglądarki
+Escolha seus navegadores
+Tarayıcılarını seç
+Выберите браузеры
+Виберіть браузери
+ブラウザーを選ぶ
+选择浏览器
+
+Betterlink lists your browsers and profiles. Keep the ones you use.
+Betterlink zeigt deine Browser und Profile. Behalte die, die du benutzt.
+Betterlink muestra tus navegadores y perfiles. Quédate con los que usas.
+Betterlink affiche vos navigateurs et profils. Gardez ceux que vous utilisez.
+Betterlink elenca i tuoi browser e profili. Tieni quelli che usi.
+Betterlink toont je browsers en profielen. Houd de browsers die je gebruikt.
+Betterlink pokaże Twoje przeglądarki i profile. Zostaw te, których używasz.
+O Betterlink lista seus navegadores e perfis. Fique com os que você usa.
+Betterlink tarayıcılarını ve profillerini listeler. Kullandıklarını tut.
+Betterlink покажет ваши браузеры и профили. Оставьте те, которыми пользуетесь.
+Betterlink покаже ваші браузери й профілі. Залиште ті, якими користуєтеся.
+Betterlinkがブラウザーとプロファイルを一覧にします。使うものを残してください。
+Betterlink 会列出您的浏览器和配置文件。保留您使用的即可。
+
+Make it the default
+Als Standard festlegen
+Hazlo predeterminado
+Définissez-le par défaut
+Rendilo predefinito
+Maak het de standaard
+Ustaw jako domyślny
+Torne-o o padrão
+Varsayılan yap
+Сделайте основным
+Зробіть основним
+既定にする
+设为默认
+
+Choose Betterlink for HTTP and HTTPS in Windows Settings.
+Wähle Betterlink in den Windows-Einstellungen für HTTP und HTTPS.
+Elige Betterlink para HTTP y HTTPS en la Configuración de Windows.
+Choisissez Betterlink pour HTTP et HTTPS dans les Paramètres Windows.
+Scegli Betterlink per HTTP e HTTPS nelle Impostazioni di Windows.
+Kies Betterlink voor HTTP en HTTPS in de instellingen van Windows.
+Wybierz Betterlink dla HTTP i HTTPS w Ustawieniach Windows.
+Escolha o Betterlink para HTTP e HTTPS nas Configurações do Windows.
+Windows Ayarları’nda HTTP ve HTTPS için Betterlink’i seç.
+Выберите Betterlink для HTTP и HTTPS в параметрах Windows.
+Виберіть Betterlink для HTTP і HTTPS у параметрах Windows.
+Windowsの設定で、HTTPとHTTPSにBetterlinkを選びます。
+在 Windows 设置中为 HTTP 和 HTTPS 选择 Betterlink。
+
+Windows may warn you about the setup file, because it has no paid code-signing certificate.
+Windows warnt vielleicht vor der Setup-Datei, weil sie kein bezahltes Zertifikat zur Codesignatur hat.
+Es posible que Windows te avise sobre el instalador, porque no tiene un certificado de firma de código de pago.
+Windows peut afficher un avertissement, car le programme d’installation n’a pas de certificat de signature payant.
+Windows potrebbe mostrare un avviso sul file di installazione, perché non ha un certificato di firma a pagamento.
+Windows waarschuwt mogelijk voor het installatiebestand, omdat het geen betaald certificaat voor codeondertekening heeft.
+Windows może ostrzec przed instalatorem, bo nie ma on płatnego certyfikatu podpisu kodu.
+O Windows pode mostrar um aviso sobre o instalador, porque ele não tem um certificado pago de assinatura de código.
+Ücretli bir kod imzalama sertifikası olmadığı için Windows kurulum dosyası hakkında uyarabilir.
+Windows может предупредить об установщике, потому что у него нет платного сертификата подписи кода.
+Windows може попередити про інсталятор, бо він не має платного сертифіката підпису коду.
+有料のコード署名証明書がないため、Windowsがセットアップファイルについて警告することがあります。
+由于没有付费的代码签名证书，Windows 可能会对安装程序发出警告。
+
+The source code is public.
+Der Quellcode ist öffentlich.
+El código fuente es público.
+Le code source est public.
+Il codice sorgente è pubblico.
+De broncode is openbaar.
+Kod źródłowy jest publiczny.
+O código-fonte é público.
+Kaynak kodu herkese açık.
+Исходный код открыт.
+Вихідний код відкритий.
+ソースコードは公開されています。
+源代码是公开的。
+
+Short answers for common wishes, step by step.
+Kurze Antworten auf häufige Wünsche, Schritt für Schritt.
+Respuestas breves a deseos habituales, paso a paso.
+Des réponses courtes aux souhaits courants, étape par étape.
+Risposte brevi a richieste comuni, passo per passo.
+Korte antwoorden op veelvoorkomende wensen, stap voor stap.
+Krótkie odpowiedzi na częste potrzeby, krok po kroku.
+Respostas curtas para pedidos comuns, passo a passo.
+Sık istenen şeyler için adım adım kısa yanıtlar.
+Короткие ответы на частые вопросы, шаг за шагом.
+Короткі відповіді на поширені запитання, крок за кроком.
+よくある要望への短い答えを、手順を追って説明します。
+针对常见需求的简短分步说明。
+
+Open Teams and Outlook links in Chrome
+Links aus Teams und Outlook in Chrome öffnen
+Abrir los enlaces de Teams y Outlook en Chrome
+Ouvrir les liens de Teams et Outlook dans Chrome
+Apri i link di Teams e Outlook in Chrome
+Open links uit Teams en Outlook in Chrome
+Otwieraj linki z Teams i Outlooka w Chrome
+Abrir links do Teams e do Outlook no Chrome
+Teams ve Outlook bağlantılarını Chrome’da aç
+Открывать ссылки из Teams и Outlook в Chrome
+Відкривати посилання з Teams і Outlook у Chrome
+TeamsとOutlookのリンクをChromeで開く
+在 Chrome 中打开 Teams 和 Outlook 的链接
+
+Open links in a certain Chrome profile
+Links in einem bestimmten Chrome-Profil öffnen
+Abrir enlaces en un perfil concreto de Chrome
+Ouvrir des liens dans un profil Chrome précis
+Apri i link in un certo profilo di Chrome
+Open links in een bepaald Chrome-profiel
+Otwieraj linki w wybranym profilu Chrome
+Abrir links em um perfil específico do Chrome
+Bağlantıları belirli bir Chrome profilinde aç
+Открывать ссылки в определённом профиле Chrome
+Відкривати посилання в певному профілі Chrome
+リンクを特定のChromeプロファイルで開く
+在特定的 Chrome 配置文件中打开链接
+
+Open links from one app in another browser
+Links aus einer App in einem anderen Browser öffnen
+Abrir los enlaces de una aplicación en otro navegador
+Ouvrir les liens d’une application dans un autre navigateur
+Apri i link di un’app in un altro browser
+Open links uit één app in een andere browser
+Otwieraj linki z jednej aplikacji w innej przeglądarce
+Abrir links de um aplicativo em outro navegador
+Bir uygulamanın bağlantılarını başka bir tarayıcıda aç
+Открывать ссылки из одного приложения в другом браузере
+Відкривати посилання з одного застосунку в іншому браузері
+1つのアプリのリンクを別のブラウザーで開く
+用另一个浏览器打开某个应用的链接
+
+Choose a browser each time you click a link
+Bei jedem Klick auf einen Link den Browser wählen
+Elegir el navegador cada vez que abres un enlace
+Choisir le navigateur à chaque clic sur un lien
+Scegli il browser ogni volta che fai clic su un link
+Kies een browser elke keer dat je op een link klikt
+Wybieraj przeglądarkę przy każdym kliknięciu linku
+Escolher o navegador a cada clique em um link
+Her bağlantıya tıkladığında tarayıcı seç
+Выбирать браузер при каждом нажатии ссылки
+Обирати браузер щоразу, коли натискаєте посилання
+リンクをクリックするたびにブラウザーを選ぶ
+每次点击链接时选择浏览器
+
+Open Steam and Spotify links in their apps
+Links zu Steam und Spotify in ihren Apps öffnen
+Abrir los enlaces de Steam y Spotify en sus aplicaciones
+Ouvrir les liens Steam et Spotify dans leurs applications
+Apri i link di Steam e Spotify nelle loro app
+Open links van Steam en Spotify in hun apps
+Otwieraj linki Steam i Spotify w ich aplikacjach
+Abrir links do Steam e do Spotify nos aplicativos
+Steam ve Spotify bağlantılarını kendi uygulamalarında aç
+Открывать ссылки Steam и Spotify в их приложениях
+Відкривати посилання Steam і Spotify у їхніх застосунках
+SteamとSpotifyのリンクをそれぞれのアプリで開く
+在 Steam 和 Spotify 应用中打开它们的链接
+
+Always open a website in a private window
+Eine Website immer im privaten Fenster öffnen
+Abrir siempre un sitio en una ventana privada
+Toujours ouvrir un site en navigation privée
+Apri sempre un sito in una finestra privata
+Open een website altijd in een privévenster
+Zawsze otwieraj stronę w oknie prywatnym
+Abrir um site sempre em uma janela privada
+Bir siteyi her zaman gizli pencerede aç
+Всегда открывать сайт в приватном окне
+Завжди відкривати сайт у приватному вікні
+サイトを常にプライベートウィンドウで開く
+始终在隐私窗口中打开某个网站
+
+Questions
+Fragen
+Preguntas
+Questions
+Domande
+Vragen
+Pytania
+Perguntas
+Sorular
+Вопросы
+Запитання
+よくある質問
+常见问题
+
+How do I open links from one app in a certain browser?
+Wie öffne ich Links aus einer App in einem bestimmten Browser?
+¿Cómo abro los enlaces de una aplicación en un navegador concreto?
+Comment ouvrir les liens d’une application dans un navigateur précis ?
+Come apro i link di un’app in un certo browser?
+Hoe open ik links uit één app in een bepaalde browser?
+Jak otwierać linki z jednej aplikacji w wybranej przeglądarce?
+Como abro os links de um aplicativo em um navegador específico?
+Bir uygulamanın bağlantılarını belirli bir tarayıcıda nasıl açarım?
+Как открывать ссылки из одного приложения в определённом браузере?
+Як відкривати посилання з одного застосунку в певному браузері?
+1つのアプリのリンクを特定のブラウザーで開くには?
+如何用特定浏览器打开某个应用的链接？
+
+Add a rule for the app, such as Teams or Discord, and choose the browser. From then on every link you click in that app opens there. A rule for a website works the same way.
+Lege eine Regel für die App an, etwa Teams oder Discord, und wähle den Browser. Ab dann öffnet sich jeder Link, den du in dieser App anklickst, dort. Eine Regel für eine Website funktioniert genauso.
+Añade una regla para la aplicación, como Teams o Discord, y elige el navegador. A partir de entonces, todos los enlaces de esa aplicación se abren ahí. Una regla para un sitio web funciona igual.
+Ajoutez une règle pour l’application, par exemple Teams ou Discord, et choisissez le navigateur. Dès lors, chaque lien cliqué dans cette application s’y ouvre. Une règle pour un site fonctionne de la même façon.
+Aggiungi una regola per l’app, per esempio Teams o Discord, e scegli il browser. Da quel momento ogni link su cui fai clic in quell’app si apre lì. Una regola per un sito funziona allo stesso modo.
+Voeg een regel toe voor de app, zoals Teams of Discord, en kies de browser. Vanaf dan opent elke link waarop je in die app klikt daar. Een regel voor een website werkt net zo.
+Dodaj regułę dla aplikacji, na przykład Teams lub Discord, i wybierz przeglądarkę. Od tej chwili każdy link kliknięty w tej aplikacji otworzy się właśnie tam. Reguła dla strony działa tak samo.
+Adicione uma regra para o aplicativo, como Teams ou Discord, e escolha o navegador. A partir daí, todo link clicado nesse aplicativo abre ali. Uma regra para um site funciona do mesmo jeito.
+Teams veya Discord gibi bir uygulama için kural ekle ve tarayıcıyı seç. Artık o uygulamada tıkladığın her bağlantı orada açılır. Bir site için kural da aynı şekilde çalışır.
+Добавьте правило для приложения, например Teams или Discord, и выберите браузер. С этого момента каждая ссылка, нажатая в этом приложении, открывается там. Правило для сайта работает так же.
+Додайте правило для застосунку, наприклад Teams або Discord, і виберіть браузер. Відтоді кожне посилання, натиснуте в цьому застосунку, відкривається там. Правило для сайту працює так само.
+TeamsやDiscordなど、そのアプリのルールを追加してブラウザーを選びます。以後、そのアプリでクリックしたリンクはすべてそこで開きます。サイトのルールも同じしくみです。
+为该应用（例如 Teams 或 Discord）添加规则并选择浏览器。此后您在该应用中点击的每个链接都会在那里打开。针对网站的规则也是如此。
+
+Can it open links in a certain browser profile?
+Kann es Links in einem bestimmten Browserprofil öffnen?
+¿Puede abrir enlaces en un perfil concreto del navegador?
+Peut-il ouvrir des liens dans un profil de navigateur précis ?
+Può aprire i link in un certo profilo del browser?
+Kan het links openen in een bepaald browserprofiel?
+Czy może otwierać linki w wybranym profilu przeglądarki?
+Ele abre links em um perfil específico do navegador?
+Bağlantıları belirli bir tarayıcı profilinde açabilir mi?
+Можно ли открывать ссылки в определённом профиле браузера?
+Чи можна відкривати посилання в певному профілі браузера?
+特定のブラウザープロファイルで開けますか?
+可以在特定的浏览器配置文件中打开链接吗？
+
+Yes. Betterlink finds the profiles of your browsers and treats each one as its own place. So your work profile and your private profile can have different rules.
+Ja. Betterlink findet die Profile deiner Browser und behandelt jedes als eigenes Ziel. So können dein Arbeitsprofil und dein privates Profil verschiedene Regeln haben.
+Sí. Betterlink encuentra los perfiles de tus navegadores y trata cada uno como un destino propio. Así, tu perfil de trabajo y el personal pueden tener reglas distintas.
+Oui. Betterlink trouve les profils de vos navigateurs et traite chacun comme une destination à part. Votre profil professionnel et votre profil personnel peuvent donc avoir des règles différentes.
+Sì. Betterlink trova i profili dei tuoi browser e tratta ognuno come un posto a sé. Così il profilo di lavoro e quello personale possono avere regole diverse.
+Ja. Betterlink vindt de profielen van je browsers en behandelt elk profiel als een eigen plek. Zo kunnen je werkprofiel en je privéprofiel verschillende regels hebben.
+Tak. Betterlink znajduje profile przeglądarek i traktuje każdy jako osobne miejsce. Dzięki temu profil służbowy i prywatny mogą mieć różne reguły.
+Sim. O Betterlink encontra os perfis dos seus navegadores e trata cada um como um destino próprio. Assim, seu perfil de trabalho e o pessoal podem ter regras diferentes.
+Evet. Betterlink tarayıcılarının profillerini bulur ve her birini ayrı bir yer sayar. Böylece iş profilinin ve kişisel profilinin farklı kuralları olabilir.
+Да. Betterlink находит профили ваших браузеров и считает каждый отдельным местом. Поэтому у рабочего и личного профиля могут быть разные правила.
+Так. Betterlink знаходить профілі ваших браузерів і вважає кожен окремим місцем. Тож робочий і особистий профілі можуть мати різні правила.
+はい。Betterlinkはブラウザーのプロファイルを見つけ、それぞれを別の場所として扱います。仕事用と個人用のプロファイルに別々のルールを作れます。
+可以。Betterlink 会找到浏览器的配置文件，并把每个都当作单独的位置。因此工作和个人配置文件可以有不同的规则。
+
+Which browsers does it work with?
+Mit welchen Browsern funktioniert es?
+¿Con qué navegadores funciona?
+Avec quels navigateurs fonctionne-t-il ?
+Con quali browser funziona?
+Met welke browsers werkt het?
+Z jakimi przeglądarkami działa?
+Com quais navegadores ele funciona?
+Hangi tarayıcılarla çalışır?
+С какими браузерами он работает?
+З якими браузерами він працює?
+どのブラウザーに対応していますか?
+支持哪些浏览器？
+
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera and Zen are found by themselves. You can add any other browser with its program file.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera und Zen werden von selbst gefunden. Jeden anderen Browser kannst du über seine Programmdatei hinzufügen.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera y Zen se encuentran solos. Puedes añadir cualquier otro navegador con su archivo de programa.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera et Zen sont trouvés automatiquement. Vous pouvez ajouter tout autre navigateur avec son fichier de programme.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera e Zen vengono trovati da soli. Puoi aggiungere qualsiasi altro browser con il suo file di programma.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera en Zen worden vanzelf gevonden. Elke andere browser voeg je toe met zijn programmabestand.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera i Zen są znajdowane automatycznie. Każdą inną przeglądarkę dodasz, wskazując jej plik programu.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera e Zen são encontrados automaticamente. Você pode adicionar qualquer outro navegador pelo arquivo do programa.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera ve Zen kendiliğinden bulunur. Diğer tüm tarayıcıları program dosyasıyla ekleyebilirsin.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera и Zen находятся сами. Любой другой браузер можно добавить, указав его файл программы.
+Chrome, Edge, Firefox, Brave, Vivaldi, Opera і Zen знаходяться самі. Будь-який інший браузер можна додати, вказавши його файл програми.
+Chrome、Edge、Firefox、Brave、Vivaldi、Opera、Zenは自動で見つかります。ほかのブラウザーもプログラムファイルを指定すれば追加できます。
+Chrome、Edge、Firefox、Brave、Vivaldi、Opera 和 Zen 会自动找到。其他浏览器可以通过其程序文件添加。
+
+Which Windows do I need?
+Welches Windows brauche ich?
+¿Qué Windows necesito?
+Quelle version de Windows faut-il ?
+Quale versione di Windows serve?
+Welke Windows heb ik nodig?
+Jaki Windows jest potrzebny?
+De qual Windows eu preciso?
+Hangi Windows gerekir?
+Какая нужна Windows?
+Яка потрібна Windows?
+必要なWindowsは?
+需要什么版本的 Windows？
+
+64-bit Windows 11, or Windows 10 from version 1809. So far Betterlink has been tested on Windows 11.
+Windows 11 oder Windows 10 ab Version 1809, jeweils mit 64 Bit. Bisher wurde Betterlink unter Windows 11 getestet.
+Windows 11 o Windows 10 desde la versión 1809, de 64 bits. Hasta ahora, Betterlink se ha probado en Windows 11.
+Windows 11, ou Windows 10 à partir de la version 1809, en 64 bits. Jusqu’ici, Betterlink a été testé sous Windows 11.
+Windows 11 a 64 bit, oppure Windows 10 dalla versione 1809. Finora Betterlink è stato provato su Windows 11.
+64-bits Windows 11, of Windows 10 vanaf versie 1809. Tot nu toe is Betterlink getest op Windows 11.
+64-bitowy Windows 11 lub Windows 10 od wersji 1809. Dotąd Betterlink był testowany w Windows 11.
+Windows 11, ou Windows 10 a partir da versão 1809, de 64 bits. Até agora, o Betterlink foi testado no Windows 11.
+64 bit Windows 11 veya 1809 sürümünden itibaren Windows 10. Betterlink şimdiye kadar Windows 11’de denendi.
+64-разрядная Windows 11 или Windows 10 начиная с версии 1809. Пока Betterlink проверен в Windows 11.
+64-розрядна Windows 11 або Windows 10 від версії 1809. Поки що Betterlink перевірено у Windows 11.
+64ビット版のWindows 11、またはWindows 10のバージョン1809以降です。これまでのところ、動作を確認したのはWindows 11です。
+64 位 Windows 11，或 Windows 10 版本 1809 及更高版本。到目前为止，Betterlink 在 Windows 11 上经过测试。
+
+What does it cost?
+Was kostet es?
+¿Cuánto cuesta?
+Combien ça coûte ?
+Quanto costa?
+Wat kost het?
+Ile to kosztuje?
+Quanto custa?
+Ücreti ne kadar?
+Сколько это стоит?
+Скільки це коштує?
+料金は?
+需要付费吗？
+
+Nothing. Betterlink is open source under the MIT licence, without ads or an account.
+Nichts. Betterlink ist quelloffen unter der MIT-Lizenz, ohne Werbung und ohne Konto.
+Nada. Betterlink es de código abierto con licencia MIT, sin anuncios ni cuenta.
+Rien. Betterlink est open source sous licence MIT, sans publicité ni compte.
+Niente. Betterlink è open source con licenza MIT, senza pubblicità né account.
+Niets. Betterlink is open source onder de MIT-licentie, zonder advertenties of account.
+Nic. Betterlink ma otwarty kod na licencji MIT, bez reklam i bez konta.
+Nada. O Betterlink é de código aberto sob a licença MIT, sem anúncios nem conta.
+Ücretsiz. Betterlink, MIT lisanslı açık kaynaktır; reklam ve hesap yoktur.
+Нисколько. Betterlink — открытый код под лицензией MIT, без рекламы и учётной записи.
+Нічого. Betterlink — відкритий код за ліцензією MIT, без реклами й облікового запису.
+無料です。BetterlinkはMITライセンスのオープンソースで、広告もアカウントもありません。
+不需要。Betterlink 是采用 MIT 许可证的开源软件，没有广告，也无需账户。
+
+How do I go back to my old browser?
+Wie komme ich zu meinem alten Browser zurück?
+¿Cómo vuelvo a mi navegador de antes?
+Comment revenir à mon ancien navigateur ?
+Come torno al mio vecchio browser?
+Hoe ga ik terug naar mijn oude browser?
+Jak wrócić do poprzedniej przeglądarki?
+Como volto para o meu navegador antigo?
+Eski tarayıcıma nasıl dönerim?
+Как вернуться к прежнему браузеру?
+Як повернутися до попереднього браузера?
+元のブラウザーに戻すには?
+如何换回原来的浏览器？
+
+Choose your browser as the default in Windows Settings again. You can uninstall Betterlink there too, and it asks whether to delete your settings and history.
+Wähle deinen Browser in den Windows-Einstellungen wieder als Standard. Dort kannst du Betterlink auch deinstallieren. Es fragt dann, ob Einstellungen und Verlauf gelöscht werden sollen.
+Vuelve a elegir tu navegador como predeterminado en la Configuración de Windows. Ahí también puedes desinstalar Betterlink, que te pregunta si quieres borrar los ajustes y el historial.
+Choisissez à nouveau votre navigateur par défaut dans les Paramètres Windows. Vous pouvez aussi y désinstaller Betterlink, qui demande s’il faut supprimer vos réglages et votre historique.
+Scegli di nuovo il tuo browser come predefinito nelle Impostazioni di Windows. Da lì puoi anche disinstallare Betterlink, che ti chiede se eliminare impostazioni e cronologia.
+Kies je browser weer als standaard in de instellingen van Windows. Daar kun je Betterlink ook verwijderen, en het vraagt of je instellingen en geschiedenis ook weg moeten.
+Ustaw ją ponownie jako domyślną w Ustawieniach Windows. Tam też odinstalujesz Betterlink, a program zapyta, czy usunąć ustawienia i historię.
+Escolha de novo o seu navegador como padrão nas Configurações do Windows. Lá você também pode desinstalar o Betterlink, que pergunta se deve apagar suas configurações e seu histórico.
+Windows Ayarları’nda tarayıcını yeniden varsayılan olarak seç. Betterlink’i de oradan kaldırabilirsin; ayarlarını ve geçmişini silip silmeyeceğini sorar.
+Снова выберите свой браузер основным в параметрах Windows. Там же можно удалить Betterlink, и он спросит, удалять ли настройки и журнал.
+Знову виберіть свій браузер основним у параметрах Windows. Там само можна видалити Betterlink, і він запитає, чи видаляти налаштування та журнал.
+Windowsの設定で、元のブラウザーをもう一度既定に選びます。Betterlinkもそこからアンインストールでき、設定と履歴を削除するか確認されます。
+在 Windows 设置中重新将您的浏览器设为默认。您也可以在那里卸载 Betterlink，它会询问是否删除设置和历史记录。
+
+How is it different from similar apps?
+Was ist anders als bei ähnlichen Apps?
+¿En qué se diferencia de otras aplicaciones parecidas?
+Quelle différence avec les applications similaires ?
+In che cosa è diverso da app simili?
+Wat is het verschil met vergelijkbare apps?
+Czym różni się od podobnych aplikacji?
+Qual é a diferença para aplicativos parecidos?
+Benzer uygulamalardan farkı ne?
+Чем он отличается от похожих приложений?
+Чим він відрізняється від схожих застосунків?
+似たアプリとの違いは?
+它与类似应用有什么不同？
+
+It combines rules, a popup, spaces and a browser extension.
+Es vereint Regeln, ein Popup, Bereiche und eine Browser-Erweiterung.
+Combina reglas, una ventana para elegir, espacios y una extensión para el navegador.
+Il réunit des règles, une fenêtre de choix, des espaces et une extension de navigateur.
+Unisce regole, popup, spazi e un’estensione per il browser.
+Het combineert regels, een pop-up, ruimtes en een browserextensie.
+Łączy reguły, okienko, przestrzenie i rozszerzenie przeglądarki.
+Ele combina regras, um pop-up, espaços e uma extensão para o navegador.
+Kuralları, açılır pencereyi, alanları ve tarayıcı uzantısını bir araya getirir.
+Он объединяет правила, окошко, пространства и расширение для браузера.
+Він поєднує правила, віконце, простори й розширення для браузера.
+ルール、ポップアップ、スペース、ブラウザーの拡張機能を1つにまとめています。
+它将规则、弹窗、空间和浏览器扩展结合在一起。
+
+See the comparison
+Zum Vergleich
+Ver la comparación
+Voir la comparaison
+Vedi il confronto
+Bekijk de vergelijking
+Zobacz porównanie
+Ver a comparação
+Karşılaştırmaya bak
+Посмотреть сравнение
+Переглянути порівняння
+比較を見る
+查看对比
+
+The link router for Windows. Free and open source.
+Der Link-Verteiler für Windows. Kostenlos und quelloffen.
+El distribuidor de enlaces para Windows. Gratis y de código abierto.
+Le répartiteur de liens pour Windows. Gratuit et open source.
+Lo smistatore di link per Windows. Gratuito e open source.
+De linkverdeler voor Windows. Gratis en open source.
+Program kierujący linkami dla Windows. Bezpłatny, z otwartym kodem.
+O distribuidor de links para Windows. Grátis e de código aberto.
+Windows için bağlantı yönlendirici. Ücretsiz ve açık kaynak.
+Распределитель ссылок для Windows. Бесплатно, с открытым кодом.
+Розподілювач посилань для Windows. Безкоштовно, з відкритим кодом.
+Windows用のリンク振り分けアプリ。無料のオープンソース。
+Windows 链接分配工具。免费开源。
+
+Betterlink on GitHub
+Betterlink auf GitHub
+Betterlink en GitHub
+Betterlink sur GitHub
+Betterlink su GitHub
+Betterlink op GitHub
+Betterlink na GitHubie
+Betterlink no GitHub
+GitHub’da Betterlink
+Betterlink на GitHub
+Betterlink на GitHub
+GitHubのBetterlink
+GitHub 上的 Betterlink
+
+Browser extension
+Browser-Erweiterung
+Extensión del navegador
+Extension de navigateur
+Estensione per il browser
+Browserextensie
+Rozszerzenie przeglądarki
+Extensão do navegador
+Tarayıcı uzantısı
+Расширение для браузера
+Розширення для браузера
+ブラウザーの拡張機能
+浏览器扩展
+
+Help
+Hilfe
+Ayuda
+Aide
+Aiuto
+Hulp
+Pomoc
+Ajuda
+Yardım
+Помощь
+Допомога
+ヘルプ
+帮助
+
+What’s new
+Neuigkeiten
+Novedades
+Nouveautés
+Novità
+Wat is er nieuw
+Co nowego
+Novidades
+Yenilikler
+Что нового
+Що нового
+新機能
+新功能
+
+Report a problem
+Problem melden
+Informar de un problema
+Signaler un problème
+Segnala un problema
+Een probleem melden
+Zgłoś problem
+Relatar um problema
+Sorun bildir
+Сообщить о проблеме
+Повідомити про проблему
+問題を報告
+报告问题
+
+Legal
+Rechtliches
+Legal
+Mentions légales
+Note legali
+Juridisch
+Informacje prawne
+Legal
+Yasal
+Правовая информация
+Правова інформація
+法的情報
+法律信息
+
+Privacy
+Datenschutz
+Privacidad
+Confidentialité
+Privacy
+Privacy
+Prywatność
+Privacidade
+Gizlilik
+Конфиденциальность
+Конфіденційність
+プライバシー
+隐私
+
+MIT licence
+MIT-Lizenz
+Licencia MIT
+Licence MIT
+Licenza MIT
+MIT-licentie
+Licencja MIT
+Licença MIT
+MIT lisansı
+Лицензия MIT
+Ліцензія MIT
+MITライセンス
+MIT 许可证
+
+Browser and product names and logos are trademarks of their owners, who neither made nor endorse Betterlink.
+Namen und Logos von Browsern und Produkten sind Marken ihrer Inhaber. Diese haben Betterlink weder entwickelt noch empfohlen.
+Los nombres y logotipos de navegadores y productos son marcas de sus propietarios, que no han creado ni respaldan Betterlink.
+Les noms et logos des navigateurs et produits sont des marques de leurs propriétaires, qui n’ont ni créé ni approuvé Betterlink.
+Nomi e loghi di browser e prodotti sono marchi dei rispettivi proprietari, che non hanno realizzato né approvato Betterlink.
+Namen en logo’s van browsers en producten zijn merken van hun eigenaren, die Betterlink niet hebben gemaakt en het niet aanbevelen.
+Nazwy i logo przeglądarek oraz produktów są znakami towarowymi ich właścicieli, którzy nie stworzyli Betterlink ani go nie polecają.
+Nomes e logotipos de navegadores e produtos são marcas de seus donos, que não criaram nem endossam o Betterlink.
+Tarayıcı ve ürün adları ile logoları sahiplerinin ticari markalarıdır; bu sahipler Betterlink’i yapmamıştır ve desteklememektedir.
+Названия и логотипы браузеров и продуктов — товарные знаки их владельцев, которые не создавали Betterlink и не рекомендуют его.
+Назви й логотипи браузерів і продуктів — торговельні марки їхніх власників, які не створювали Betterlink і не рекомендують його.
+ブラウザーと製品の名前やロゴは各所有者の商標です。所有者はBetterlinkの制作や推奨に関わっていません。
+浏览器和产品的名称及标志是其所有者的商标，这些所有者并未制作 Betterlink，也未为其背书。
+
+Betterlink compared with similar apps for Windows
+Betterlink im Vergleich mit ähnlichen Windows-Apps
+Betterlink frente a aplicaciones parecidas para Windows
+Betterlink comparé aux applications Windows similaires
+Betterlink a confronto con app simili per Windows
+Betterlink vergeleken met vergelijkbare apps voor Windows
+Betterlink na tle podobnych aplikacji dla Windows
+Betterlink comparado a aplicativos parecidos no Windows
+Betterlink ve benzer Windows uygulamalarının karşılaştırması
+Betterlink в сравнении с похожими приложениями для Windows
+Betterlink у порівнянні зі схожими застосунками для Windows
+Betterlinkと似たWindowsアプリの比較
+Betterlink 与类似 Windows 应用的对比
+
+Betterlink, Browser Picker, TaBear, Hurl and BrowseRouter side by side: rules, browser profiles, popup, browser extension and more.
+Betterlink, Browser Picker, TaBear, Hurl und BrowseRouter nebeneinander: Regeln, Browserprofile, Popup, Browser-Erweiterung und mehr.
+Betterlink, Browser Picker, TaBear, Hurl y BrowseRouter lado a lado: reglas, perfiles, ventana emergente, extensión y más.
+Betterlink, Browser Picker, TaBear, Hurl et BrowseRouter côte à côte : règles, profils, fenêtre de choix, extension et plus.
+Betterlink, Browser Picker, TaBear, Hurl e BrowseRouter fianco a fianco: regole, profili, popup, estensione per il browser e altro.
+Betterlink, Browser Picker, TaBear, Hurl en BrowseRouter naast elkaar: regels, browserprofielen, pop-up, browserextensie en meer.
+Betterlink, Browser Picker, TaBear, Hurl i BrowseRouter obok siebie: reguły, profile przeglądarek, okienko, rozszerzenie i nie tylko.
+Betterlink, Browser Picker, TaBear, Hurl e BrowseRouter lado a lado: regras, perfis, pop-up, extensão e mais.
+Betterlink, Browser Picker, TaBear, Hurl ve BrowseRouter yan yana: kurallar, tarayıcı profilleri, açılır pencere, uzantı ve dahası.
+Betterlink, Browser Picker, TaBear, Hurl и BrowseRouter рядом: правила, профили браузеров, окошко, расширение и другое.
+Betterlink, Browser Picker, TaBear, Hurl і BrowseRouter поруч: правила, профілі браузерів, віконце, розширення та інше.
+Betterlink、Browser Picker、TaBear、Hurl、BrowseRouterを並べて比較: ルール、プロファイル、ポップアップ、拡張機能など。
+Betterlink、Browser Picker、TaBear、Hurl 和 BrowseRouter 并列对比：规则、配置文件、弹窗、浏览器扩展等。
+
+Betterlink and similar apps
+Betterlink und ähnliche Apps
+Betterlink y aplicaciones parecidas
+Betterlink et les applications similaires
+Betterlink e app simili
+Betterlink en vergelijkbare apps
+Betterlink i podobne aplikacje
+Betterlink e aplicativos parecidos
+Betterlink ve benzer uygulamalar
+Betterlink и похожие приложения
+Betterlink і схожі застосунки
+Betterlinkと似たアプリ
+Betterlink 与类似应用
+
+What Betterlink adds to a default browser, and how it differs from four other link apps for Windows. All five are free and open source.
+Was Betterlink einem Standardbrowser hinzufügt und was es von vier anderen Link-Apps für Windows unterscheidet. Alle fünf sind kostenlos und Open Source.
+Qué añade Betterlink a un navegador predeterminado y en qué se diferencia de otras cuatro aplicaciones de enlaces para Windows. Las cinco son gratuitas y de código abierto.
+Ce que Betterlink ajoute à un navigateur par défaut, et ce qui le distingue de quatre autres applications de liens pour Windows. Toutes les cinq sont gratuites et open source.
+Che cosa aggiunge Betterlink a un browser predefinito e in che cosa è diverso da altre quattro app per i link su Windows. Tutte e cinque sono gratuite e open source.
+Wat Betterlink toevoegt aan een standaardbrowser, en hoe het verschilt van vier andere link-apps voor Windows. Alle vijf zijn gratis en open source.
+Co Betterlink dodaje do domyślnej przeglądarki i czym różni się od czterech innych aplikacji do linków dla Windows. Wszystkie pięć jest bezpłatnych i ma otwarty kod.
+O que o Betterlink acrescenta a um navegador padrão e como ele difere de outros quatro aplicativos de links para Windows. Os cinco são gratuitos e de código aberto.
+Betterlink’in varsayılan bir tarayıcıya ne kattığı ve Windows için diğer dört bağlantı uygulamasından farkı. Beşi de ücretsiz ve açık kaynak.
+Что Betterlink добавляет к браузеру по умолчанию и чем отличается от четырёх других приложений для ссылок в Windows. Все пять бесплатны и с открытым кодом.
+Що Betterlink додає до браузера за замовчуванням і чим відрізняється від чотирьох інших застосунків для посилань у Windows. Усі п’ять безкоштовні й мають відкритий код.
+既定のブラウザーにBetterlinkが加えるものと、ほかの4つのWindows用リンクアプリとの違い。5つとも無料のオープンソースです。
+Betterlink 为默认浏览器增添了什么，以及它与另外四款 Windows 链接应用的区别。五款都是免费开源的。
+
+Comparison
+Vergleich
+Comparación
+Comparaison
+Confronto
+Vergelijking
+Porównanie
+Comparação
+Karşılaştırma
+Сравнение
+Порівняння
+比較
+对比
+
+Only a default browser
+Nur ein Standardbrowser
+Solo un navegador predeterminado
+Un navigateur par défaut seul
+Solo un browser predefinito
+Alleen een standaardbrowser
+Tylko domyślna przeglądarka
+Só um navegador padrão
+Yalnızca varsayılan tarayıcı
+Только браузер по умолчанию
+Лише браузер за замовчуванням
+既定のブラウザーのみ
+仅默认浏览器
+
+Rules for websites
+Regeln für Websites
+Reglas para sitios web
+Règles par site
+Regole per i siti
+Regels voor websites
+Reguły dla stron
+Regras para sites
+Siteler için kurallar
+Правила для сайтов
+Правила для сайтів
+サイトのルール
+针对网站的规则
+
+Yes
+Ja
+Sí
+Oui
+Sì
+Ja
+Tak
+Sim
+Evet
+Да
+Так
+はい
+是
+
+No
+Nein
+No
+Non
+No
+Nee
+Nie
+Não
+Hayır
+Нет
+Ні
+いいえ
+否
+
+Rules for the app you click in
+Regeln für die App, in der du klickst
+Reglas para la aplicación en la que haces clic
+Règles selon l’application où vous cliquez
+Regole per l’app in cui fai clic
+Regels voor de app waarin je klikt
+Reguły dla aplikacji, w której klikasz
+Regras para o aplicativo em que você clica
+Tıkladığın uygulama için kurallar
+Правила для приложения, в котором вы нажали
+Правила для застосунку, у якому ви натиснули
+クリックしたアプリのルール
+针对点击时所在应用的规则
+
+Not listed
+Nicht erwähnt
+No se menciona
+Non mentionné
+Non indicato
+Niet vermeld
+Brak informacji
+Não consta
+Belirtilmemiş
+Не указано
+Не вказано
+記載なし
+未提及
+
+Choose in a popup
+In einem Popup wählen
+Elegir en una ventana emergente
+Choisir dans une fenêtre surgissante
+Scelta in un popup
+Kiezen in een pop-up
+Wybór w okienku
+Escolher em um pop-up
+Açılır pencerede seçim
+Выбор в окошке
+Вибір у віконці
+ポップアップで選択
+在弹窗中选择
+
+Finds browser profiles by itself
+Findet Browserprofile von selbst
+Encuentra solo los perfiles del navegador
+Trouve seul les profils de navigateur
+Trova da solo i profili dei browser
+Vindt browserprofielen vanzelf
+Sam znajduje profile przeglądarek
+Encontra os perfis do navegador sozinho
+Tarayıcı profillerini kendi bulur
+Сам находит профили браузеров
+Сам знаходить профілі браузерів
+プロファイルを自動で見つける
+自动查找浏览器配置文件
+
+By hand
+Von Hand
+A mano
+À la main
+A mano
+Met de hand
+Ręcznie
+Manualmente
+Elle
+Вручную
+Вручну
+手動
+手动
+
+Rules that use a private window
+Regeln mit privatem Fenster
+Reglas con ventana privada
+Règles avec fenêtre privée
+Regole che usano una finestra privata
+Regels die een privévenster gebruiken
+Reguły z oknem prywatnym
+Regras com janela privada
+Gizli pencere kullanan kurallar
+Правила с приватным окном
+Правила з приватним вікном
+プライベートウィンドウを使うルール
+使用隐私窗口的规则
+
+Rules for certain days and hours
+Regeln für bestimmte Tage und Zeiten
+Reglas para ciertos días y horas
+Règles selon les jours et les heures
+Regole per certi giorni e orari
+Regels voor bepaalde dagen en uren
+Reguły na wybrane dni i godziny
+Regras para certos dias e horários
+Belirli gün ve saatler için kurallar
+Правила для определённых дней и часов
+Правила для певних днів і годин
+曜日と時間を限ったルール
+限定日期和时间的规则
+
+Spaces with their own rules and browsers
+Bereiche mit eigenen Regeln und Browsern
+Espacios con sus propias reglas y navegadores
+Espaces avec leurs propres règles et navigateurs
+Spazi con regole e browser propri
+Ruimtes met eigen regels en browsers
+Przestrzenie z własnymi regułami i przeglądarkami
+Espaços com regras e navegadores próprios
+Kendi kuralları ve tarayıcıları olan alanlar
+Пространства со своими правилами и браузерами
+Простори зі своїми правилами й браузерами
+専用のルールとブラウザーを持つスペース
+有独立规则和浏览器的空间
+
+Experimental
+Experimentell
+Experimental
+Expérimentale
+Sperimentale
+Experimenteel
+Eksperymentalnie
+Experimental
+Deneysel
+Экспериментально
+Експериментально
+試験的
+实验性
+
+Settings in a window
+Einstellungen in einem Fenster
+Ajustes en una ventana
+Réglages dans une fenêtre
+Impostazioni in una finestra
+Instellingen in een venster
+Ustawienia w oknie
+Configurações em uma janela
+Pencerede ayarlar
+Настройки в окне
+Налаштування у вікні
+ウィンドウでの設定
+在窗口中设置
+
+Signed program files
+Signierte Programmdateien
+Archivos de programa firmados
+Fichiers de programme signés
+File di programma firmati
+Ondertekende programmabestanden
+Podpisane pliki programu
+Arquivos de programa assinados
+İmzalı program dosyaları
+Подписанные файлы программы
+Підписані файли програми
+署名済みのプログラム
+已签名的程序文件
+
+Not needed
+Nicht nötig
+No hace falta
+Inutile
+Non serve
+Niet nodig
+Niepotrzebne
+Não precisa
+Gerekmez
+Не нужно
+Не потрібно
+不要
+不需要
+
+Own certificate
+Eigenes Zertifikat
+Certificado propio
+Certificat maison
+Certificato proprio
+Eigen certificaat
+Własny certyfikat
+Certificado próprio
+Kendi sertifikası
+Собственный сертификат
+Власний сертифікат
+独自の証明書
+自有证书
+
+When another app fits better
+Wann eine andere App besser passt
+Cuándo conviene otra aplicación
+Quand une autre application convient mieux
+Quando è più adatta un’altra app
+Wanneer een andere app beter past
+Kiedy lepsza będzie inna aplikacja
+Quando outro aplicativo é melhor
+Başka bir uygulama ne zaman daha uygun
+Когда лучше подойдёт другое приложение
+Коли краще підійде інший застосунок
+ほかのアプリが向いている場合
+何时更适合用其他应用
+
+it runs without being installed.
+läuft ohne Installation.
+funciona sin instalarse.
+il fonctionne sans installation.
+funziona senza essere installato.
+het werkt zonder installatie.
+działa bez instalacji.
+funciona sem ser instalado.
+yüklemeden çalışır.
+работает без установки.
+працює без встановлення.
+インストールせずに使えます。
+无需安装即可运行。
+
+made for choosing each time, and it can show a page before you open it.
+gemacht für die Auswahl bei jedem Klick, und es kann eine Seite vorab zeigen.
+pensada para elegir cada vez, y puede mostrar una página antes de abrirla.
+conçue pour choisir à chaque fois, elle peut montrer une page avant de l’ouvrir.
+pensato per scegliere ogni volta, e può mostrare una pagina prima che tu la apra.
+gemaakt om elke keer te kiezen, en het kan een pagina tonen voordat je haar opent.
+stworzony do wybierania za każdym razem, potrafi też pokazać stronę przed otwarciem.
+feito para escolher a cada vez, e pode mostrar uma página antes de abri-la.
+her seferinde seçmek için yapılmış ve bir sayfayı açmadan önce gösterebilir.
+создан для выбора каждый раз и может показать страницу до открытия.
+створений для вибору щоразу й може показати сторінку до відкриття.
+毎回選ぶためのアプリで、開く前にページを表示できます。
+专为每次选择而设计，还能在打开页面前先显示它。
+
+good if you like to set up everything in one file. Its programs are signed.
+gut, wenn du alles in einer Datei einrichten möchtest. Die Programme sind signiert.
+buena opción si te gusta configurarlo todo en un archivo. Sus programas están firmados.
+un bon choix si vous aimez tout régler dans un fichier. Ses programmes sont signés.
+adatto se ti piace configurare tutto in un solo file. I suoi programmi sono firmati.
+goed als je alles graag in één bestand instelt. De programma’s zijn ondertekend.
+dobry, jeśli lubisz ustawiać wszystko w jednym pliku. Jego programy są podpisane.
+bom se você gosta de configurar tudo em um arquivo. Os programas são assinados.
+her şeyi tek bir dosyada ayarlamayı seviyorsan iyi bir seçim. Programları imzalı.
+хорош, если вам нравится настраивать всё в одном файле. Его программы подписаны.
+добрий, якщо вам подобається налаштовувати все в одному файлі. Його програми підписані.
+すべてを1つのファイルで設定したい人向けです。プログラムは署名済みです。
+适合喜欢在一个文件中设置所有内容的人。它的程序已签名。
+
+No app at all, if you use one browser with one profile.
+Gar keine App, wenn du nur einen Browser mit einem Profil benutzt.
+Ninguna, si usas un solo navegador con un solo perfil.
+Aucune, si vous utilisez un seul navigateur avec un seul profil.
+Nessuna app, se usi un solo browser con un solo profilo.
+Helemaal geen app, als je één browser met één profiel gebruikt.
+Żadna, jeśli używasz jednej przeglądarki z jednym profilem.
+Nenhum, se você usa um só navegador com um só perfil.
+Tek profilli tek bir tarayıcı kullanıyorsan hiçbir uygulama gerekmez.
+Никакое, если вы пользуетесь одним браузером с одним профилем.
+Жоден, якщо ви користуєтеся одним браузером з одним профілем.
+1つのブラウザーを1つのプロファイルで使っているなら、アプリは不要です。
+如果您只用一个浏览器和一个配置文件，就不需要任何应用。
+
+Where this comes from
+Woher das kommt
+De dónde sale esto
+D’où viennent ces informations
+Da dove vengono questi dati
+Waar dit vandaan komt
+Skąd to wiemy
+De onde vem isto
+Bu bilgiler nereden geliyor
+Откуда эти данные
+Звідки ці дані
+情報の出どころ
+信息来源
+
+From the GitHub pages of these apps, read on 2 January 2027. “Not listed” means that we found nothing about it there. Apps change, so have a look there too.
+Von den GitHub-Seiten dieser Apps, gelesen am 2. Januar 2027. „Nicht erwähnt“ heißt, dass wir dort nichts dazu gefunden haben. Apps ändern sich, schau also auch dort nach.
+De las páginas de GitHub de estas aplicaciones, leídas el 2 de enero de 2027. «No se menciona» significa que no encontramos nada al respecto. Las aplicaciones cambian, así que míralo también allí.
+Des pages GitHub de ces applications, lues le 2 janvier 2027. « Non mentionné » signifie que nous n’y avons rien trouvé à ce sujet. Les applications évoluent, alors jetez-y aussi un œil.
+Dalle pagine GitHub di queste app, lette il 2 gennaio 2027. “Non indicato” vuol dire che lì non abbiamo trovato nulla in merito. Le app cambiano, quindi dai un’occhiata anche lì.
+Van de GitHub-pagina’s van deze apps, gelezen op 2 januari 2027. “Niet vermeld” betekent dat we er daar niets over vonden. Apps veranderen, dus kijk daar ook even.
+Ze stron tych aplikacji na GitHubie, przeczytanych 2 stycznia 2027. „Brak informacji” oznacza, że nic o tym tam nie znaleźliśmy. Aplikacje się zmieniają, więc zajrzyj też tam.
+Das páginas desses aplicativos no GitHub, lidas em 2 de janeiro de 2027. “Não consta” significa que não encontramos nada sobre isso lá. Aplicativos mudam, então confira lá também.
+Bu uygulamaların 2 Ocak 2027’de okunan GitHub sayfalarından. “Belirtilmemiş”, orada bu konuda bir şey bulamadığımız anlamına gelir. Uygulamalar değişir, oraya da göz at.
+Со страниц этих приложений на GitHub, прочитанных 2 января 2027 года. «Не указано» значит, что мы ничего об этом там не нашли. Приложения меняются, поэтому загляните и туда.
+Зі сторінок цих застосунків на GitHub, прочитаних 2 січня 2027 року. «Не вказано» означає, що ми нічого про це там не знайшли. Застосунки змінюються, тож загляньте й туди.
+2027年1月2日に読んだ、各アプリのGitHubページによります。「記載なし」は、そこに情報が見つからなかったという意味です。アプリは変わるので、そちらもご覧ください。
+来自这些应用的 GitHub 页面，阅读于 2027 年 1 月 2 日。“未提及”表示我们在那里没有找到相关内容。应用会变化，因此也请去那里看看。
+
+Tell us if something is wrong
+Sag uns, wenn etwas nicht stimmt
+Avísanos si algo no es correcto
+Signalez-nous une erreur
+Dicci se qualcosa è sbagliato
+Laat het weten als er iets niet klopt
+Daj znać, jeśli coś się nie zgadza
+Avise se algo estiver errado
+Yanlış bir şey varsa bize yaz
+Сообщите, если что-то неверно
+Повідомте, якщо щось не так
+誤りがあれば教えてください
+如有错误，请告诉我们
+
+Guides for opening links in the right browser
+Anleitungen: Links im richtigen Browser öffnen
+Guías para abrir enlaces en el navegador correcto
+Guides pour ouvrir vos liens dans le bon navigateur
+Guide per aprire i link nel browser giusto
+Handleidingen om links in de juiste browser te openen
+Poradniki o otwieraniu linków we właściwej przeglądarce
+Guias para abrir links no navegador certo
+Bağlantıları doğru tarayıcıda açma rehberleri
+Инструкции: как открывать ссылки в нужном браузере
+Інструкції: як відкривати посилання в потрібному браузері
+リンクを正しいブラウザーで開くためのガイド
+在合适的浏览器中打开链接的指南
+
+Short guides to open links in the right browser, browser profile or app on Windows.
+Kurze Anleitungen, um Links unter Windows im richtigen Browser, Profil oder Programm zu öffnen.
+Guías breves para abrir enlaces en el navegador, perfil o aplicación correctos en Windows.
+De courts guides pour ouvrir vos liens dans le bon navigateur, profil ou application sous Windows.
+Brevi guide per aprire i link nel browser, nel profilo o nell’app giusta su Windows.
+Korte handleidingen om links in de juiste browser, het juiste profiel of de juiste app te openen op Windows.
+Krótkie poradniki, jak otwierać linki we właściwej przeglądarce, profilu lub aplikacji w Windows.
+Guias curtos para abrir links no navegador, perfil ou aplicativo certo no Windows.
+Windows’ta bağlantıları doğru tarayıcıda, profilde veya uygulamada açmak için kısa rehberler.
+Короткие инструкции, как открывать ссылки в нужном браузере, профиле или приложении в Windows.
+Короткі інструкції, як відкривати посилання в потрібному браузері, профілі чи застосунку у Windows.
+Windowsでリンクを正しいブラウザー、プロファイル、アプリで開くための短いガイドです。
+在 Windows 上用合适的浏览器、配置文件或应用打开链接的简短指南。
+
+Teams and Outlook open links in Edge at first. Two changes send them to Chrome or any other browser on Windows.
+Teams und Outlook öffnen Links zunächst in Edge. Zwei Änderungen schicken sie unter Windows in Chrome oder einen anderen Browser.
+Teams y Outlook abren al principio los enlaces en Edge. Con dos cambios se abren en Chrome o en otro navegador en Windows.
+Teams et Outlook ouvrent d’abord les liens dans Edge. Deux réglages suffisent pour passer à Chrome ou à un autre navigateur sous Windows.
+All’inizio Teams e Outlook aprono i link in Edge. Con due modifiche vanno in Chrome o in qualsiasi altro browser su Windows.
+Teams en Outlook openen links eerst in Edge. Met twee wijzigingen gaan ze naar Chrome of een andere browser op Windows.
+Teams i Outlook początkowo otwierają linki w Edge. Dwie zmiany skierują je do Chrome lub innej przeglądarki w Windows.
+O Teams e o Outlook abrem links no Edge no início. Duas mudanças os levam ao Chrome ou a outro navegador no Windows.
+Teams ve Outlook bağlantıları başta Edge’de açar. İki değişiklikle Windows’ta Chrome’a veya başka bir tarayıcıya gider.
+Teams и Outlook сначала открывают ссылки в Edge. Два изменения направят их в Chrome или любой другой браузер в Windows.
+Teams і Outlook спершу відкривають посилання в Edge. Дві зміни спрямують їх у Chrome або будь-який інший браузер у Windows.
+TeamsとOutlookは最初、リンクをEdgeで開きます。2つの変更で、WindowsのChromeやほかのブラウザーで開けます。
+Teams 和 Outlook 起初会在 Edge 中打开链接。只需两处更改，就能在 Windows 上改用 Chrome 或其他浏览器。
+
+Teams and Outlook have their own setting for links and use Edge at first. Change that, then let a rule choose the browser.
+Teams und Outlook haben eine eigene Einstellung für Links und nutzen zunächst Edge. Ändere sie und lass dann eine Regel den Browser wählen.
+Teams y Outlook tienen su propio ajuste para los enlaces y usan Edge al principio. Cámbialo y deja que una regla elija el navegador.
+Teams et Outlook ont leur propre réglage pour les liens et utilisent d’abord Edge. Changez-le, puis laissez une règle choisir le navigateur.
+Teams e Outlook hanno una propria impostazione per i link e all’inizio usano Edge. Cambiala, poi lascia che sia una regola a scegliere il browser.
+Teams en Outlook hebben een eigen instelling voor links en gebruiken eerst Edge. Pas die aan en laat daarna een regel de browser kiezen.
+Teams i Outlook mają własne ustawienie linków i początkowo używają Edge. Zmień je, a potem pozwól regule wybrać przeglądarkę.
+O Teams e o Outlook têm uma configuração própria para links e usam o Edge no início. Mude isso e deixe uma regra escolher o navegador.
+Teams ve Outlook’un bağlantılar için kendi ayarı vardır ve başta Edge kullanırlar. Bunu değiştir, sonra tarayıcıyı bir kural seçsin.
+У Teams и Outlook есть своя настройка для ссылок, и сначала они используют Edge. Измените её, а затем пусть браузер выбирает правило.
+Teams і Outlook мають власне налаштування для посилань і спершу використовують Edge. Змініть його, а потім нехай браузер обирає правило.
+TeamsとOutlookにはリンク専用の設定があり、最初はEdgeを使います。これを変更し、あとはルールにブラウザーを選ばせます。
+Teams 和 Outlook 有自己的链接设置，起初使用 Edge。请先更改它，再让规则选择浏览器。
+
+In Teams, open Settings, then Files and links, and let links open in your default browser.
+Öffne in Teams die Einstellungen, dann „Dateien und Links“, und lass Links im Standardbrowser öffnen.
+En Teams, abre Configuración y luego «Archivos y vínculos», y haz que los enlaces se abran en el navegador predeterminado.
+Dans Teams, ouvrez Paramètres, puis « Fichiers et liens », et faites ouvrir les liens dans le navigateur par défaut.
+In Teams apri Impostazioni, poi File e collegamenti, e fai aprire i link nel browser predefinito.
+Open in Teams Instellingen en dan Bestanden en koppelingen, en laat koppelingen in je standaardbrowser openen.
+W Teams otwórz Ustawienia, potem Pliki i linki, i ustaw otwieranie linków w domyślnej przeglądarce.
+No Teams, abra Configurações e depois “Arquivos e links”, e faça os links abrirem no navegador padrão.
+Teams’de Ayarlar’ı, sonra Dosyalar ve bağlantılar’ı aç ve bağlantıların varsayılan tarayıcında açılmasını seç.
+В Teams откройте «Параметры», затем «Файлы и ссылки», и включите открытие ссылок в браузере по умолчанию.
+У Teams відкрийте «Налаштування», потім «Файли та посилання» і ввімкніть відкриття посилань у браузері за замовчуванням.
+Teamsで「設定」、「ファイルとリンク」の順に開き、リンクを既定のブラウザーで開くようにします。
+在 Teams 中打开“设置”，然后打开“文件和链接”，让链接在默认浏览器中打开。
+
+Outlook has the same setting. In classic Outlook it is under File, Options, Advanced.
+Outlook hat dieselbe Einstellung. Im klassischen Outlook findest du sie unter Datei, Optionen, Erweitert.
+Outlook tiene el mismo ajuste. En el Outlook clásico está en Archivo, Opciones, Avanzado.
+Outlook a le même réglage. Dans l’Outlook classique, il se trouve sous Fichier, Options, Options avancées.
+Outlook ha la stessa impostazione. Nella versione classica è in File, Opzioni, Impostazioni avanzate.
+Outlook heeft dezelfde instelling. In het klassieke Outlook staat ze onder Bestand, Opties, Geavanceerd.
+Outlook ma takie samo ustawienie. W klasycznym Outlooku jest w menu Plik, Opcje, Zaawansowane.
+O Outlook tem a mesma configuração. No Outlook clássico, ela fica em Arquivo, Opções, Avançado.
+Outlook’ta da aynı ayar var. Klasik Outlook’ta Dosya, Seçenekler, Gelişmiş altında.
+В Outlook есть такая же настройка. В классическом Outlook она в меню «Файл», «Параметры», «Дополнительно».
+Outlook має таке саме налаштування. У класичному Outlook воно в меню «Файл», «Параметри», «Додатково».
+Outlookにも同じ設定があります。従来のOutlookでは「ファイル」、「オプション」、「詳細設定」の中です。
+Outlook 也有同样的设置。在经典 Outlook 中，它位于“文件”、“选项”、“高级”。
+
+<a href="[[to:]]#start">Download Betterlink</a>, run the setup and choose it as the default for HTTP and HTTPS in Windows Settings.
+<a href="[[to:]]#start">Lade Betterlink herunter</a>, starte das Setup und wähle es in den Windows-Einstellungen als Standard für HTTP und HTTPS.
+<a href="[[to:]]#start">Descarga Betterlink</a>, ejecuta el instalador y elígelo como predeterminado para HTTP y HTTPS en la Configuración de Windows.
+<a href="[[to:]]#start">Téléchargez Betterlink</a>, lancez l’installation et choisissez-le par défaut pour HTTP et HTTPS dans les Paramètres Windows.
+<a href="[[to:]]#start">Scarica Betterlink</a>, avvia l’installazione e sceglilo come predefinito per HTTP e HTTPS nelle Impostazioni di Windows.
+<a href="[[to:]]#start">Download Betterlink</a>, start de installatie en kies het als standaard voor HTTP en HTTPS in de instellingen van Windows.
+<a href="[[to:]]#start">Pobierz Betterlink</a>, uruchom instalator i wybierz program jako domyślny dla HTTP i HTTPS w Ustawieniach Windows.
+<a href="[[to:]]#start">Baixe o Betterlink</a>, execute o instalador e escolha-o como padrão para HTTP e HTTPS nas Configurações do Windows.
+<a href="[[to:]]#start">Betterlink’i indir</a>, kurulumu çalıştır ve Windows Ayarları’nda HTTP ve HTTPS için varsayılan olarak seç.
+<a href="[[to:]]#start">Скачайте Betterlink</a>, запустите установщик и выберите его для HTTP и HTTPS в параметрах Windows.
+<a href="[[to:]]#start">Завантажте Betterlink</a>, запустіть інсталятор і виберіть його для HTTP і HTTPS у параметрах Windows.
+<a href="[[to:]]#start">Betterlinkをダウンロード</a>してセットアップを実行し、Windowsの設定でHTTPとHTTPSの既定に選びます。
+<a href="[[to:]]#start">下载 Betterlink</a>，运行安装程序，并在 Windows 设置中将其选为 HTTP 和 HTTPS 的默认应用。
+
+Open <strong>Rules</strong>, select <strong>Add rule</strong> and then <strong>App</strong>, and pick Teams.
+Öffne <strong>Rules</strong>, wähle <strong>Add rule</strong> und dann <strong>App</strong>, und such Teams aus.
+Abre <strong>Rules</strong>, selecciona <strong>Add rule</strong> y luego <strong>App</strong>, y elige Teams.
+Ouvrez <strong>Rules</strong>, sélectionnez <strong>Add rule</strong> puis <strong>App</strong>, et choisissez Teams.
+Apri <strong>Rules</strong>, seleziona <strong>Add rule</strong> e poi <strong>App</strong>, e scegli Teams.
+Open <strong>Rules</strong>, kies <strong>Add rule</strong> en dan <strong>App</strong>, en selecteer Teams.
+Otwórz <strong>Rules</strong>, wybierz <strong>Add rule</strong>, potem <strong>App</strong>, i wskaż Teams.
+Abra <strong>Rules</strong>, selecione <strong>Add rule</strong> e depois <strong>App</strong>, e escolha o Teams.
+<strong>Rules</strong> sayfasını aç, <strong>Add rule</strong> ve ardından <strong>App</strong> seçeneğini seç, sonra Teams’i belirle.
+Откройте <strong>Rules</strong>, выберите <strong>Add rule</strong>, затем <strong>App</strong> и укажите Teams.
+Відкрийте <strong>Rules</strong>, виберіть <strong>Add rule</strong>, потім <strong>App</strong> і вкажіть Teams.
+<strong>Rules</strong>を開き、<strong>Add rule</strong>、<strong>App</strong>の順に選んで、Teamsを選択します。
+打开<strong>Rules</strong>，选择<strong>Add rule</strong>，再选择<strong>App</strong>，然后选中 Teams。
+
+Choose Chrome or one of its profiles, and select <strong>Add rule</strong>.
+Wähle Chrome oder eines seiner Profile und dann <strong>Add rule</strong>.
+Elige Chrome o uno de sus perfiles y selecciona <strong>Add rule</strong>.
+Choisissez Chrome ou l’un de ses profils, puis <strong>Add rule</strong>.
+Scegli Chrome o uno dei suoi profili e seleziona <strong>Add rule</strong>.
+Kies Chrome of een van de profielen, en kies <strong>Add rule</strong>.
+Wybierz Chrome lub jeden z jego profili, a potem <strong>Add rule</strong>.
+Escolha o Chrome ou um dos perfis dele e selecione <strong>Add rule</strong>.
+Chrome’u veya profillerinden birini seç ve <strong>Add rule</strong> düğmesine bas.
+Выберите Chrome или один из его профилей, затем <strong>Add rule</strong>.
+Виберіть Chrome або один з його профілів, потім <strong>Add rule</strong>.
+Chromeまたはそのプロファイルを選び、<strong>Add rule</strong>を選択します。
+选择 Chrome 或它的某个配置文件，然后选择<strong>Add rule</strong>。
+
+The setting is missing
+Die Einstellung fehlt
+El ajuste no aparece
+Le réglage est absent
+L’impostazione non c’è
+De instelling ontbreekt
+Nie ma tego ustawienia
+A configuração não aparece
+Ayar görünmüyor
+Такой настройки нет
+Такого налаштування немає
+設定が見つからない場合
+找不到该设置
+
+Your company may have set it for everyone. Ask your IT department.
+Vielleicht hat deine Firma sie für alle festgelegt. Frag deine IT-Abteilung.
+Puede que tu empresa lo haya fijado para todos. Pregunta al departamento de informática.
+Votre entreprise l’a peut-être fixé pour tout le monde. Demandez au service informatique.
+Forse la tua azienda l’ha fissata per tutti. Chiedi al reparto IT.
+Misschien heeft je bedrijf haar voor iedereen vastgelegd. Vraag het aan je IT-afdeling.
+Być może firma ustaliła je dla wszystkich. Zapytaj dział IT.
+Talvez sua empresa a tenha definido para todos. Pergunte ao setor de TI.
+Şirketin bunu herkes için belirlemiş olabilir. BT bölümüne sor.
+Возможно, компания задала её для всех. Спросите ИТ-отдел.
+Можливо, компанія задала його для всіх. Запитайте ІТ-відділ.
+会社が全員分を決めている可能性があります。IT部門に確認してください。
+可能是公司为所有人统一设置了。请咨询 IT 部门。
+
+Some links should open elsewhere
+Manche Links sollen woanders öffnen
+Algunos enlaces deben abrirse en otro sitio
+Certains liens doivent s’ouvrir ailleurs
+Alcuni link devono aprirsi altrove
+Sommige links moeten ergens anders openen
+Niektóre linki mają otwierać się gdzie indziej
+Alguns links devem abrir em outro lugar
+Bazı bağlantılar başka yerde açılmalı
+Некоторые ссылки должны открываться в другом месте
+Деякі посилання мають відкриватися деінде
+一部のリンクを別の場所で開きたい場合
+有些链接应在别处打开
+
+Add a rule for that website too. New rules go to the top of the list, and the top one decides.
+Lege auch für diese Website eine Regel an. Neue Regeln stehen ganz oben in der Liste, und die oberste entscheidet.
+Añade también una regla para ese sitio. Las reglas nuevas van al principio de la lista, y decide la de más arriba.
+Ajoutez aussi une règle pour ce site. Les nouvelles règles se placent en haut de la liste, et la plus haute décide.
+Aggiungi una regola anche per quel sito. Le nuove regole vanno in cima all’elenco, e decide quella più in alto.
+Voeg ook voor die website een regel toe. Nieuwe regels komen bovenaan de lijst, en de bovenste beslist.
+Dodaj regułę także dla tej strony. Nowe reguły trafiają na górę listy, a decyduje ta najwyżej.
+Adicione também uma regra para esse site. Regras novas vão para o topo da lista, e vale a mais alta.
+O site için de bir kural ekle. Yeni kurallar listenin başına gelir ve en üstteki karar verir.
+Добавьте правило и для этого сайта. Новые правила попадают в начало списка, а решает самое верхнее.
+Додайте правило й для цього сайту. Нові правила потрапляють на початок списку, а вирішує найвище.
+そのサイトのルールも追加してください。新しいルールはリストの一番上に入り、一番上のものが優先されます。
+也为那个网站添加一条规则。新规则会排在列表最前面，以最上面的为准。
+
+More guides
+Weitere Anleitungen
+Más guías
+Autres guides
+Altre guide
+Meer handleidingen
+Więcej poradników
+Mais guias
+Diğer rehberler
+Другие инструкции
+Інші інструкції
+ほかのガイド
+更多指南
+
+Betterlink opens each link in the browser profile you choose, in Chrome, Edge, Brave, Firefox and more on Windows.
+Betterlink öffnet jeden Link im Browserprofil deiner Wahl, unter Windows in Chrome, Edge, Brave, Firefox und weiteren.
+Betterlink abre cada enlace en el perfil que elijas, en Chrome, Edge, Brave, Firefox y otros navegadores en Windows.
+Betterlink ouvre chaque lien dans le profil de votre choix, avec Chrome, Edge, Brave, Firefox et d’autres sous Windows.
+Betterlink apre ogni link nel profilo che scegli, in Chrome, Edge, Brave, Firefox e altri browser su Windows.
+Betterlink opent elke link in het browserprofiel dat je kiest, in Chrome, Edge, Brave, Firefox en meer op Windows.
+Betterlink otwiera każdy link w wybranym profilu przeglądarki: w Chrome, Edge, Brave, Firefoksie i innych, w Windows.
+O Betterlink abre cada link no perfil que você escolher, no Chrome, Edge, Brave, Firefox e outros no Windows.
+Betterlink her bağlantıyı seçtiğin tarayıcı profilinde açar: Windows’ta Chrome, Edge, Brave, Firefox ve diğerleri.
+Betterlink открывает каждую ссылку в выбранном профиле браузера: Chrome, Edge, Brave, Firefox и других в Windows.
+Betterlink відкриває кожне посилання у вибраному профілі браузера: Chrome, Edge, Brave, Firefox та інших у Windows.
+Betterlinkは、選んだブラウザープロファイルでリンクを開きます。WindowsのChrome、Edge、Brave、Firefoxなどに対応しています。
+Betterlink 会在您选择的浏览器配置文件中打开每个链接，支持 Windows 上的 Chrome、Edge、Brave、Firefox 等。
+
+In Windows you can choose Chrome, but not a profile. Betterlink treats each profile as a browser of its own.
+In Windows kannst du Chrome wählen, aber kein Profil. Betterlink behandelt jedes Profil wie einen eigenen Browser.
+En Windows puedes elegir Chrome, pero no un perfil. Betterlink trata cada perfil como un navegador propio.
+Windows permet de choisir Chrome, mais pas un profil. Betterlink traite chaque profil comme un navigateur à part.
+In Windows puoi scegliere Chrome, ma non un profilo. Betterlink tratta ogni profilo come un browser a sé.
+In Windows kun je Chrome kiezen, maar geen profiel. Betterlink behandelt elk profiel als een eigen browser.
+W Windows możesz wybrać Chrome, ale nie profil. Betterlink traktuje każdy profil jak osobną przeglądarkę.
+No Windows você pode escolher o Chrome, mas não um perfil. O Betterlink trata cada perfil como um navegador próprio.
+Windows’ta Chrome’u seçebilirsin ama bir profili seçemezsin. Betterlink her profili ayrı bir tarayıcı sayar.
+В Windows можно выбрать Chrome, но не профиль. Betterlink считает каждый профиль отдельным браузером.
+У Windows можна вибрати Chrome, але не профіль. Betterlink вважає кожен профіль окремим браузером.
+WindowsではChromeは選べても、プロファイルは選べません。Betterlinkは各プロファイルを別のブラウザーとして扱います。
+在 Windows 中可以选择 Chrome，但不能选择配置文件。Betterlink 把每个配置文件当作单独的浏览器。
+
+Open <strong>Browsers</strong> and select <strong>Find installed</strong>. Betterlink lists your profiles by name.
+Öffne <strong>Browsers</strong> und wähle <strong>Find installed</strong>. Betterlink listet deine Profile mit Namen auf.
+Abre <strong>Browsers</strong> y selecciona <strong>Find installed</strong>. Betterlink muestra tus perfiles por su nombre.
+Ouvrez <strong>Browsers</strong> et sélectionnez <strong>Find installed</strong>. Betterlink affiche vos profils par leur nom.
+Apri <strong>Browsers</strong> e seleziona <strong>Find installed</strong>. Betterlink elenca i tuoi profili per nome.
+Open <strong>Browsers</strong> en kies <strong>Find installed</strong>. Betterlink toont je profielen met hun naam.
+Otwórz <strong>Browsers</strong> i wybierz <strong>Find installed</strong>. Betterlink pokaże Twoje profile z nazwami.
+Abra <strong>Browsers</strong> e selecione <strong>Find installed</strong>. O Betterlink lista seus perfis pelo nome.
+<strong>Browsers</strong> sayfasını aç ve <strong>Find installed</strong> düğmesine bas. Betterlink profillerini adlarıyla listeler.
+Откройте <strong>Browsers</strong> и выберите <strong>Find installed</strong>. Betterlink покажет ваши профили по именам.
+Відкрийте <strong>Browsers</strong> і виберіть <strong>Find installed</strong>. Betterlink покаже ваші профілі за іменами.
+<strong>Browsers</strong>を開き、<strong>Find installed</strong>を選びます。Betterlinkがプロファイルを名前で一覧にします。
+打开<strong>Browsers</strong>，选择<strong>Find installed</strong>。Betterlink 会按名称列出您的配置文件。
+
+Open <strong>Rules</strong>, select <strong>Add rule</strong> and type a website, such as atlassian.net.
+Öffne <strong>Rules</strong>, wähle <strong>Add rule</strong> und gib eine Website ein, zum Beispiel atlassian.net.
+Abre <strong>Rules</strong>, selecciona <strong>Add rule</strong> y escribe un sitio web, como atlassian.net.
+Ouvrez <strong>Rules</strong>, sélectionnez <strong>Add rule</strong> et saisissez un site, par exemple atlassian.net.
+Apri <strong>Rules</strong>, seleziona <strong>Add rule</strong> e scrivi un sito, per esempio atlassian.net.
+Open <strong>Rules</strong>, kies <strong>Add rule</strong> en typ een website, zoals atlassian.net.
+Otwórz <strong>Rules</strong>, wybierz <strong>Add rule</strong> i wpisz stronę, na przykład atlassian.net.
+Abra <strong>Rules</strong>, selecione <strong>Add rule</strong> e digite um site, como atlassian.net.
+<strong>Rules</strong> sayfasını aç, <strong>Add rule</strong> düğmesine bas ve atlassian.net gibi bir site yaz.
+Откройте <strong>Rules</strong>, выберите <strong>Add rule</strong> и введите сайт, например atlassian.net.
+Відкрийте <strong>Rules</strong>, виберіть <strong>Add rule</strong> і введіть сайт, наприклад atlassian.net.
+<strong>Rules</strong>を開き、<strong>Add rule</strong>を選んで、atlassian.netのようなサイトを入力します。
+打开<strong>Rules</strong>，选择<strong>Add rule</strong>，然后输入网站，例如 atlassian.net。
+
+Choose the profile under <strong>Where should they open?</strong> and select <strong>Add rule</strong>.
+Wähle das Profil unter <strong>Where should they open?</strong> und dann <strong>Add rule</strong>.
+Elige el perfil en <strong>Where should they open?</strong> y selecciona <strong>Add rule</strong>.
+Choisissez le profil sous <strong>Where should they open?</strong>, puis <strong>Add rule</strong>.
+Scegli il profilo in <strong>Where should they open?</strong> e seleziona <strong>Add rule</strong>.
+Kies het profiel onder <strong>Where should they open?</strong> en kies <strong>Add rule</strong>.
+Wybierz profil w części <strong>Where should they open?</strong>, a potem <strong>Add rule</strong>.
+Escolha o perfil em <strong>Where should they open?</strong> e selecione <strong>Add rule</strong>.
+<strong>Where should they open?</strong> altında profili seç ve <strong>Add rule</strong> düğmesine bas.
+Выберите профиль в разделе <strong>Where should they open?</strong>, затем <strong>Add rule</strong>.
+Виберіть профіль у розділі <strong>Where should they open?</strong>, потім <strong>Add rule</strong>.
+<strong>Where should they open?</strong>でプロファイルを選び、<strong>Add rule</strong>を選択します。
+在<strong>Where should they open?</strong>下选择配置文件，然后选择<strong>Add rule</strong>。
+
+Try it first
+Erst ausprobieren
+Pruébalo antes
+Essayez d’abord
+Prova prima
+Probeer het eerst
+Najpierw sprawdź
+Teste antes
+Önce dene
+Сначала проверьте
+Спершу перевірте
+先に試す
+先试一下
+
+Paste a link at the top of the Rules page. Betterlink shows where it opens, and why.
+Füge oben auf der Seite „Rules“ einen Link ein. Betterlink zeigt, wo er sich öffnet und warum.
+Pega un enlace en la parte superior de la página Rules. Betterlink muestra dónde se abre y por qué.
+Collez un lien en haut de la page Rules. Betterlink montre où il s’ouvre, et pourquoi.
+Incolla un link in cima alla pagina delle regole. Betterlink mostra dove si apre e perché.
+Plak een link bovenaan de pagina met regels. Betterlink toont waar hij opent, en waarom.
+Wklej link u góry strony z regułami. Betterlink pokaże, gdzie się otworzy i dlaczego.
+Cole um link no topo da página Rules. O Betterlink mostra onde ele abre e por quê.
+Kurallar sayfasının başına bir bağlantı yapıştır. Betterlink nerede açılacağını ve nedenini gösterir.
+Вставьте ссылку вверху страницы с правилами. Betterlink покажет, где она откроется и почему.
+Вставте посилання вгорі сторінки з правилами. Betterlink покаже, де воно відкриється і чому.
+ルールのページの上にリンクを貼り付けます。どこで開くか、その理由とともに表示されます。
+在规则页面顶部粘贴链接。Betterlink 会显示它在哪里打开以及原因。
+
+Several Google accounts
+Mehrere Google-Konten
+Varias cuentas de Google
+Plusieurs comptes Google
+Più account Google
+Meerdere Google-accounts
+Kilka kont Google
+Várias contas do Google
+Birden çok Google hesabı
+Несколько аккаунтов Google
+Кілька облікових записів Google
+複数のGoogleアカウント
+多个 Google 账户
+
+Give each account its own Chrome profile. A rule for docs.google.com then always opens the right account.
+Gib jedem Konto ein eigenes Chrome-Profil. Eine Regel für docs.google.com öffnet dann immer das richtige Konto.
+Dale a cada cuenta su propio perfil de Chrome. Así, una regla para docs.google.com abre siempre la cuenta correcta.
+Donnez à chaque compte son propre profil Chrome. Une règle pour docs.google.com ouvre alors toujours le bon compte.
+Dai a ogni account il suo profilo di Chrome. Una regola per docs.google.com apre poi sempre l’account giusto.
+Geef elk account een eigen Chrome-profiel. Een regel voor docs.google.com opent dan altijd het juiste account.
+Daj każdemu kontu własny profil Chrome. Reguła dla docs.google.com zawsze otworzy wtedy właściwe konto.
+Dê a cada conta um perfil próprio do Chrome. Assim, uma regra para docs.google.com sempre abre a conta certa.
+Her hesaba kendi Chrome profilini ver. Böylece docs.google.com kuralı her zaman doğru hesabı açar.
+Дайте каждому аккаунту свой профиль Chrome. Тогда правило для docs.google.com всегда откроет нужный аккаунт.
+Дайте кожному обліковому запису свій профіль Chrome. Тоді правило для docs.google.com завжди відкриє потрібний.
+アカウントごとにChromeのプロファイルを分けます。docs.google.comのルールで、いつも正しいアカウントが開きます。
+为每个账户设置自己的 Chrome 配置文件。这样，docs.google.com 的规则就总能打开正确的账户。
+
+Send every link you click in Discord, Slack or another Windows app to the browser you choose, and leave all other links as they are.
+Schicke jeden Link, den du in Discord, Slack oder einer anderen Windows-App anklickst, in den Browser deiner Wahl. Alle anderen Links bleiben, wie sie sind.
+Envía los enlaces de Discord, Slack u otra aplicación de Windows al navegador que elijas y deja los demás enlaces como están.
+Envoyez les liens cliqués dans Discord, Slack ou une autre application Windows vers le navigateur de votre choix, sans toucher aux autres.
+Invia ogni link su cui fai clic in Discord, Slack o un’altra app di Windows al browser che scegli, e lascia tutti gli altri come sono.
+Stuur elke link waarop je in Discord, Slack of een andere Windows-app klikt naar de browser die je kiest, en laat alle andere links zoals ze zijn.
+Kieruj każdy link kliknięty w Discordzie, Slacku lub innej aplikacji Windows do wybranej przeglądarki, a pozostałe zostaw bez zmian.
+Mande os links clicados no Discord, no Slack ou em outro aplicativo do Windows para o navegador que você escolher, sem mudar os demais.
+Discord, Slack veya başka bir Windows uygulamasında tıkladığın her bağlantıyı seçtiğin tarayıcıya gönder, diğerlerini olduğu gibi bırak.
+Отправляйте каждую ссылку из Discord, Slack или другого приложения Windows в выбранный браузер, а остальные оставьте как есть.
+Надсилайте кожне посилання з Discord, Slack чи іншого застосунку Windows до вибраного браузера, а решту залиште як є.
+Discord、SlackなどのWindowsアプリでクリックしたリンクを選んだブラウザーに送り、ほかのリンクはそのままにします。
+将您在 Discord、Slack 或其他 Windows 应用中点击的每个链接发送到您选择的浏览器，其他链接保持不变。
+
+Windows has one default browser for all apps. With Betterlink, links from Discord can open in one browser and links from Slack in another.
+Windows hat einen Standardbrowser für alle Apps. Mit Betterlink können sich Links aus Discord in einem Browser öffnen und Links aus Slack in einem anderen.
+Windows tiene un solo navegador predeterminado para todas las aplicaciones. Con Betterlink, los enlaces de Discord pueden abrirse en un navegador y los de Slack en otro.
+Windows a un seul navigateur par défaut pour toutes les applications. Avec Betterlink, les liens de Discord peuvent s’ouvrir dans un navigateur et ceux de Slack dans un autre.
+Windows ha un solo browser predefinito per tutte le app. Con Betterlink i link di Discord possono aprirsi in un browser e quelli di Slack in un altro.
+Windows heeft één standaardbrowser voor alle apps. Met Betterlink openen links uit Discord in de ene browser en links uit Slack in een andere.
+Windows ma jedną domyślną przeglądarkę dla wszystkich aplikacji. Z Betterlink linki z Discorda mogą otwierać się w jednej, a linki ze Slacka w innej.
+O Windows tem um só navegador padrão para todos os aplicativos. Com o Betterlink, links do Discord podem abrir em um navegador e links do Slack em outro.
+Windows’ta tüm uygulamalar için tek bir varsayılan tarayıcı vardır. Betterlink ile Discord bağlantıları bir tarayıcıda, Slack bağlantıları başka birinde açılabilir.
+В Windows один браузер по умолчанию для всех приложений. С Betterlink ссылки из Discord могут открываться в одном браузере, а из Slack — в другом.
+Windows має один браузер за замовчуванням для всіх застосунків. З Betterlink посилання з Discord можуть відкриватися в одному браузері, а зі Slack — в іншому.
+Windowsの既定のブラウザーは全アプリ共通で1つです。Betterlinkなら、DiscordのリンクとSlackのリンクを別々のブラウザーで開けます。
+Windows 的所有应用共用一个默认浏览器。有了 Betterlink，Discord 的链接可以用一个浏览器打开，Slack 的链接用另一个。
+
+Open <strong>Rules</strong>, select <strong>Add rule</strong> and then <strong>App</strong>.
+Öffne <strong>Rules</strong>, wähle <strong>Add rule</strong> und dann <strong>App</strong>.
+Abre <strong>Rules</strong>, selecciona <strong>Add rule</strong> y luego <strong>App</strong>.
+Ouvrez <strong>Rules</strong>, sélectionnez <strong>Add rule</strong> puis <strong>App</strong>.
+Apri <strong>Rules</strong>, seleziona <strong>Add rule</strong> e poi <strong>App</strong>.
+Open <strong>Rules</strong>, kies <strong>Add rule</strong> en dan <strong>App</strong>.
+Otwórz <strong>Rules</strong>, wybierz <strong>Add rule</strong>, a potem <strong>App</strong>.
+Abra <strong>Rules</strong>, selecione <strong>Add rule</strong> e depois <strong>App</strong>.
+<strong>Rules</strong> sayfasını aç, <strong>Add rule</strong> ve ardından <strong>App</strong> seçeneğini seç.
+Откройте <strong>Rules</strong>, выберите <strong>Add rule</strong>, затем <strong>App</strong>.
+Відкрийте <strong>Rules</strong>, виберіть <strong>Add rule</strong>, потім <strong>App</strong>.
+<strong>Rules</strong>を開き、<strong>Add rule</strong>、<strong>App</strong>の順に選びます。
+打开<strong>Rules</strong>，选择<strong>Add rule</strong>，再选择<strong>App</strong>。
+
+Pick the app from the list, or type its file name, such as Slack.exe.
+Such die App in der Liste aus oder gib ihren Dateinamen ein, zum Beispiel Slack.exe.
+Elige la aplicación en la lista o escribe el nombre de su archivo, como Slack.exe.
+Choisissez l’application dans la liste ou saisissez son nom de fichier, par exemple Slack.exe.
+Scegli l’app dall’elenco o scrivi il nome del suo file, per esempio Slack.exe.
+Kies de app uit de lijst of typ de bestandsnaam, zoals Slack.exe.
+Wybierz aplikację z listy albo wpisz nazwę jej pliku, na przykład Slack.exe.
+Escolha o aplicativo na lista ou digite o nome do arquivo dele, como Slack.exe.
+Uygulamayı listeden seç veya Slack.exe gibi dosya adını yaz.
+Выберите приложение из списка или введите имя его файла, например Slack.exe.
+Виберіть застосунок зі списку або введіть назву його файлу, наприклад Slack.exe.
+リストからアプリを選ぶか、Slack.exeのようなファイル名を入力します。
+从列表中选择应用，或输入其文件名，例如 Slack.exe。
+
+Choose the browser and select <strong>Add rule</strong>.
+Wähle den Browser und dann <strong>Add rule</strong>.
+Elige el navegador y selecciona <strong>Add rule</strong>.
+Choisissez le navigateur, puis <strong>Add rule</strong>.
+Scegli il browser e seleziona <strong>Add rule</strong>.
+Kies de browser en daarna <strong>Add rule</strong>.
+Wybierz przeglądarkę, a potem <strong>Add rule</strong>.
+Escolha o navegador e selecione <strong>Add rule</strong>.
+Tarayıcıyı seç ve <strong>Add rule</strong> düğmesine bas.
+Выберите браузер, затем <strong>Add rule</strong>.
+Виберіть браузер, потім <strong>Add rule</strong>.
+ブラウザーを選び、<strong>Add rule</strong>を選択します。
+选择浏览器，然后选择<strong>Add rule</strong>。
+
+Only one website from that app
+Nur eine Website aus dieser App
+Solo un sitio web de esa aplicación
+Un seul site depuis cette application
+Solo un sito da quell’app
+Alleen één website uit die app
+Tylko jedna strona z tej aplikacji
+Só um site desse aplicativo
+O uygulamadan yalnızca tek bir site
+Только один сайт из этого приложения
+Лише один сайт із цього застосунку
+そのアプリの1つのサイトだけ
+只针对该应用中的某个网站
+
+Add a rule for the website instead, and select <strong>Only from a certain app…</strong>
+Lege stattdessen eine Regel für die Website an und wähle <strong>Only from a certain app…</strong>
+Añade en su lugar una regla para el sitio y selecciona <strong>Only from a certain app…</strong>
+Ajoutez plutôt une règle pour le site et sélectionnez <strong>Only from a certain app…</strong>
+Aggiungi invece una regola per il sito e seleziona <strong>Only from a certain app…</strong>
+Voeg in plaats daarvan een regel voor de website toe en kies <strong>Only from a certain app…</strong>
+Dodaj zamiast tego regułę dla strony i wybierz <strong>Only from a certain app…</strong>
+Adicione então uma regra para o site e selecione <strong>Only from a certain app…</strong>
+Bunun yerine site için bir kural ekle ve şunu seç: <strong>Only from a certain app…</strong>
+Вместо этого добавьте правило для сайта и выберите <strong>Only from a certain app…</strong>
+Натомість додайте правило для сайту й виберіть <strong>Only from a certain app…</strong>
+代わりにサイトのルールを追加し、<strong>Only from a certain app…</strong>を選びます。
+改为给该网站添加规则，并选择<strong>Only from a certain app…</strong>
+
+Links inside a browser
+Links in einem Browser
+Enlaces dentro de un navegador
+Liens dans un navigateur
+Link dentro un browser
+Links in een browser
+Linki w przeglądarce
+Links dentro de um navegador
+Tarayıcı içindeki bağlantılar
+Ссылки внутри браузера
+Посилання всередині браузера
+ブラウザー内のリンク
+浏览器中的链接
+
+Windows does not tell Betterlink about links you click inside a browser. <a href="[[to:]]#extension">The browser extension</a> covers those.
+Von Links, die du in einem Browser anklickst, erfährt Betterlink durch Windows nichts. Darum kümmert sich <a href="[[to:]]#extension">die Browser-Erweiterung</a>.
+Windows no avisa a Betterlink de los enlaces en los que haces clic dentro de un navegador. De esos se ocupa <a href="[[to:]]#extension">la extensión del navegador</a>.
+Windows ne signale pas à Betterlink les liens cliqués dans un navigateur. <a href="[[to:]]#extension">L’extension de navigateur</a> s’en occupe.
+Windows non informa Betterlink dei link su cui fai clic in un browser. A quelli pensa <a href="[[to:]]#extension">l’estensione per il browser</a>.
+Windows vertelt Betterlink niets over links waarop je in een browser klikt. Daarvoor is <a href="[[to:]]#extension">de browserextensie</a>.
+Windows nie informuje Betterlink o linkach klikanych w przeglądarce. Nimi zajmuje się <a href="[[to:]]#extension">rozszerzenie przeglądarki</a>.
+O Windows não avisa o Betterlink sobre links clicados dentro de um navegador. Deles cuida <a href="[[to:]]#extension">a extensão do navegador</a>.
+Windows, tarayıcı içinde tıkladığın bağlantıları Betterlink’e bildirmez. Onları <a href="[[to:]]#extension">tarayıcı uzantısı</a> halleder.
+Windows не сообщает Betterlink о ссылках, нажатых внутри браузера. Для них есть <a href="[[to:]]#extension">расширение для браузера</a>.
+Windows не повідомляє Betterlink про посилання, натиснуті всередині браузера. Для них є <a href="[[to:]]#extension">розширення для браузера</a>.
+ブラウザー内でクリックしたリンクは、WindowsからBetterlinkに伝わりません。それには<a href="[[to:]]#extension">ブラウザーの拡張機能</a>を使います。
+您在浏览器中点击的链接，Windows 不会告诉 Betterlink。这些由<a href="[[to:]]#extension">浏览器扩展</a>负责。
+
+Show a small popup when you click a link in Windows, and pick the browser, profile or app with one key.
+Lass dir beim Klick auf einen Link unter Windows ein kleines Popup zeigen und wähle Browser, Profil oder App mit einer Taste.
+Muestra una ventanita al hacer clic en un enlace en Windows y elige el navegador, perfil o aplicación con una tecla.
+Affichez une petite fenêtre au clic sur un lien sous Windows, et choisissez navigateur, profil ou application avec une touche.
+Mostra un piccolo popup quando fai clic su un link in Windows e scegli browser, profilo o app con un tasto.
+Toon een kleine pop-up als je in Windows op een link klikt, en kies de browser, het profiel of de app met één toets.
+Pokaż małe okienko po kliknięciu linku w Windows i jednym klawiszem wybierz przeglądarkę, profil lub aplikację.
+Mostre um pequeno pop-up ao clicar em um link no Windows e escolha o navegador, perfil ou aplicativo com uma tecla.
+Windows’ta bir bağlantıya tıkladığında küçük bir pencere göster; tarayıcıyı, profili veya uygulamayı tek tuşla seç.
+Показывайте небольшое окошко при нажатии ссылки в Windows и выбирайте браузер, профиль или приложение одной клавишей.
+Показуйте невелике віконце, коли натискаєте посилання у Windows, і обирайте браузер, профіль чи застосунок однією клавішею.
+Windowsでリンクをクリックすると小さなポップアップを表示し、ブラウザー、プロファイル、アプリをキー1つで選べます。
+在 Windows 中点击链接时显示一个小弹窗，按一个键即可选择浏览器、配置文件或应用。
+
+Sometimes no rule fits. Then a small popup next to the cursor can ask where the link should go.
+Manchmal passt keine Regel. Dann kann ein kleines Popup neben dem Mauszeiger fragen, wohin der Link soll.
+A veces no sirve ninguna regla. Entonces una ventanita junto al cursor puede preguntar adónde va el enlace.
+Parfois, aucune règle ne convient. Une petite fenêtre près du curseur peut alors demander où envoyer le lien.
+A volte nessuna regola è adatta. Allora un piccolo popup accanto al cursore può chiederti dove mandare il link.
+Soms past er geen regel. Dan kan een kleine pop-up naast de cursor vragen waar de link heen moet.
+Czasem żadna reguła nie pasuje. Wtedy małe okienko obok kursora może zapytać, dokąd ma trafić link.
+Às vezes nenhuma regra serve. Então um pequeno pop-up ao lado do cursor pode perguntar para onde o link vai.
+Bazen hiçbir kural uymaz. O zaman imlecin yanındaki küçük bir pencere bağlantının nereye gideceğini sorabilir.
+Иногда подходящего правила нет. Тогда небольшое окошко рядом с курсором может спросить, куда отправить ссылку.
+Іноді жодне правило не підходить. Тоді невелике віконце біля курсора може запитати, куди надіслати посилання.
+合うルールがないこともあります。そのときは、カーソルの横の小さなポップアップでリンクの行き先を選べます。
+有时没有匹配的规则。这时光标旁的小弹窗可以询问链接该去哪里。
+
+Hold <kbd>Shift</kbd> while you click a link, and press the key of the browser you want.
+Halte <kbd>Shift</kbd>, während du auf einen Link klickst, und drücke die Taste des gewünschten Browsers.
+Mantén pulsada <kbd>Shift</kbd> al hacer clic en un enlace y pulsa la tecla del navegador que quieras.
+Maintenez <kbd>Shift</kbd> en cliquant sur un lien, puis appuyez sur la touche du navigateur voulu.
+Tieni premuto <kbd>Maiusc</kbd> mentre fai clic su un link e premi il tasto del browser che vuoi.
+Houd <kbd>Shift</kbd> ingedrukt terwijl je op een link klikt, en druk op de toets van de browser die je wilt.
+Przytrzymaj <kbd>Shift</kbd>, klikając link, i naciśnij klawisz wybranej przeglądarki.
+Segure <kbd>Shift</kbd> ao clicar em um link e pressione a tecla do navegador que você quer.
+Bir bağlantıya tıklarken <kbd>Shift</kbd> tuşunu basılı tut ve istediğin tarayıcının tuşuna bas.
+Удерживайте <kbd>Shift</kbd>, нажимая ссылку, и нажмите клавишу нужного браузера.
+Утримуйте <kbd>Shift</kbd>, натискаючи посилання, і натисніть клавішу потрібного браузера.
+<kbd>Shift</kbd>を押しながらリンクをクリックし、使いたいブラウザーのキーを押します。
+按住 <kbd>Shift</kbd> 点击链接，然后按您想用的浏览器的按键。
+
+To be asked for every link, open <strong>General</strong> and choose <strong>Ask</strong> next to <strong>On click</strong>.
+Um bei jedem Link gefragt zu werden, öffne <strong>General</strong> und wähle bei <strong>On click</strong> die Option <strong>Ask</strong>.
+Para que pregunte con cada enlace, abre <strong>General</strong> y elige <strong>Ask</strong> junto a <strong>On click</strong>.
+Pour choisir à chaque lien, ouvrez <strong>General</strong> et sélectionnez <strong>Ask</strong> à côté de <strong>On click</strong>.
+Per scegliere a ogni link, apri <strong>General</strong> e scegli <strong>Ask</strong> accanto a <strong>On click</strong>.
+Wil je bij elke link kiezen, open dan <strong>General</strong> en kies <strong>Ask</strong> naast <strong>On click</strong>.
+Aby wybierać przy każdym linku, otwórz <strong>General</strong> i wybierz <strong>Ask</strong> obok <strong>On click</strong>.
+Para ele perguntar a cada link, abra <strong>General</strong> e escolha <strong>Ask</strong> ao lado de <strong>On click</strong>.
+Her bağlantıda seçmek için <strong>General</strong> sayfasını aç ve <strong>On click</strong> yanında <strong>Ask</strong> seçeneğini seç.
+Чтобы выбирать для каждой ссылки, откройте <strong>General</strong> и выберите <strong>Ask</strong> рядом с <strong>On click</strong>.
+Щоб обирати для кожного посилання, відкрийте <strong>General</strong> і виберіть <strong>Ask</strong> поруч із <strong>On click</strong>.
+すべてのリンクで選ぶには、<strong>General</strong>を開き、<strong>On click</strong>で<strong>Ask</strong>を選びます。
+要在每次点击链接时选择，请打开<strong>General</strong>，在<strong>On click</strong>旁选择<strong>Ask</strong>。
+
+To be asked for one website only, add a rule for it and choose <strong>Ask every time</strong>.
+Um nur bei einer Website gefragt zu werden, lege eine Regel für sie an und wähle <strong>Ask every time</strong>.
+Para que pregunte solo con un sitio web, añade una regla para él y elige <strong>Ask every time</strong>.
+Pour choisir seulement pour un site, ajoutez une règle pour ce site et sélectionnez <strong>Ask every time</strong>.
+Per scegliere solo con un sito, aggiungi una regola per quel sito e scegli <strong>Ask every time</strong>.
+Wil je alleen bij één website kiezen, voeg er dan een regel voor toe en kies <strong>Ask every time</strong>.
+Aby wybierać tylko dla jednej strony, dodaj dla niej regułę i wybierz <strong>Ask every time</strong>.
+Para ele perguntar só em um site, adicione uma regra para esse site e escolha <strong>Ask every time</strong>.
+Yalnızca bir sitede seçmek için o siteye kural ekle ve <strong>Ask every time</strong> seçeneğini seç.
+Чтобы выбирать только для одного сайта, добавьте для него правило и выберите <strong>Ask every time</strong>.
+Щоб обирати лише для одного сайту, додайте для нього правило й виберіть <strong>Ask every time</strong>.
+1つのサイトだけで選ぶには、そのサイトのルールを追加し、<strong>Ask every time</strong>を選びます。
+要只对某个网站这样做，请为它添加规则并选择<strong>Ask every time</strong>。
+
+Remember a choice
+Eine Wahl merken
+Recordar una elección
+Retenir un choix
+Ricorda una scelta
+Een keuze onthouden
+Zapamiętaj wybór
+Lembrar uma escolha
+Bir seçimi hatırlat
+Запомнить выбор
+Запам’ятати вибір
+選択を記憶させる
+记住选择
+
+Select <strong>this site</strong> or <strong>this app</strong> in the popup before you pick. Betterlink then makes the rule for you.
+Wähle im Popup <strong>this site</strong> oder <strong>this app</strong>, bevor du dich entscheidest. Betterlink legt dann die Regel für dich an.
+Selecciona <strong>this site</strong> o <strong>this app</strong> en la ventana antes de elegir. Betterlink crea entonces la regla por ti.
+Sélectionnez <strong>this site</strong> ou <strong>this app</strong> dans la fenêtre avant de choisir. Betterlink crée alors la règle pour vous.
+Seleziona <strong>this site</strong> o <strong>this app</strong> nel popup prima di scegliere. Betterlink crea la regola per te.
+Selecteer <strong>this site</strong> of <strong>this app</strong> in de pop-up voordat je kiest. Betterlink maakt de regel dan voor je.
+Zanim wybierzesz, zaznacz w okienku <strong>this site</strong> lub <strong>this app</strong>. Betterlink utworzy regułę za Ciebie.
+Selecione <strong>this site</strong> ou <strong>this app</strong> no pop-up antes de escolher. O Betterlink então cria a regra para você.
+Seçim yapmadan önce açılır pencerede <strong>this site</strong> veya <strong>this app</strong> seçeneğini işaretle. Betterlink kuralı senin için oluşturur.
+Перед выбором нажмите в окошке <strong>this site</strong> или <strong>this app</strong>. Betterlink сам создаст правило.
+Перед вибором натисніть у віконці <strong>this site</strong> або <strong>this app</strong>. Betterlink сам створить правило.
+選ぶ前に、ポップアップで<strong>this site</strong>または<strong>this app</strong>を選択します。Betterlinkがルールを作ります。
+选择之前，先在弹窗中选中<strong>this site</strong>或<strong>this app</strong>。Betterlink 会为您创建规则。
+
+Open Steam store pages and Spotify links in the desktop app instead of a browser tab on Windows.
+Öffne Shopseiten von Steam und Links zu Spotify unter Windows in der Desktop-App statt in einem Browser-Tab.
+Abre las páginas de la tienda de Steam y los enlaces de Spotify en la aplicación de escritorio en lugar de una pestaña del navegador en Windows.
+Ouvrez les pages du magasin Steam et les liens Spotify dans l’application de bureau plutôt que dans un onglet, sous Windows.
+Apri le pagine del negozio di Steam e i link di Spotify nell’app desktop invece che in una scheda del browser su Windows.
+Open winkelpagina’s van Steam en links van Spotify in de desktopapp in plaats van in een browsertabblad op Windows.
+Otwieraj strony sklepu Steam i linki Spotify w aplikacji zamiast w karcie przeglądarki w Windows.
+Abra páginas da loja Steam e links do Spotify no aplicativo para computador em vez de uma aba do navegador no Windows.
+Windows’ta Steam mağaza sayfalarını ve Spotify bağlantılarını tarayıcı sekmesi yerine masaüstü uygulamasında aç.
+Открывайте страницы магазина Steam и ссылки Spotify в приложении, а не во вкладке браузера в Windows.
+Відкривайте сторінки крамниці Steam і посилання Spotify у застосунку, а не у вкладці браузера у Windows.
+WindowsでSteamのストアページやSpotifyのリンクを、ブラウザーのタブではなくデスクトップアプリで開きます。
+在 Windows 上用桌面应用而不是浏览器标签页打开 Steam 商店页面和 Spotify 链接。
+
+Store pages and playlists often open in a browser, where you may have to sign in again. Betterlink can hand them to the app.
+Shopseiten und Playlists öffnen sich oft im Browser, wo du dich vielleicht neu anmelden musst. Betterlink kann sie an die App übergeben.
+Las páginas de la tienda y las listas suelen abrirse en un navegador, donde quizá tengas que iniciar sesión otra vez. Betterlink puede pasarlas a la aplicación.
+Les pages du magasin et les playlists s’ouvrent souvent dans un navigateur, où il faut parfois se reconnecter. Betterlink peut les confier à l’application.
+Pagine del negozio e playlist si aprono spesso in un browser, dove magari devi accedere di nuovo. Betterlink può passarle all’app.
+Winkelpagina’s en afspeellijsten openen vaak in een browser, waar je misschien opnieuw moet inloggen. Betterlink kan ze aan de app geven.
+Strony sklepu i playlisty często otwierają się w przeglądarce, gdzie trzeba się znowu logować. Betterlink może przekazać je aplikacji.
+Páginas da loja e playlists costumam abrir em um navegador, onde talvez você precise entrar de novo. O Betterlink pode entregá-las ao aplicativo.
+Mağaza sayfaları ve çalma listeleri çoğu zaman tarayıcıda açılır ve yeniden oturum açman gerekebilir. Betterlink bunları uygulamaya verebilir.
+Страницы магазина и плейлисты часто открываются в браузере, где приходится входить заново. Betterlink может передать их приложению.
+Сторінки крамниці й плейлисти часто відкриваються в браузері, де доводиться входити знову. Betterlink може передати їх застосунку.
+ストアページやプレイリストはブラウザーで開くことが多く、再びサインインが必要になることもあります。Betterlinkならアプリに渡せます。
+商店页面和播放列表常常在浏览器中打开，您可能还得重新登录。Betterlink 可以把它们交给应用。
+
+Open <strong>Apps</strong> and select <strong>Find installed</strong>. Betterlink finds Steam, Spotify and other apps it knows.
+Öffne <strong>Apps</strong> und wähle <strong>Find installed</strong>. Betterlink findet Steam, Spotify und weitere Apps, die es kennt.
+Abre <strong>Apps</strong> y selecciona <strong>Find installed</strong>. Betterlink encuentra Steam, Spotify y otras aplicaciones que conoce.
+Ouvrez <strong>Apps</strong> et sélectionnez <strong>Find installed</strong>. Betterlink trouve Steam, Spotify et d’autres applications qu’il connaît.
+Apri <strong>Apps</strong> e seleziona <strong>Find installed</strong>. Betterlink trova Steam, Spotify e altre app che conosce.
+Open <strong>Apps</strong> en kies <strong>Find installed</strong>. Betterlink vindt Steam, Spotify en andere apps die het kent.
+Otwórz <strong>Apps</strong> i wybierz <strong>Find installed</strong>. Betterlink znajdzie Steam, Spotify i inne znane mu aplikacje.
+Abra <strong>Apps</strong> e selecione <strong>Find installed</strong>. O Betterlink encontra o Steam, o Spotify e outros aplicativos que conhece.
+<strong>Apps</strong> sayfasını aç ve <strong>Find installed</strong> düğmesine bas. Betterlink Steam’i, Spotify’ı ve bildiği diğer uygulamaları bulur.
+Откройте <strong>Apps</strong> и выберите <strong>Find installed</strong>. Betterlink найдёт Steam, Spotify и другие известные ему приложения.
+Відкрийте <strong>Apps</strong> і виберіть <strong>Find installed</strong>. Betterlink знайде Steam, Spotify та інші відомі йому застосунки.
+<strong>Apps</strong>を開き、<strong>Find installed</strong>を選びます。BetterlinkがSteam、Spotifyなど、対応するアプリを見つけます。
+打开<strong>Apps</strong>，选择<strong>Find installed</strong>。Betterlink 会找到 Steam、Spotify 和它认识的其他应用。
+
+Choose <strong>Always open</strong> for the app, or <strong>Offer in popup</strong> to decide each time.
+Wähle <strong>Always open</strong> für die App oder <strong>Offer in popup</strong>, um jedes Mal zu entscheiden.
+Elige <strong>Always open</strong> para la aplicación, o <strong>Offer in popup</strong> para decidir cada vez.
+Choisissez <strong>Always open</strong> pour l’application, ou <strong>Offer in popup</strong> pour décider à chaque fois.
+Scegli <strong>Always open</strong> per l’app, oppure <strong>Offer in popup</strong> per decidere ogni volta.
+Kies <strong>Always open</strong> voor de app, of <strong>Offer in popup</strong> om elke keer te beslissen.
+Wybierz dla aplikacji <strong>Always open</strong> albo <strong>Offer in popup</strong>, aby decydować za każdym razem.
+Escolha <strong>Always open</strong> para o aplicativo, ou <strong>Offer in popup</strong> para decidir a cada vez.
+Uygulama için <strong>Always open</strong> seçeneğini ya da her seferinde karar vermek için <strong>Offer in popup</strong> seçeneğini seç.
+Выберите для приложения <strong>Always open</strong> или <strong>Offer in popup</strong>, чтобы решать каждый раз.
+Виберіть для застосунку <strong>Always open</strong> або <strong>Offer in popup</strong>, щоб вирішувати щоразу.
+アプリに<strong>Always open</strong>を選ぶか、毎回決めるなら<strong>Offer in popup</strong>を選びます。
+为应用选择<strong>Always open</strong>，或选择<strong>Offer in popup</strong>每次再决定。
+
+Websites as apps
+Websites als Apps
+Sitios web como aplicaciones
+Sites installés comme applications
+Siti come app
+Websites als apps
+Strony jako aplikacje
+Sites como aplicativos
+Uygulama olarak siteler
+Сайты как приложения
+Сайти як застосунки
+アプリとしてのサイト
+作为应用的网站
+
+Betterlink also finds websites that you installed as an app from your browser, such as YouTube.
+Betterlink findet auch Websites, die du aus deinem Browser als App installiert hast, etwa YouTube.
+Betterlink también encuentra los sitios web que instalaste como aplicación desde el navegador, como YouTube.
+Betterlink trouve aussi les sites que vous avez installés comme application depuis votre navigateur, par exemple YouTube.
+Betterlink trova anche i siti che hai installato come app dal browser, per esempio YouTube.
+Betterlink vindt ook websites die je vanuit je browser als app hebt geïnstalleerd, zoals YouTube.
+Betterlink znajduje też strony zainstalowane z przeglądarki jako aplikacje, na przykład YouTube.
+O Betterlink também encontra sites que você instalou como aplicativo pelo navegador, como o YouTube.
+Betterlink, tarayıcından uygulama olarak yüklediğin YouTube gibi siteleri de bulur.
+Betterlink находит и сайты, установленные из браузера как приложения, например YouTube.
+Betterlink знаходить і сайти, встановлені з браузера як застосунки, наприклад YouTube.
+YouTubeなど、ブラウザーからアプリとしてインストールしたサイトも見つかります。
+Betterlink 还能找到您从浏览器安装为应用的网站，例如 YouTube。
+
+Links to the websites you choose open in a private or incognito window by themselves on Windows.
+Links zu den Websites deiner Wahl öffnen sich unter Windows von selbst in einem privaten oder Inkognito-Fenster.
+Los enlaces a los sitios web que elijas se abren solos en una ventana privada o de incógnito en Windows.
+Les liens vers les sites de votre choix s’ouvrent d’eux-mêmes en navigation privée sous Windows.
+I link ai siti che scegli si aprono da soli in una finestra privata o in incognito su Windows.
+Links naar de websites die je kiest openen op Windows vanzelf in een privé- of incognitovenster.
+Linki do wybranych stron same otwierają się w oknie prywatnym lub incognito w Windows.
+Links para os sites que você escolher abrem sozinhos em uma janela privada ou anônima no Windows.
+Seçtiğin sitelerin bağlantıları Windows’ta kendiliğinden gizli pencerede açılır.
+Ссылки на выбранные сайты сами открываются в приватном окне или в режиме инкогнито в Windows.
+Посилання на вибрані сайти самі відкриваються у приватному вікні або в режимі анонімного перегляду у Windows.
+Windowsで、選んだサイトへのリンクが自動的にプライベートウィンドウやシークレットウィンドウで開きます。
+在 Windows 上，您选择的网站链接会自动在隐私窗口或无痕窗口中打开。
+
+Some links should not end up in your browser history. A rule can open them in a private window every time.
+Manche Links sollen nicht im Browserverlauf landen. Eine Regel kann sie jedes Mal in einem privaten Fenster öffnen.
+Algunos enlaces no deberían quedar en el historial del navegador. Una regla puede abrirlos siempre en una ventana privada.
+Certains liens ne devraient pas rester dans l’historique du navigateur. Une règle peut les ouvrir à chaque fois dans une fenêtre privée.
+Alcuni link non dovrebbero finire nella cronologia del browser. Una regola può aprirli ogni volta in una finestra privata.
+Sommige links horen niet in je browsergeschiedenis. Een regel kan ze elke keer in een privévenster openen.
+Niektóre linki nie powinny trafić do historii przeglądarki. Reguła może za każdym razem otwierać je w oknie prywatnym.
+Alguns links não deveriam ficar no histórico do navegador. Uma regra pode abri-los sempre em uma janela privada.
+Bazı bağlantılar tarayıcı geçmişinde kalmamalı. Bir kural bunları her seferinde gizli pencerede açabilir.
+Некоторым ссылкам не место в истории браузера. Правило может каждый раз открывать их в приватном окне.
+Деяким посиланням не місце в історії браузера. Правило може щоразу відкривати їх у приватному вікні.
+ブラウザーの履歴に残したくないリンクもあります。ルールを使えば、毎回プライベートウィンドウで開けます。
+有些链接不该留在浏览器历史记录中。规则可以每次都在隐私窗口中打开它们。
+
+Open <strong>Rules</strong>, select <strong>Add rule</strong> and type the website, such as reddit.com.
+Öffne <strong>Rules</strong>, wähle <strong>Add rule</strong> und gib die Website ein, zum Beispiel reddit.com.
+Abre <strong>Rules</strong>, selecciona <strong>Add rule</strong> y escribe el sitio web, como reddit.com.
+Ouvrez <strong>Rules</strong>, sélectionnez <strong>Add rule</strong> et saisissez le site, par exemple reddit.com.
+Apri <strong>Rules</strong>, seleziona <strong>Add rule</strong> e scrivi il sito, per esempio reddit.com.
+Open <strong>Rules</strong>, kies <strong>Add rule</strong> en typ de website, zoals reddit.com.
+Otwórz <strong>Rules</strong>, wybierz <strong>Add rule</strong> i wpisz stronę, na przykład reddit.com.
+Abra <strong>Rules</strong>, selecione <strong>Add rule</strong> e digite o site, como reddit.com.
+<strong>Rules</strong> sayfasını aç, <strong>Add rule</strong> düğmesine bas ve reddit.com gibi siteyi yaz.
+Откройте <strong>Rules</strong>, выберите <strong>Add rule</strong> и введите сайт, например reddit.com.
+Відкрийте <strong>Rules</strong>, виберіть <strong>Add rule</strong> і введіть сайт, наприклад reddit.com.
+<strong>Rules</strong>を開き、<strong>Add rule</strong>を選んで、reddit.comのようなサイトを入力します。
+打开<strong>Rules</strong>，选择<strong>Add rule</strong>，然后输入网站，例如 reddit.com。
+
+Choose a browser and turn on <strong>Always in a private window</strong>. Then select <strong>Add rule</strong>.
+Wähle einen Browser und schalte <strong>Always in a private window</strong> ein. Wähle dann <strong>Add rule</strong>.
+Elige un navegador y activa <strong>Always in a private window</strong>. Después selecciona <strong>Add rule</strong>.
+Choisissez un navigateur et activez <strong>Always in a private window</strong>. Sélectionnez ensuite <strong>Add rule</strong>.
+Scegli un browser e attiva <strong>Always in a private window</strong>. Poi seleziona <strong>Add rule</strong>.
+Kies een browser en zet <strong>Always in a private window</strong> aan. Kies daarna <strong>Add rule</strong>.
+Wybierz przeglądarkę i włącz <strong>Always in a private window</strong>. Potem wybierz <strong>Add rule</strong>.
+Escolha um navegador e ative <strong>Always in a private window</strong>. Depois selecione <strong>Add rule</strong>.
+Bir tarayıcı seç ve <strong>Always in a private window</strong> seçeneğini aç. Sonra <strong>Add rule</strong> düğmesine bas.
+Выберите браузер и включите <strong>Always in a private window</strong>. Затем выберите <strong>Add rule</strong>.
+Виберіть браузер і ввімкніть <strong>Always in a private window</strong>. Потім виберіть <strong>Add rule</strong>.
+ブラウザーを選び、<strong>Always in a private window</strong>をオンにします。次に<strong>Add rule</strong>を選択します。
+选择浏览器并开启<strong>Always in a private window</strong>。然后选择<strong>Add rule</strong>。
+
+The history of Betterlink
+Der Verlauf von Betterlink
+El historial de Betterlink
+L’historique de Betterlink
+La cronologia di Betterlink
+De geschiedenis van Betterlink
+Historia Betterlink
+O histórico do Betterlink
+Betterlink’in geçmişi
+Журнал Betterlink
+Журнал Betterlink
+Betterlinkの履歴
+Betterlink 的历史记录
+
+These links are left out of it too.
+Auch dort werden diese Links ausgelassen.
+Estos enlaces tampoco se guardan ahí.
+Ces liens n’y figurent pas non plus.
+Questi link non compaiono nemmeno lì.
+Ook daar komen deze links niet in.
+Tam te linki też nie trafiają.
+Esses links também ficam fora dele.
+Bu bağlantılar orada da yer almaz.
+Туда эти ссылки тоже не попадают.
+Туди ці посилання теж не потрапляють.
+これらのリンクはBetterlinkの履歴にも残りません。
+这些链接也不会记录在其中。
+
+Only once
+Nur einmal
+Solo una vez
+Une seule fois
+Solo una volta
+Maar één keer
+Tylko raz
+Só uma vez
+Yalnızca bir kez
+Только один раз
+Лише один раз
+一度だけ
+只用一次
+
+Hold <kbd>Shift</kbd> while you click the link. Press <kbd>Ctrl</kbd> <kbd>P</kbd> in the popup and pick a browser.
+Halte <kbd>Shift</kbd>, während du auf den Link klickst. Drücke im Popup <kbd>Ctrl</kbd> <kbd>P</kbd> und wähle einen Browser.
+Mantén pulsada <kbd>Shift</kbd> al hacer clic en el enlace. Pulsa <kbd>Ctrl</kbd> <kbd>P</kbd> en la ventana y elige un navegador.
+Maintenez <kbd>Shift</kbd> en cliquant sur le lien. Appuyez sur <kbd>Ctrl</kbd> <kbd>P</kbd> dans la fenêtre et choisissez un navigateur.
+Tieni premuto <kbd>Maiusc</kbd> mentre fai clic sul link. Premi <kbd>Ctrl</kbd> <kbd>P</kbd> nel popup e scegli un browser.
+Houd <kbd>Shift</kbd> ingedrukt terwijl je op de link klikt. Druk in de pop-up op <kbd>Ctrl</kbd> <kbd>P</kbd> en kies een browser.
+Przytrzymaj <kbd>Shift</kbd>, klikając link. W okienku naciśnij <kbd>Ctrl</kbd> <kbd>P</kbd> i wybierz przeglądarkę.
+Segure <kbd>Shift</kbd> ao clicar no link. Pressione <kbd>Ctrl</kbd> <kbd>P</kbd> no pop-up e escolha um navegador.
+Bağlantıya tıklarken <kbd>Shift</kbd> tuşunu basılı tut. Açılır pencerede <kbd>Ctrl</kbd> <kbd>P</kbd> tuşlarına bas ve bir tarayıcı seç.
+Удерживайте <kbd>Shift</kbd>, нажимая ссылку. В окошке нажмите <kbd>Ctrl</kbd> <kbd>P</kbd> и выберите браузер.
+Утримуйте <kbd>Shift</kbd>, натискаючи посилання. У віконці натисніть <kbd>Ctrl</kbd> <kbd>P</kbd> і виберіть браузер.
+<kbd>Shift</kbd>を押しながらリンクをクリックします。ポップアップで<kbd>Ctrl</kbd> <kbd>P</kbd>を押し、ブラウザーを選びます。
+按住 <kbd>Shift</kbd> 点击链接。在弹窗中按 <kbd>Ctrl</kbd> <kbd>P</kbd>，然后选择浏览器。
+
+Add a rule once and your links follow it.<br>Or choose yourself each time.
+Lege eine Regel einmal an, und deine Links folgen ihr.<br>Oder wähle jedes Mal selbst.
+Crea una regla una vez y tus enlaces la siguen.<br>O elige tú cada vez.
+Ajoutez une règle une fois et vos liens la suivent.<br>Ou choisissez à chaque fois.
+Aggiungi una regola una volta e i tuoi link la seguono.<br>Oppure scegli tu ogni volta.
+Voeg één keer een regel toe en je links volgen hem.<br>Of kies elke keer zelf.
+Dodaj regułę raz, a linki będą się jej trzymać.<br>Albo za każdym razem wybieraj samodzielnie.
+Crie uma regra uma vez e seus links a seguem.<br>Ou escolha você a cada vez.
+Kuralı bir kez ekle, bağlantıların ona uysun.<br>Ya da her seferinde kendin seç.
+Добавьте правило один раз, и ссылки будут ему следовать.<br>Или каждый раз выбирайте сами.
+Додайте правило один раз, і посилання його дотримуватимуться.<br>Або щоразу обирайте самі.
+ルールを一度追加すれば、リンクはそれに従います。<br>毎回自分で選ぶこともできます。
+只需添加一次规则，链接就会照办。<br>也可以每次自己选择。
+
+Shift and click
+Shift und Klick
+Shift y clic
+Shift et clic
+Maiusc e clic
+Shift en klikken
+Shift i kliknięcie
+Shift e clique
+Shift ve tıklama
+Shift и нажатие
+Shift і натискання
+Shift+クリック
+按住 Shift 点击
+
+Press S
+S drücken
+Pulsa S
+Touche S
+Premi S
+Druk op S
+Naciśnij S
+Pressione S
+S tuşuna bas
+Нажмите S
+Натисніть S
+Sを押す
+按 S
+
+Can you look at this?
+Schaust du dir das an?
+¿Puedes mirar esto?
+Tu peux regarder ça ?
+Puoi dare un’occhiata?
+Kun je hiernaar kijken?
+Możesz na to zerknąć?
+Pode olhar isto?
+Şuna bakar mısın?
+Можешь взглянуть?
+Можеш глянути?
+これ見てもらえる?
+能帮我看看这个吗？
+
+This one is on sale
+Das ist im Angebot
+Este está de oferta
+Il est en promo
+Questo è in offerta
+Deze is in de aanbieding
+Ta jest w promocji
+Este está em promoção
+Bu indirimde
+На это сейчас скидка
+На це зараз знижка
+これ、今セール中
+这个正在打折
+
+Once for a website or an app
+Einmal je Website oder App
+Una vez por sitio o aplicación
+Une fois par site ou application
+Una volta per un sito o un’app
+Eén keer voor een website of app
+Raz dla strony lub aplikacji
+Uma vez por site ou aplicativo
+Bir site veya uygulama için bir kez
+Один раз для сайта или приложения
+Один раз для сайту чи застосунку
+サイトやアプリごとに一度だけ
+每个网站或应用只需一次
+
+Click a link
+Link anklicken
+Haz clic en un enlace
+Cliquez sur un lien
+Fai clic su un link
+Klik op een link
+Kliknij link
+Clique em um link
+Bir bağlantıya tıkla
+Нажмите ссылку
+Натисніть посилання
+リンクをクリック
+点击链接
+
+It opens where your rule says
+Er öffnet sich, wo die Regel es sagt
+Se abre donde dice tu regla
+Il s’ouvre là où la règle le dit
+Si apre dove dice la tua regola
+Hij opent waar je regel zegt
+Otworzy się tam, gdzie mówi reguła
+Ele abre onde sua regra diz
+Kuralının dediği yerde açılır
+Она откроется там, где велит правило
+Воно відкриється там, де каже правило
+ルールどおりの場所で開きます
+它会按规则在指定位置打开
+
+Or choose yourself
+Oder selbst wählen
+O elige tú
+Ou choisissez
+Oppure scegli tu
+Of kies zelf
+Albo wybierz samodzielnie
+Ou escolha você
+Ya da kendin seç
+Или выберите сами
+Або оберіть самі
+自分で選ぶことも
+也可以自己选择
+
+Hold Shift to see the popup
+Shift halten für das Popup
+Mantén Shift para ver la ventana
+Gardez Shift enfoncé
+Tieni premuto Maiusc per vedere il popup
+Houd Shift ingedrukt voor de pop-up
+Przytrzymaj Shift, aby zobaczyć okienko
+Segure Shift para ver o pop-up
+Açılır pencere için Shift’i basılı tut
+Удерживайте Shift, чтобы увидеть окошко
+Утримуйте Shift, щоб побачити віконце
+Shiftを押すとポップアップを表示
+按住 Shift 显示弹窗
+
+Pause
+Anhalten
+Pausar
+Mettre en pause
+Pausa
+Pauze
+Pauza
+Pausar
+Duraklat
+Пауза
+Пауза
+一時停止
+暂停
+
+Example rules
+Beispielregeln
+Reglas de ejemplo
+Règles d’exemple
+Regole di esempio
+Voorbeeldregels
+Przykładowe reguły
+Regras de exemplo
+Örnek kurallar
+Примеры правил
+Приклади правил
+ルールの例
+规则示例
+
+A bit of everything
+Von allem etwas
+Un poco de todo
+Un peu de tout
+Un po’ di tutto
+Van alles wat
+Wszystkiego po trochu
+Um pouco de tudo
+Her şeyden biraz
+Всего понемногу
+Усього потроху
+いろいろ
+各种都有
+
+Work and private
+Arbeit und privat
+Trabajo y personal
+Travail et perso
+Lavoro e privato
+Werk en privé
+Praca i życie prywatne
+Trabalho e pessoal
+İş ve özel
+Работа и личное
+Робота й особисте
+仕事と個人
+工作和个人
+
+Development
+Entwicklung
+Desarrollo
+Développement
+Sviluppo
+Ontwikkeling
+Programowanie
+Desenvolvimento
+Geliştirme
+Разработка
+Розробка
+開発
+开发
+
+%1 from %2
+%1 aus %2
+%1 desde %2
+%1 depuis %2
+%1 da %2
+%1 uit %2
+%1 z: %2
+%1 do %2
+%1, kaynak: %2
+%1 из %2
+%1 з %2
+%2の%1
+来自 %2 的 %1
+
+Add a rule
+Regel hinzufügen
+Añade una regla
+Ajoutez une règle
+Aggiungi una regola
+Voeg een regel toe
+Dodaj regułę
+Adicione uma regra
+Kural ekle
+Добавьте правило
+Додайте правило
+ルールを追加
+添加规则
+
+it also runs on macOS and Linux, and you can get it from the Microsoft Store.
+läuft auch unter macOS und Linux, und du bekommst es im Microsoft Store.
+también funciona en macOS y Linux, y puedes obtenerlo en Microsoft Store.
+il fonctionne aussi sous macOS et Linux, et se trouve dans le Microsoft Store.
+funziona anche su macOS e Linux, e lo trovi nel Microsoft Store.
+het werkt ook op macOS en Linux, en staat in de Microsoft Store.
+działa też w macOS i Linuksie, a pobierzesz go z Microsoft Store.
+também funciona no macOS e no Linux, e está na Microsoft Store.
+macOS ve Linux’ta da çalışır ve Microsoft Store’dan alınabilir.
+работает также в macOS и Linux, есть в Microsoft Store.
+працює також у macOS і Linux, є в Microsoft Store.
+macOSとLinuxでも動き、Microsoft Storeから入手できます。
+也能在 macOS 和 Linux 上运行，并可从 Microsoft Store 获取。
+
+Rules see the real address behind Outlook and Teams links
+Regeln sehen die echte Adresse hinter Links aus Outlook und Teams
+Las reglas ven la dirección real de los enlaces de Outlook y Teams
+Les règles voient la vraie adresse des liens d’Outlook et de Teams
+Le regole vedono l’indirizzo vero dei link di Outlook e Teams
+Regels zien het echte adres achter links uit Outlook en Teams
+Reguły widzą prawdziwy adres linków z Outlooka i Teams
+As regras veem o endereço real dos links do Outlook e do Teams
+Kurallar Outlook ve Teams bağlantılarının gerçek adresini görür
+Правила видят настоящий адрес ссылок из Outlook и Teams
+Правила бачать справжню адресу посилань з Outlook і Teams
+OutlookとTeamsのリンクの本当のアドレスでルールを判断
+规则能看到 Outlook 和 Teams 链接背后的真实地址
+
+Looks up where short links lead
+Findet heraus, wohin Kurzlinks führen
+Averigua adónde llevan los enlaces cortos
+Cherche où mènent les liens courts
+Scopre dove portano i link brevi
+Zoekt op waar korte links heen gaan
+Sprawdza, dokąd prowadzą krótkie linki
+Descobre para onde vão os links curtos
+Kısa bağlantıların nereye gittiğine bakar
+Узнаёт, куда ведут короткие ссылки
+Дізнається, куди ведуть короткі посилання
+短縮リンクの行き先を調べる
+查询短链接指向哪里
+
+Firefox containers
+Firefox-Container
+Contenedores de Firefox
+Conteneurs Firefox
+Contenitori di Firefox
+Firefox-containers
+Kontenery Firefoksa
+Contêineres do Firefox
+Firefox kapsayıcıları
+Контейнеры Firefox
+Контейнери Firefox
+Firefoxのコンテナー
+Firefox 容器
+
+Does it work with safe links from Outlook and Teams?
+Funktioniert es mit sicheren Links aus Outlook und Teams?
+¿Funciona con los enlaces seguros de Outlook y Teams?
+Fonctionne-t-il avec les liens sécurisés d’Outlook et de Teams ?
+Funziona con i link sicuri di Outlook e Teams?
+Werkt het met veilige links uit Outlook en Teams?
+Czy działa z bezpiecznymi linkami z Outlooka i Teams?
+Funciona com os links seguros do Outlook e do Teams?
+Outlook ve Teams’in güvenli bağlantılarıyla çalışır mı?
+Работает ли он с безопасными ссылками из Outlook и Teams?
+Чи працює він із безпечними посиланнями з Outlook і Teams?
+OutlookやTeamsの安全なリンクでも使えますか?
+能处理 Outlook 和 Teams 的安全链接吗？
+
+Yes. Your rules check the real address, and the browser still opens the safe one.
+Ja. Deine Regeln prüfen die echte Adresse, und der Browser öffnet weiterhin die sichere.
+Sí. Tus reglas comprueban la dirección real, y el navegador sigue abriendo la segura.
+Oui. Vos règles vérifient la vraie adresse, et le navigateur ouvre toujours l’adresse sécurisée.
+Sì. Le tue regole controllano l’indirizzo vero, e il browser apre comunque quello sicuro.
+Ja. Je regels controleren het echte adres, en de browser opent nog steeds het veilige.
+Tak. Reguły sprawdzają prawdziwy adres, a przeglądarka nadal otwiera ten bezpieczny.
+Sim. Suas regras verificam o endereço real, e o navegador continua abrindo o seguro.
+Evet. Kuralların gerçek adrese bakar, tarayıcı yine güvenli olanı açar.
+Да. Правила проверяют настоящий адрес, а браузер по-прежнему открывает безопасный.
+Так. Правила перевіряють справжню адресу, а браузер і далі відкриває безпечну.
+はい。ルールは本当のアドレスを調べ、ブラウザーは安全なほうのアドレスを開きます。
+可以。规则检查真实地址，而浏览器仍会打开安全的那个。
+
+Which languages does it come in?
+In welchen Sprachen gibt es das?
+¿En qué idiomas está?
+Dans quelles langues existe-t-il ?
+In quali lingue è disponibile?
+In welke talen is het er?
+W jakich językach jest dostępny?
+Em quais idiomas ele está disponível?
+Hangi dillerde var?
+На каких языках он доступен?
+Якими мовами він доступний?
+対応している言語は?
+支持哪些语言？
+
+Thirteen: English, German, Spanish, French, Italian, Dutch, Polish, Brazilian Portuguese, Turkish, Russian, Ukrainian, Japanese and simplified Chinese. It follows the language of Windows, and you can change it in the settings.
+In dreizehn: Englisch, Deutsch, Spanisch, Französisch, Italienisch, Niederländisch, Polnisch, brasilianisches Portugiesisch, Türkisch, Russisch, Ukrainisch, Japanisch und vereinfachtes Chinesisch. Es richtet sich nach der Sprache von Windows, und du kannst sie in den Einstellungen ändern.
+En trece: inglés, alemán, español, francés, italiano, neerlandés, polaco, portugués de Brasil, turco, ruso, ucraniano, japonés y chino simplificado. Sigue el idioma de Windows, y puedes cambiarlo en los ajustes.
+En treize langues : anglais, allemand, espagnol, français, italien, néerlandais, polonais, portugais du Brésil, turc, russe, ukrainien, japonais et chinois simplifié. Il suit la langue de Windows, et vous pouvez la changer dans les paramètres.
+Tredici: inglese, tedesco, spagnolo, francese, italiano, olandese, polacco, portoghese brasiliano, turco, russo, ucraino, giapponese e cinese semplificato. Segue la lingua di Windows, e puoi cambiarla nelle impostazioni.
+Dertien: Engels, Duits, Spaans, Frans, Italiaans, Nederlands, Pools, Braziliaans Portugees, Turks, Russisch, Oekraïens, Japans en vereenvoudigd Chinees. Het volgt de taal van Windows, en je kunt die wijzigen in de instellingen.
+W trzynastu: angielskim, niemieckim, hiszpańskim, francuskim, włoskim, niderlandzkim, polskim, brazylijskim portugalskim, tureckim, rosyjskim, ukraińskim, japońskim i chińskim uproszczonym. Używa języka Windows, a w ustawieniach możesz go zmienić.
+Em treze: inglês, alemão, espanhol, francês, italiano, holandês, polonês, português do Brasil, turco, russo, ucraniano, japonês e chinês simplificado. Ele segue o idioma do Windows, e você pode mudar isso nas configurações.
+On üç dilde: İngilizce, Almanca, İspanyolca, Fransızca, İtalyanca, Felemenkçe, Lehçe, Brezilya Portekizcesi, Türkçe, Rusça, Ukraynaca, Japonca ve Basitleştirilmiş Çince. Windows’un dilini izler, ayarlardan değiştirebilirsin.
+На тринадцати: английском, немецком, испанском, французском, итальянском, нидерландском, польском, бразильском португальском, турецком, русском, украинском, японском и упрощённом китайском. Язык берётся из Windows, его можно сменить в настройках.
+Тринадцятьма: англійською, німецькою, іспанською, французькою, італійською, нідерландською, польською, бразильською португальською, турецькою, російською, українською, японською та спрощеною китайською. Мова береться з Windows, її можна змінити в налаштуваннях.
+英語、ドイツ語、スペイン語、フランス語、イタリア語、オランダ語、ポーランド語、ブラジルポルトガル語、トルコ語、ロシア語、ウクライナ語、日本語、簡体字中国語の13言語です。Windowsの言語に合わせて表示され、設定で変更できます。
+十三种：英语、德语、西班牙语、法语、意大利语、荷兰语、波兰语、巴西葡萄牙语、土耳其语、俄语、乌克兰语、日语和简体中文。它跟随 Windows 的语言，也可以在设置中更改。

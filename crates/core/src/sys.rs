@@ -35,8 +35,9 @@ use windows::{
             },
             WindowsAndMessaging::{
                 EnumWindows, GetCursorPos, GetForegroundWindow, GetWindow, GetWindowLongW,
-                GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible, MessageBoxW,
-                GWL_EXSTYLE, GW_OWNER, MB_ICONERROR, MB_SETFOREGROUND, WS_EX_TOOLWINDOW,
+                GetWindowTextLengthW, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible,
+                MessageBoxW, GWL_EXSTYLE, GW_OWNER, MB_ICONERROR, MB_SETFOREGROUND,
+                WS_EX_TOOLWINDOW,
             },
         },
     },
@@ -50,6 +51,8 @@ use crate::{
 };
 
 const MAX_IMAGE_PATH: usize = 1024;
+/// Longer titles are cut off.
+const MAX_TITLE: usize = 512;
 /// The right to wait for a process.
 const SYNCHRONIZE: u32 = 0x0010_0000;
 const END_TIMEOUT_MS: u32 = 2000;
@@ -105,6 +108,7 @@ pub fn capture(url: String) -> Request {
     Request {
         url,
         source_app: foreground_app(),
+        source_title: foreground_title(),
         modifiers: modifiers(),
         cursor: cursor(),
         wish: None,
@@ -115,6 +119,21 @@ pub fn capture(url: String) -> Request {
 pub fn foreground_app() -> Option<String> {
     // SAFETY: no pointers.
     owner_of(unsafe { GetForegroundWindow() })
+}
+
+/// Title of the foreground window.
+pub fn foreground_title() -> Option<String> {
+    // SAFETY: no pointers.
+    title_of(unsafe { GetForegroundWindow() })
+}
+
+/// Windows answers this itself, so a program that hangs does not hold us up.
+fn title_of(window: HWND) -> Option<String> {
+    let mut buffer = [0u16; MAX_TITLE];
+    // SAFETY: the buffer is passed with its length. Without a window it fails.
+    let length = unsafe { GetWindowTextW(window, &mut buffer) };
+    let length = usize::try_from(length).ok().filter(|n| *n > 0)?;
+    Some(String::from_utf16_lossy(&buffer[..length]))
 }
 
 fn owner_of(window: HWND) -> Option<String> {
@@ -131,8 +150,8 @@ fn owner_of(window: HWND) -> Option<String> {
     }
 }
 
-/// Programs that have a window open now, such as `Slack.exe`, by name.
-pub fn open_apps() -> Vec<String> {
+/// Windows that the taskbar would show, more or less.
+fn app_windows() -> Vec<HWND> {
     extern "system" fn collect(window: HWND, out: LPARAM) -> BOOL {
         // SAFETY: `out` is the vector below, which outlives the enumeration and
         // is not used elsewhere while that runs.
@@ -145,9 +164,24 @@ pub fn open_apps() -> Vec<String> {
     if let Err(e) = unsafe { EnumWindows(Some(collect), LPARAM(&raw mut windows as isize)) } {
         log::write(&format!("open programs not listed: {e}"));
     }
-    let names = windows
+    windows.retain(|w| is_app_window(*w));
+    windows
+}
+
+/// Titles of the windows that a program, such as `Slack.exe`, has open now.
+pub fn open_titles(app: &str) -> Vec<String> {
+    let is_its = |w: &HWND| owner_of(*w).is_some_and(|name| name.eq_ignore_ascii_case(app));
+    app_windows()
         .into_iter()
-        .filter(|w| is_app_window(*w))
+        .filter(is_its)
+        .filter_map(title_of)
+        .collect()
+}
+
+/// Programs that have a window open now, such as `Slack.exe`, by name.
+pub fn open_apps() -> Vec<String> {
+    let names = app_windows()
+        .into_iter()
         .filter_map(owner_of)
         .map(|name| (name.to_lowercase(), name))
         .filter(|(lower, _)| !NOT_APPS.contains(&lower.as_str()));

@@ -8,7 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::former;
+use crate::{command::SCHEME, former};
 use windows::Win32::UI::Shell::{SHChangeNotify, SHCNE_ASSOCCHANGED, SHCNF_IDLIST};
 use windows_registry::{Key, Result, CURRENT_USER};
 
@@ -20,6 +20,9 @@ const RUN_NAME: &str = "Betterlink";
 const APPROVED_KEY: &str =
     r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 const PROG_ID: &str = "Gatekeeper.Url";
+/// Lets people start the shim as `betterlink` from the Run box, shortcuts and
+/// `start`, without a change to the search path.
+const COMMAND_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\App Paths\betterlink.exe";
 const DESCRIPTION: &str = "Link router for Windows";
 const HTTPS_CHOICE: &str = r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https";
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -92,7 +95,37 @@ impl Registry {
     }
 
     pub fn register(&self, shim: &Path) -> Result<()> {
-        self.set_handler(&command_for(shim), &format!("{},0", shim.display()))
+        self.set_handler(&command_for(shim), &format!("{},0", shim.display()))?;
+        self.set_own_address(shim)
+    }
+
+    fn address_key() -> String {
+        format!(r"Software\Classes\{SCHEME}")
+    }
+
+    /// For scripts and launchers. See `crate::command`.
+    fn set_own_address(&self, shim: &Path) -> Result<()> {
+        let address = Self::address_key();
+        let key = self.create(&address)?;
+        key.set_string("", "URL:Betterlink")?;
+        key.set_string("URL Protocol", "")?;
+        self.create(&format!(r"{address}\shell\open\command"))?
+            .set_string("", command_for(shim))?;
+        self.create(COMMAND_KEY)?
+            .set_string("", shim.display().to_string())
+    }
+
+    fn remove_own_address(&self) -> Result<()> {
+        self.remove_trees(&[Self::address_key(), COMMAND_KEY.to_owned()])
+    }
+
+    fn remove_trees(&self, keys: &[String]) -> Result<()> {
+        for path in keys.iter().map(|key| self.path(key)) {
+            if CURRENT_USER.open(&path).is_ok() {
+                CURRENT_USER.remove_tree(&path)?;
+            }
+        }
+        Ok(())
     }
 
     /// Register `shim`, first noting in `backup` which program had our entry, so
@@ -129,6 +162,7 @@ impl Registry {
             _ if !is_ours => GivenBack::WasNotOurs,
             Some(command) if can_run(&command) => {
                 self.restore(&command)?;
+                self.remove_own_address()?;
                 GivenBack::Restored
             }
             previous => {
@@ -194,12 +228,8 @@ impl Registry {
 
     /// Remove everything `register` created. Missing keys are fine.
     pub fn unregister(&self) -> Result<()> {
-        for key in [Self::class_key(), Self::client_key()] {
-            let path = self.path(&key);
-            if CURRENT_USER.open(&path).is_ok() {
-                CURRENT_USER.remove_tree(&path)?;
-            }
-        }
+        self.remove_trees(&[Self::class_key(), Self::client_key()])?;
+        self.remove_own_address()?;
         self.remove_value(r"Software\RegisteredApplications", PROG_ID)?;
         self.set_autostart(None)?;
         self.notify();
@@ -323,6 +353,12 @@ mod tests {
 
         reg.register(Path::new(r"C:\A b\shim.exe")).unwrap();
         assert_eq!(reg.current_command().unwrap(), r#""C:\A b\shim.exe" "%1""#);
+        let own = |key: &str| reg.text(key);
+        assert_eq!(
+            own(r"Software\Classes\betterlink\shell\open\command").unwrap(),
+            r#""C:\A b\shim.exe" "%1""#
+        );
+        assert_eq!(own(COMMAND_KEY).unwrap(), r"C:\A b\shim.exe");
         let apps = CURRENT_USER
             .open(format!(r"{root}\Software\RegisteredApplications"))
             .unwrap();
@@ -342,6 +378,7 @@ mod tests {
         assert!(reg.current_command().is_none() && reg.autostart().is_none());
         let clients = CURRENT_USER.open(format!(r"{root}\{}", Registry::client_key()));
         assert!(clients.is_err());
+        assert!(own(COMMAND_KEY).is_none() && own(r"Software\Classes\betterlink").is_none());
         CURRENT_USER.remove_tree(&root).unwrap();
     }
 
@@ -368,6 +405,7 @@ mod tests {
             .unwrap();
         assert_eq!(reg.give_back(&backup).unwrap(), GivenBack::Restored);
         assert_eq!(reg.current_command().unwrap(), old);
+        assert!(reg.text(COMMAND_KEY).is_none());
         assert!(!backup.exists());
 
         // Never ours, or taken back by the other program since.

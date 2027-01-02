@@ -1,0 +1,110 @@
+/* The scene under "See it on Windows". Its pieces follow the words in data-on, which scene.js changes. */
+.scene { width: 100%; max-width: 62rem; margin-top: 2.75rem; }
+.desk {
+  position: relative; display: grid; grid-template: 'talk deck code' auto 'talk deck game' 1fr / 18.75rem minmax(0, 1fr) 16.25rem; gap: 1.25rem 1.5rem; align-items: start;
+  min-height: 28.5rem; padding: 2.25rem 2rem; overflow: hidden; background: var(--ripples) var(--desk); border: 1px solid var(--line); border-radius: 18px;
+}
+.piece { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 22px 40px -28px var(--drop); transition: border-color 0.25s, transform 0.5s var(--ease); }
+.piece .icon { width: 16px; height: 16px; }
+.piece img { display: block; }
+.piece .head { display: flex; align-items: center; gap: 8px; height: 46px; padding-inline: 14px; border-bottom: 1px solid var(--line); font-weight: 600; }
+
+.talk { grid-area: talk; }
+.talk .say { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 10px; padding: 14px 14px 4px; }
+.talk .say:last-child { padding-bottom: 18px; }
+.talk .say > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--violet); color: var(--surface); font-weight: 600; }
+.talk .say + .say > span { background: var(--blue); }
+.talk p { max-width: none; }
+.talk b { display: block; font-weight: 600; }
+.talk u { display: block; width: max-content; max-width: 100%; margin-top: 2px; overflow: hidden; color: var(--blue); text-overflow: ellipsis; text-underline-offset: 3px; white-space: nowrap; }
+
+.deck { grid-area: deck; margin-top: 2.5rem; }
+.deck .new, .deck .confirm { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding-inline: 10px 12px; background: var(--accent); border-radius: 7px; color: var(--on); font-weight: 600; }
+.deck .new { margin-left: auto; margin-right: -6px; }
+.deck .body { position: relative; height: 14.5rem; overflow: hidden; border-radius: 0 0 11px 11px; }
+.deck ol { padding: 4px 14px; counter-reset: rule; }
+/* Before it is added, the first row waits above the others. */
+.deck li { display: flex; align-items: center; gap: 10px; height: 48px; border-bottom: 1px solid var(--line); transform: translateY(-48px); transition: transform 0.45s var(--ease), opacity 0.3s; }
+.deck li:not(.fresh) { counter-increment: rule; }
+.deck .fresh { opacity: 0; }
+.deck .number::before { content: counter(rule); }
+.desk[data-on~='added'] .fresh { counter-increment: rule; opacity: 1; }
+.desk[data-on~='added'] li { transform: none; }
+.deck .place { width: 5.6rem; }
+.desk[data-on~='routed'] .fresh .wire::before { transform: none; }
+.desk[data-on~='routed'] .fresh .wire::after { background: var(--accent); }
+.deck .form { position: absolute; inset: 0; display: grid; align-content: start; justify-items: start; gap: 6px; padding: 14px; background: var(--surface); opacity: 0; transition: opacity 0.2s; }
+.desk[data-on~='form'] .form { opacity: 1; }
+.form small { color: var(--muted); font-size: 0.8125rem; }
+.form .type { display: flex; align-items: center; width: 100%; height: 38px; margin-bottom: 6px; padding-inline: 12px; background: var(--bg); border: 1px solid var(--strong); border-radius: 7px; }
+.desk[data-on~='form'] .type { border-color: var(--accent); }
+.type em { font-style: normal; clip-path: inset(0 100% 0 0); }
+.desk[data-on~='typed'] .type em { clip-path: inset(0); transition: clip-path 0.9s steps(10); }
+.form .picks { display: flex; gap: 2px; margin-bottom: 8px; }
+.picks span { display: flex; align-items: center; gap: 6px; height: 36px; padding-inline: 9px; border-radius: 7px; color: var(--muted); }
+.desk:not([data-on~='chosen']) .picks span:first-child, .desk[data-on~='chosen'] .choice { background: var(--raised); box-shadow: inset 0 0 0 1px var(--strong); color: var(--text); }
+
+.code { grid-area: code; }
+.game { grid-area: game; margin-left: 1.5rem; margin-right: -0.5rem; }
+.pane { position: relative; display: block; height: 6.75rem; overflow: hidden; }
+.pane > span { position: absolute; inset: 0; display: grid; align-content: start; gap: 8px; padding: 12px 14px; transition: opacity 0.3s, transform 0.45s var(--ease); }
+.pane strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pane small { overflow: hidden; margin-bottom: 2px; color: var(--muted); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.pane s { height: 7px; background: var(--raised); border-radius: 4px; }
+.pane s:last-child { width: 62%; }
+.pane .came { opacity: 0; transform: translateY(10px); }
+.desk[data-on~='code'] .code .came, .desk[data-on~='game'] .game .came { opacity: 1; transform: none; }
+.desk[data-on~='code'] .code .idle, .desk[data-on~='game'] .game .idle { opacity: 0; }
+.desk[data-on~='routed'][data-on~='code'] .code, .desk[data-on~='game'] .game { border-color: var(--accent); transform: translateY(-4px); }
+
+.quick { position: absolute; left: 0; top: 0; z-index: 1; width: 15.5rem; padding: 5px; background: var(--surface); border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 24px 40px -18px var(--drop); opacity: 0; }
+.desk[data-on~='asking'] .quick { opacity: 1; transition: opacity 0.12s; }
+.quick > b { display: block; overflow: hidden; padding: 6px 9px 8px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.quick span { display: flex; align-items: center; gap: 10px; height: 36px; padding-inline: 9px; border-radius: 7px; }
+.quick span:nth-of-type(1) { background: var(--raised); }
+.desk[data-on~='picked'] .quick span:nth-of-type(1) { background: var(--accent); color: var(--on); }
+.quick kbd { margin-left: auto; padding: 0 0.4em; background: none; border: 1px solid var(--line); border-radius: 5px; color: inherit; font: 400 0.8125rem/1.5 'Segoe UI', sans-serif; }
+
+.hand { position: absolute; left: 0; top: 0; z-index: 2; transition: transform 0.75s cubic-bezier(0.5, 0, 0.15, 1); }
+.hand svg { display: block; width: 22px; height: 24px; fill: var(--text); stroke: var(--surface); stroke-width: 1.5; stroke-linejoin: round; transform-origin: 0 0; transition: transform 0.15s; }
+.hand.down svg { transform: scale(0.84); }
+.hand b { position: absolute; left: 20px; top: 17px; padding: 3px 10px; background: var(--text); border-radius: 2rem; color: var(--surface); font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
+.hand b:empty { display: none; }
+/* On the other side while the popup is open, so that it covers no part of it. */
+.desk[data-on~='asking'] .hand b { left: auto; right: 28px; }
+
+.acts { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 0 1.5rem; align-items: start; margin-top: 1.5rem; }
+.acts [data-act] { position: relative; padding: 1rem 0 0.25rem; background: none; border: 0; text-align: left; line-height: 1.45; }
+.acts [data-act]::before, .acts [data-act]::after { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: var(--line); }
+.acts [data-act]::after { background: var(--brand); transform: scaleX(0); transform-origin: left; }
+.acts [data-act]:hover::before { background: var(--soft); }
+.acts [aria-pressed='true']::after { transform: none; }
+.playing [aria-pressed='true']::after { animation: pass var(--time) linear; }
+@keyframes pass { from { transform: scaleX(0); } }
+.acts strong { display: block; font-size: 1.125rem; font-weight: 650; }
+.acts span { color: var(--soft); }
+.pause { display: grid; place-items: center; width: 40px; height: 40px; margin-top: 0.75rem; padding: 0; background: none; border: 1px solid var(--line); border-radius: 50%; color: var(--soft); }
+.pause[hidden], .pause[aria-pressed='true'] .bars, .pause[aria-pressed='false'] .go { display: none; }
+.pause:hover { border-color: var(--soft); color: var(--text); }
+
+/* Ready sets of rules above the rules page. */
+.sets { display: flex; gap: 0.25rem; margin: 1.9rem 0 -1.25rem; padding: 0.3rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.sets button { padding: 0.5rem 1rem 0.35rem; background: none; border: 0; border-radius: 8px; color: var(--soft); font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.sets button:hover { color: var(--text); }
+.sets [aria-pressed='true'] { background: var(--tint); color: var(--text); }
+
+@media (max-width: 66rem) {
+  .desk { grid-template: 'talk deck' auto 'code game' auto / minmax(0, 1fr) minmax(0, 1fr); min-height: 0; padding: 1.75rem; }
+  .deck, .game { margin: 0; }
+  .acts { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; }
+  .acts [data-act] { grid-column: 1; }
+  .pause { grid-area: 1 / 2; }
+}
+@media (max-width: 46rem) {
+  .desk { grid-template: 'talk talk' auto 'deck deck' auto 'code game' auto / minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; padding: 0.75rem; }
+  .deck :is(.wire, .number) { display: block; }
+  .deck .place { width: 5.6rem; }
+  .pane > span { padding: 10px; }
+  .sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .sets button { padding-inline: 0; font-size: clamp(0.85rem, 4.2vw, 1rem); }
+}

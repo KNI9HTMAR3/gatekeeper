@@ -26,6 +26,8 @@ if (-not $compiler) { throw 'Inno Setup was not found. Install it with: winget i
 if ($SkipBuild) { Build-Extension $repo } else { Build-Betterlink $repo }
 Invoke-Checked 'The third-party notices check' { node (Join-Path $PSScriptRoot 'notices.mjs') --check }
 
+Invoke-Checked 'The texts check' { node (Join-Path $PSScriptRoot 'texts.mjs') }
+Invoke-Checked 'The texts of the setup' { node (Join-Path $PSScriptRoot 'texts.mjs') setup }
 $defines = $Define | ForEach-Object { "/D$_" }
 $script = Join-Path $repo 'installer\betterlink.iss'
 Invoke-Checked 'Inno Setup' { & $compiler /Q $defines $script }

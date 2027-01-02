@@ -67,7 +67,8 @@ async function checkTyped(details) {
   if (!typed || !isWeb(url) || isLeftAlone(url, alone)) return;
   if (websiteOf(await trip.from) === websiteOf(url)) return;
   if (!(await api.permissions.contains(NEEDS.typed))) return;
-  const place = await ask({ type: 'belongs', url });
+  const container = containerOf(await api.tabs.get(tabId).catch(() => null));
+  const place = await ask({ type: 'belongs', url, container });
   const isStillThere = () => trips.get(tabId) === trip;
   if (!place || !isStillThere()) return;
   const isOpen = await open(url, 'rules');

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from '../lib/i18n';
   import { prefersReducedMotion } from 'svelte/motion';
   import { slide } from 'svelte/transition';
   import type { IconName } from '../lib/icons';
@@ -21,30 +22,30 @@
   let selected = $state(0);
 
   const entries = $derived<Entry[]>([
-    ...PAGES.map((p) => ({ label: p.label, group: 'Go to', icon: p.icon, run: () => (store.page = p.id) })),
-    { label: 'Add a rule', group: 'Action', icon: 'plus', run: () => {
+    ...PAGES.map((p) => ({ label: p.label, group: t('Go to'), icon: p.icon, run: () => (store.page = p.id) })),
+    { label: t('Add a rule'), group: t('Action'), icon: 'plus', run: () => {
       store.newRule = {};
       store.page = 'rules';
     } },
-    { label: store.draft.paused ? 'Resume routing' : 'Pause routing', group: 'Action', icon: 'pause', run: () => void store.togglePause() },
+    { label: store.draft.paused ? t('Resume routing') : t('Pause routing'), group: t('Action'), icon: 'pause', run: () => void store.togglePause() },
     ...allSpaces(store.draft)
       .filter((s) => s.id !== store.space.id)
-      .map((s) => ({ label: `Switch to ${s.name}`, group: 'Space', icon: 'spaces' as const, run: () => void store.setSpace(s.id) })),
-    ...(isFull(store.draft) ? [] : [{ label: 'New space', group: 'Action', icon: 'plus' as const, run: () => (store.isAddingSpace = true) }]),
-    { label: 'Check for updates', group: 'Action', icon: 'update', run: () => {
+      .map((s) => ({ label: t('Switch to {0}', s.name), group: t('Space'), icon: 'spaces' as const, run: () => void store.setSpace(s.id) })),
+    ...(isFull(store.draft) ? [] : [{ label: t('New space'), group: t('Action'), icon: 'plus' as const, run: () => (store.isAddingSpace = true) }]),
+    { label: t('Check for updates'), group: t('Action'), icon: 'update', run: () => {
       store.page = 'about';
       void store.checkUpdate();
     } },
-    { label: 'Switch between dark and light', group: 'Action', icon: 'settings', run: () => store.patch({ theme: store.draft.theme === 'dark' ? 'light' : 'dark' }) },
+    { label: t('Switch between dark and light'), group: t('Action'), icon: 'settings', run: () => store.patch({ theme: store.draft.theme === 'dark' ? 'light' : 'dark' }) },
     ...Object.keys(store.draft.browsers).filter((key) => !store.own.unused_browsers.includes(key)).map((key) => ({
-      label: `Make ${labelOf(store.draft, key)} the default`, group: 'Browser', icon: 'star' as const,
+      label: t('Make {0} the default', labelOf(store.draft, key)), group: t('Browser'), icon: 'star' as const,
       run: () => store.setOwn({ default_browser: key }),
     })),
     ...Object.values(store.draft.apps).map((app) => ({
-      label: app.name, group: 'App', icon: 'apps' as const, run: () => (store.page = 'apps'),
+      label: app.name, group: t('App'), icon: 'apps' as const, run: () => (store.page = 'apps'),
     })),
     ...store.draft.rules.map((r) => ({
-      label: conditionOf(r), group: 'Rule', icon: 'rules' as const, run: () => {
+      label: conditionOf(r), group: t('Rule'), icon: 'rules' as const, run: () => {
         store.shownRule = r.id;
         store.page = 'rules';
       },
@@ -139,8 +140,8 @@
         aria-expanded={isOpen}
         aria-controls="search-list"
         aria-activedescendant={isOpen && found.length > 0 ? `search-${selected}` : undefined}
-        aria-label="Search or jump to"
-        placeholder={isOpen ? 'Search pages, browsers, apps and rules' : 'Search or jump to'}
+        aria-label={t('Search or jump to')}
+        placeholder={isOpen ? t('Search pages, browsers, apps and rules') : t('Search or jump to')}
         spellcheck="false"
         autocomplete="off"
         class="placeholder:text-muted text-text h-full min-w-0 flex-1 bg-transparent outline-none select-text"
@@ -151,7 +152,7 @@
       <ul
         id="search-list"
         role="listbox"
-        aria-label="Results"
+        aria-label={t('Results')}
         class="border-line max-h-80 overflow-y-auto border-t p-1.5"
         transition:slide={{ duration: prefersReducedMotion.current ? 0 : 180 }}
         onmousedown={(e) => e.preventDefault()}
@@ -171,7 +172,7 @@
             <span class="text-muted ml-auto text-xs">{entry.group}</span>
           </li>
         {:else}
-          <li class="text-muted px-3 py-6 text-center">Nothing matches “{query}”</li>
+          <li class="text-muted px-3 py-6 text-center">{t('Nothing matches “{0}”', query)}</li>
         {/each}
       </ul>
     {/if}

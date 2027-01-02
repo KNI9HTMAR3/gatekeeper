@@ -1,5 +1,6 @@
 //! What the popup shows instead of its list: a QR code or a short message.
 
+use betterlink_core::i18n::tr;
 use windows::Win32::Graphics::Gdi::{PatBlt, BLACKNESS, HDC};
 
 use super::{to_px, Line, Palette, Rect, Renderer, Result, View};
@@ -23,10 +24,10 @@ impl Renderer {
         let caption = if model.code.is_some() {
             // Also on dark: many cameras cannot read light on dark.
             self.fill(layout.code(), ROW_RADIUS, PAPER);
-            "Scan it with your phone's camera"
+            tr("Scan it with your phone's camera")
         } else {
             let area = layout.code();
-            let text = "This link is too long for a QR code.";
+            let text = tr("This link is too long for a QR code.");
             self.text(text, &self.fonts.centered, area, colors.muted)?;
             ""
         };
@@ -65,7 +66,7 @@ impl Renderer {
             return Ok((SPACE_SIGN.right + 12.0, WIDTH - EDGE));
         }
         let chip = layout.button(0);
-        self.chip("Close", chip, false, true, colors)?;
+        self.chip(tr("Close"), chip, false, true, colors)?;
         Ok((EDGE, chip.left - 10.0))
     }
 

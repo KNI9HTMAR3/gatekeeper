@@ -1,22 +1,32 @@
 //! Rule compilation and evaluation. The router and the settings rule tester
 //! both use this, so they cannot disagree.
 
+use crate::i18n::{tr, tr_with};
 use std::collections::HashMap;
 
 use regex::{Regex, RegexBuilder};
 
 use crate::{
-    apps,
+    apps, command,
     config::{Config, Rule, RuleKind},
+    safelinks,
     schedule::{Moment, Schedule},
+    source::Source,
     spaces::Space,
     sys, weburl,
 };
 
 const REGEX_SIZE_LIMIT: usize = 1 << 20;
-/// Script-like schemes, plus http(s), which would route straight back to us.
-const BLOCKED_TARGET_SCHEMES: [&str; 6] =
-    ["javascript", "data", "vbscript", "file", "http", "https"];
+/// Script-like schemes, plus those that would lead straight back to us.
+const BLOCKED_TARGET_SCHEMES: [&str; 7] = [
+    "javascript",
+    "data",
+    "vbscript",
+    "file",
+    "http",
+    "https",
+    command::SCHEME,
+];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Target {
@@ -51,9 +61,9 @@ impl Decision {
     /// What to tell the user if nothing opened.
     pub fn failure(&self) -> &'static str {
         if self.is_private {
-            "No private window could be opened for this link."
+            tr("No private window could be opened for this link.")
         } else {
-            "No browser could open this link."
+            tr("No browser could open this link.")
         }
     }
 }
@@ -80,6 +90,8 @@ pub struct CompiledRules {
     patterns: Vec<(usize, Pattern)>,
     /// Lower-cased app condition per rule; empty means any app.
     app_conditions: Vec<String>,
+    /// The same for a part of the window title.
+    title_conditions: Vec<String>,
     /// Rules that apply only in some spaces or at some times.
     limits: Vec<Option<Rule>>,
     targets: Vec<Target>,
@@ -91,6 +103,10 @@ impl CompiledRules {
     pub fn new(rules: &[Rule]) -> Self {
         let mut out = Self {
             app_conditions: rules.iter().map(|r| r.app.trim().to_lowercase()).collect(),
+            title_conditions: rules
+                .iter()
+                .map(|r| r.title.trim().to_lowercase())
+                .collect(),
             limits: rules
                 .iter()
                 .map(|r| r.is_limited().then(|| r.clone()))
@@ -119,7 +135,7 @@ impl CompiledRules {
             RuleKind::Domain => self.add_host(index, &rule.pattern),
             RuleKind::AppDomain => {
                 if rule.app.trim().is_empty() {
-                    return Err("App is required".into());
+                    return Err(tr("App is required").into());
                 }
                 self.add_host(index, &rule.domain)
             }
@@ -132,7 +148,7 @@ impl CompiledRules {
             RuleKind::App => {
                 let app = rule.pattern.trim().to_lowercase();
                 if app.is_empty() {
-                    return Err("App is required".into());
+                    return Err(tr("App is required").into());
                 }
                 self.by_app.entry(app).or_default().push(index);
                 Ok(())
@@ -142,34 +158,37 @@ impl CompiledRules {
                 self.patterns.push((index, pattern));
                 Ok(())
             }
-            RuleKind::Other(kind) => Err(format!("Unknown rule type \"{kind}\"")),
+            RuleKind::Other(kind) => Err(tr_with("Unknown rule type: {0}", &[kind])),
         }
     }
 
     fn add_host(&mut self, index: usize, raw: &str) -> Result<(), String> {
         let host = raw.trim().trim_matches('.').to_lowercase();
         if host.is_empty() {
-            return Err("Domain is required".into());
+            return Err(tr("Domain is required").into());
         }
         if host.contains(['/', ':', '*', ' ']) {
-            return Err("Enter only a domain, such as example.com".into());
+            return Err(tr("Enter only a domain, such as example.com").into());
         }
         // Same normalization as for links, e.g. `bücher.de` -> `xn--bcher-kva.de`.
         let Some(host) = weburl::host(&format!("http://{host}/")) else {
-            return Err("This is not a valid domain".into());
+            return Err(tr("This is not a valid domain").into());
         };
         self.by_host.entry(host).or_default().push(index);
         Ok(())
     }
 
-    fn app_ok(&self, index: usize, app: &str) -> bool {
+    /// Both in lower case, and empty if they are not known.
+    fn source_ok(&self, index: usize, app: &str, title: &str) -> bool {
         let wanted = &self.app_conditions[index];
-        wanted.is_empty() || wanted == app
+        // Every title contains nothing at all.
+        (wanted.is_empty() || wanted == app) && title.contains(&self.title_conditions[index])
     }
 
     /// A rule that leads to an app covers only the links which that app can
     /// open. For others the search goes on. One whose app was deleted still
-    /// matches and then falls back to the default browser.
+    /// matches and then falls back to the default browser. An app cannot open a
+    /// Safe Link, so those go on to a browser, which checks them.
     fn target_ok(&self, index: usize, url: &str, config: &Config) -> bool {
         let Target::App(key) = &self.targets[index] else {
             return true;
@@ -184,19 +203,23 @@ impl CompiledRules {
     fn find(
         &self,
         url: &str,
-        source_app: Option<&str>,
+        source: Source,
         config: &Config,
         now: Moment,
         is_wanted: impl Fn(&Target) -> bool,
     ) -> Option<usize> {
         let space = config.space_at(now);
-        let app = source_app.unwrap_or_default().to_lowercase();
+        let app = source.app.unwrap_or_default().to_lowercase();
+        let title = source.title.unwrap_or_default().to_lowercase();
+        let real = safelinks::behind(url);
+        // A rule may be about either of the two.
+        let urls: Vec<&str> = std::iter::once(url).chain(real.as_deref()).collect();
         let first = |is_own: bool| {
-            self.first(url, &app, |i| {
+            self.first(&urls, &app, |i| {
                 let limit = self.limits[i].as_ref();
                 limit.is_some_and(Rule::is_for_a_space) == is_own
                     && is_wanted(&self.targets[i])
-                    && self.app_ok(i, &app)
+                    && self.source_ok(i, &app, &title)
                     && limit.is_none_or(|r| r.applies(space, now))
                     && self.target_ok(i, url, config)
             })
@@ -210,13 +233,13 @@ impl CompiledRules {
     }
 
     /// The first rule that matches the link and for which `is_ok` holds.
-    fn first(&self, url: &str, app: &str, is_ok: impl Fn(usize) -> bool) -> Option<usize> {
+    fn first(&self, urls: &[&str], app: &str, is_ok: impl Fn(usize) -> bool) -> Option<usize> {
         // An unknown source has an empty name, which no rule can have.
         let by_app = self.by_app.get(app);
         let mut best = by_app.and_then(|v| v.iter().copied().find(|&i| is_ok(i)));
         let lower = |best: Option<usize>, i: usize| Some(best.map_or(i, |b| b.min(i)));
 
-        if let Some(host) = weburl::host(url) {
+        for host in urls.iter().filter_map(|url| weburl::host(url)) {
             for suffix in host_suffixes(&host) {
                 let hit = self
                     .by_host
@@ -231,35 +254,35 @@ impl CompiledRules {
             .patterns
             .iter()
             .take_while(|(i, _)| best.is_none_or(|b| *i < b))
-            .find(|(i, p)| is_ok(*i) && p.matches(url))
+            .find(|(i, p)| is_ok(*i) && urls.iter().any(|url| p.matches(url)))
             .map(|(i, _)| *i);
         pattern_hit.or(best)
     }
 
-    pub fn evaluate(&self, url: &str, source_app: Option<&str>, config: &Config) -> Decision {
-        self.evaluate_at(url, source_app, config, sys::local_moment())
-    }
-
-    fn evaluate_at(
+    /// Where a link goes. A Safe Link goes where the address behind it would.
+    pub fn evaluate<'a>(
         &self,
         url: &str,
-        source_app: Option<&str>,
+        source: impl Into<Source<'a>>,
         config: &Config,
-        now: Moment,
     ) -> Decision {
-        let rule = self.find(url, source_app, config, now, |_| true);
+        self.evaluate_at(url, source.into(), config, sys::local_moment())
+    }
+
+    fn evaluate_at(&self, url: &str, source: Source, config: &Config, now: Moment) -> Decision {
+        let rule = self.find(url, source, config, now, |_| true);
         self.decide(url, rule, config, now)
     }
 
     /// As if no rule blocked anything.
-    pub fn evaluate_unblocked(
+    pub fn evaluate_unblocked<'a>(
         &self,
         url: &str,
-        source_app: Option<&str>,
+        source: impl Into<Source<'a>>,
         config: &Config,
     ) -> Decision {
         let now = sys::local_moment();
-        let rule = self.find(url, source_app, config, now, |t| *t != Target::Block);
+        let rule = self.find(url, source.into(), config, now, |t| *t != Target::Block);
         self.decide(url, rule, config, now)
     }
 
@@ -310,17 +333,17 @@ fn host_suffixes(host: &str) -> impl Iterator<Item = &str> {
 pub fn validate_protocol(prefix: &str) -> Result<(), String> {
     let prefix = prefix.trim();
     let Some(scheme) = weburl::scheme(prefix) else {
-        return Err("Enter a protocol prefix, such as steam://openurl/".into());
+        return Err(tr("Enter a protocol prefix, such as steam://openurl/").into());
     };
     if BLOCKED_TARGET_SCHEMES.contains(&scheme.as_str()) {
-        return Err(format!("\"{scheme}:\" cannot be used as a target"));
+        return Err(tr_with("“{0}:” cannot be used as a target", &[&scheme]));
     }
     Ok(())
 }
 
 fn compile_pattern(kind: &RuleKind, text: &str) -> Result<Pattern, String> {
     if text.is_empty() {
-        return Err("Pattern is required".into());
+        return Err(tr("Pattern is required").into());
     }
     let source = match kind {
         RuleKind::Url => return Ok(Pattern::Prefix(text.to_lowercase())),
@@ -385,324 +408,4 @@ impl Pattern {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn rule(kind: RuleKind, pattern: &str, browser: &str) -> Rule {
-        Rule {
-            kind,
-            pattern: pattern.into(),
-            browser: browser.into(),
-            ..Rule::default()
-        }
-    }
-
-    fn find(rules: &[Rule], url: &str, app: Option<&str>) -> Option<usize> {
-        CompiledRules::new(rules).find(url, app, &Config::default(), sys::local_moment(), |_| true)
-    }
-
-    #[test]
-    fn domain_matches_exact_and_subdomains_only() {
-        let r = [rule(RuleKind::Domain, ".Google.com", "b")];
-        for ok in ["https://google.com", "http://MAIL.google.com/x"] {
-            assert_eq!(find(&r, ok, None), Some(0), "{ok}");
-        }
-        for no in [
-            "https://mygoogle.com",
-            "https://google.com.evil.net",
-            "https://google.com@evil.net",
-            "https://evil.net/google.com",
-            "about:blank",
-        ] {
-            assert_eq!(find(&r, no, None), None, "{no}");
-        }
-    }
-
-    #[test]
-    fn rules_of_a_space_come_first_but_not_around_a_block() {
-        let own = |browser: &str| Rule {
-            spaces: vec!["home".into()],
-            ..rule(RuleKind::Domain, "a.com", browser)
-        };
-        let shared = |browser: &str| rule(RuleKind::Domain, "a.com", browser);
-        let block = || Rule {
-            block: true,
-            ..shared("")
-        };
-        for (rules, expected) in [
-            (vec![shared("s"), own("o")], 1),
-            (vec![block(), own("o")], 0),
-            (vec![own("o"), block()], 0),
-            (vec![shared("s"), block(), own("o")], 2),
-            (vec![shared("s"), block()], 0),
-        ] {
-            assert_eq!(find(&rules, "https://a.com", None), Some(expected));
-        }
-        let c = Config::default();
-        let rules = [block(), shared("s"), own("o")];
-        let anyway = CompiledRules::new(&rules).evaluate_unblocked("https://a.com", None, &c);
-        assert_eq!(anyway.rule, Some(2));
-    }
-
-    #[test]
-    fn rules_for_a_space_wait_for_it() {
-        let only_in = |space: &str, browser: &str| Rule {
-            spaces: vec![space.into()],
-            ..rule(RuleKind::Domain, "a.com", browser)
-        };
-        let config = |picked: &str| {
-            Config {
-                spaces: ["work", "play"]
-                    .map(|id| Space {
-                        id: id.into(),
-                        ..Space::default()
-                    })
-                    .to_vec(),
-                space: picked.into(),
-                rules: vec![
-                    only_in("work", "job"),
-                    only_in("home", "own"),
-                    rule(RuleKind::Domain, "a.com", "any"),
-                ],
-                ..Config::default()
-            }
-            .normalized()
-        };
-        for (picked, expected) in [("work", 0), ("home", 1), ("", 1), ("play", 2)] {
-            let c = config(picked);
-            let rules = CompiledRules::new(&c.rules);
-            let decision = rules.evaluate("https://a.com", None, &c);
-            assert_eq!(decision.rule, Some(expected), "{picked}");
-        }
-    }
-
-    #[test]
-    fn rules_with_times_wait_for_them() {
-        let work_hours = Schedule {
-            days: vec![1, 2, 3, 4, 5],
-            from: "09:00".into(),
-            to: "17:00".into(),
-            last_day: "2026-12-29".into(),
-            ..Schedule::default()
-        };
-        let timed = Rule {
-            schedule: Some(work_hours.clone()),
-            ..rule(RuleKind::Domain, "a.com", "job")
-        };
-        let c = Config::default();
-        let rules = CompiledRules::new(&[timed.clone(), rule(RuleKind::Domain, "a.com", "any")]);
-        // 2026-12-29 is a Tuesday.
-        for (day, hour, expected) in [(29, 10, 0), (29, 18, 1), (27, 10, 1), (30, 10, 1)] {
-            let now = Moment {
-                date: crate::schedule::date_of(2026, 12, day).unwrap(),
-                minute: hour * 60,
-            };
-            let found = rules.evaluate_at("https://a.com", None, &c, now).rule;
-            assert_eq!(found, Some(expected), "{day} {hour}");
-        }
-        // Without a day it would never apply, which is worth saying.
-        let never = Rule {
-            schedule: Some(Schedule {
-                days: Vec::new(),
-                ..work_hours
-            }),
-            ..timed
-        };
-        assert_eq!(CompiledRules::new(&[never]).errors().len(), 1);
-    }
-
-    #[test]
-    fn only_a_browser_can_be_private() {
-        let private = Rule {
-            private: true,
-            ..rule(RuleKind::Domain, "a.com", "b")
-        };
-        let asks = Rule {
-            ask: true,
-            ..private.clone()
-        };
-        for (r, expected) in [(private, true), (asks, false)] {
-            let decision =
-                CompiledRules::new(&[r]).evaluate("https://a.com", None, &Config::default());
-            assert_eq!(decision.is_private, expected);
-        }
-    }
-
-    #[test]
-    fn international_domains_match_in_either_form() {
-        let r = [rule(RuleKind::Domain, "bücher.de", "b")];
-        for url in ["https://www.BÜCHER.de/", "https://xn--bcher-kva.de"] {
-            assert_eq!(find(&r, url, None), Some(0), "{url}");
-        }
-    }
-
-    #[test]
-    fn app_is_case_insensitive_and_exact() {
-        let r = [rule(RuleKind::App, "Discord.exe", "b")];
-        assert_eq!(find(&r, "https://a.com", Some("discord.EXE")), Some(0));
-        assert_eq!(find(&r, "https://a.com", Some("NotDiscord.exe")), None);
-        assert_eq!(find(&r, "https://a.com", None), None);
-    }
-
-    #[test]
-    fn app_domain_needs_both() {
-        let r = [Rule {
-            app: "Slack.exe".into(),
-            domain: "a.com".into(),
-            ..rule(RuleKind::AppDomain, "", "b")
-        }];
-        assert_eq!(find(&r, "https://x.a.com", Some("slack.exe")), Some(0));
-        assert_eq!(find(&r, "https://a.com", None), None);
-        assert_eq!(find(&r, "https://b.com", Some("slack.exe")), None);
-    }
-
-    #[test]
-    fn lowest_index_wins_across_every_index_type() {
-        let kinds = [
-            rule(RuleKind::Regex, r"a\.com", "0"),
-            rule(RuleKind::App, "x.exe", "1"),
-            rule(RuleKind::Domain, "a.com", "2"),
-            rule(RuleKind::Url, "a.com", "3"),
-            rule(RuleKind::Domain, "sub.a.com", "4"),
-        ];
-        // Every rotation matches everything, so index 0 must always win.
-        for shift in 0..kinds.len() {
-            let mut r = kinds.to_vec();
-            r.rotate_left(shift);
-            // `Url` does not match a subdomain; the rest do.
-            let expected = usize::from(r[0].kind == RuleKind::Url);
-            assert_eq!(
-                find(&r, "https://sub.a.com/", Some("x.exe")),
-                Some(expected)
-            );
-        }
-    }
-
-    #[test]
-    fn app_condition_does_not_shadow_later_rules_for_the_same_host() {
-        let r = [
-            Rule {
-                app: "x.exe".into(),
-                ..rule(RuleKind::Domain, "a.com", "b")
-            },
-            rule(RuleKind::Domain, "a.com", "c"),
-        ];
-        assert_eq!(find(&r, "https://a.com", Some("y.exe")), Some(1));
-        assert_eq!(find(&r, "https://a.com", Some("x.exe")), Some(0));
-    }
-
-    #[test]
-    fn url_prefix_stops_at_a_delimiter() {
-        let r = [rule(RuleKind::Url, "github.com/Org", "b")];
-        assert_eq!(find(&r, "https://github.com/org/repo", None), Some(0));
-        assert_eq!(find(&r, "https://github.com/org?x=1", None), Some(0));
-        assert_eq!(find(&r, "https://github.com/organic", None), None);
-        let host = [rule(RuleKind::Url, "github.com", "b")];
-        assert_eq!(find(&host, "https://github.com.evil.net", None), None);
-        assert_eq!(find(&host, "https://github.com@evil.net", None), None);
-    }
-
-    #[test]
-    fn globs_are_anchored_and_escaped() {
-        let r = [rule(RuleKind::Glob, "*.a.com/docs/*", "b")];
-        assert_eq!(find(&r, "https://x.a.com/docs/1", None), Some(0));
-        assert_eq!(find(&r, "https://x.aXcom/docs/1", None), None);
-        assert_eq!(find(&r, "https://x.a.com/other", None), None);
-        assert_eq!(find(&r, "https://evil.net/x.a.com/docs/1", None), None);
-        assert_eq!(find(&r, "https://evil.net?x.a.com/docs/1", None), None);
-        let host = [rule(RuleKind::Glob, "*shop*", "b")];
-        assert_eq!(find(&host, "https://myshop.com/cart", None), Some(0));
-        assert_eq!(find(&host, "https://a.com/shop", None), None);
-        let scheme = [rule(RuleKind::Glob, "http://*/x?z", "b")];
-        assert_eq!(find(&scheme, "http://a.com/xyz", None), Some(0));
-        assert_eq!(find(&scheme, "https://a.com/xyz", None), None);
-    }
-
-    #[test]
-    fn broken_rules_are_reported_and_skipped() {
-        let r = [
-            rule(RuleKind::Regex, "(", "a"),
-            rule(RuleKind::Domain, "", "a"),
-            rule(RuleKind::Domain, "https://a.com/x", "a"),
-            rule(RuleKind::Other("new".into()), "x", "a"),
-            Rule {
-                protocol: "javascript:".into(),
-                ..rule(RuleKind::Protocol, "a.com", "")
-            },
-            rule(RuleKind::Domain, "a.com", "ok"),
-        ];
-        let c = CompiledRules::new(&r);
-        let bad: Vec<_> = c.errors().iter().map(|e| e.index).collect();
-        assert_eq!(bad, [0, 1, 2, 3, 4]);
-        assert_eq!(find(&r, "https://a.com", None), Some(5));
-    }
-
-    #[test]
-    fn disabled_rules_do_not_match() {
-        let r = [Rule {
-            enabled: false,
-            ..rule(RuleKind::Domain, "a.com", "b")
-        }];
-        assert_eq!(find(&r, "https://a.com", None), None);
-    }
-
-    #[test]
-    fn evaluate_returns_protocol_or_default() {
-        let config = Config {
-            default_browser: "def".into(),
-            rules: vec![Rule {
-                protocol: "steam://openurl/".into(),
-                ..rule(RuleKind::Protocol, "s.com", "")
-            }],
-            ..Config::default()
-        };
-        let c = CompiledRules::new(&config.rules);
-        assert_eq!(
-            c.evaluate("https://s.com/1", None, &config).target,
-            Target::Protocol("steam://openurl/".into())
-        );
-        assert_eq!(
-            c.evaluate("https://z.com", None, &config),
-            Decision {
-                target: Target::Browser("def".into()),
-                rule: None,
-                is_private: false,
-            }
-        );
-    }
-
-    #[test]
-    fn protocol_targets_cannot_loop_or_run_script() {
-        assert!(validate_protocol("steam://openurl/").is_ok());
-        assert!(validate_protocol("spotify:").is_ok());
-        for bad in ["https://x/?u=", "JavaScript:", "file:///", "nonsense", ""] {
-            assert!(validate_protocol(bad).is_err(), "{bad}");
-        }
-    }
-
-    #[test]
-    fn rules_can_name_an_app_or_ask() {
-        let mut c = Config::parse(
-            r#"{"default_browser":"d","apps":{"steam":{"name":"Steam","sites":["steam.test"],
-                "link":"steam://openurl/{url}","always":true}},
-                "rules":[{"type":"domain","match":"ask.steam.test","ask":true},
-                         {"type":"app","match":"Slack.exe","open_app":"steam"},
-                         {"type":"domain","match":"web.steam.test","browser":"b"}]}"#,
-        )
-        .unwrap();
-        let target = |c: &Config, url| CompiledRules::new(&c.rules).evaluate(url, None, c).target;
-        let browser = |key: &str| Target::Browser(key.into());
-        let steam = Target::App("steam".into());
-        assert_eq!(target(&c, "https://ask.steam.test/"), Target::Ask);
-        assert_eq!(target(&c, "https://web.steam.test/"), browser("b"));
-        assert_eq!(target(&c, "https://steam.test/"), steam);
-        assert_eq!(target(&c, "https://other.test/"), browser("d"));
-        c.apps["steam"].always = false;
-        // "Always in Steam" for Slack must not send all links from Slack there.
-        let rules = CompiledRules::new(&c.rules);
-        let from_slack = |url| rules.evaluate(url, Some("slack.exe"), &c).target;
-        assert_eq!(from_slack("https://steam.test/x"), steam);
-        assert_eq!(from_slack("https://other.test/"), browser("d"));
-        assert_eq!(target(&c, "https://steam.test/"), browser("d"));
-    }
-}
+mod tests;

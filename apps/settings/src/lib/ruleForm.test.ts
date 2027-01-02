@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { rule } from './fixtures';
-import { formOf, missingIn, readSite, type RuleForm, ruleOf, suggestApps, suggestSites, toPattern } from './ruleForm';
+import { formOf, missingIn, readSite, type RuleForm, ruleOf, suggestApps, suggestSites, suggestTitles, toPattern } from './ruleForm';
 import type { HistoryRow } from './types';
 
-const form = (f: Partial<RuleForm>): RuleForm => ({ mode: 'site', site: '', isPart: false, app: '', ...f });
+const form = (f: Partial<RuleForm>): RuleForm => ({ mode: 'site', site: '', isPart: false, app: '', title: '', ...f });
 const row = (url: string, app = ''): HistoryRow => ({ id: 1, time: 1, url, app, reason: '', rule: '', target: '', space: '' });
 
 test.each([
@@ -98,4 +98,29 @@ test('suggests apps from the history, then open ones, but no browsers', () => {
 test('the simple form keeps what else a rule has', () => {
   const whole = rule({ match: 'x.com', private: true, spaces: ['w'], schedule: { days: [1], from: '09:00', to: '17:00' } });
   expect(ruleOf(formOf(whole), whole)).toEqual(whole);
+});
+
+test('a pasted Safe Link stands for the site behind it', () => {
+  const query = 'url=https%3A%2F%2Fwww.github.com%2Forg%3Fa%3D1&data=05';
+  expect(readSite(`https://eur01.safelinks.protection.outlook.com/?${query}`)).toMatchObject({ host: 'github.com', path: '/org' });
+  expect(readSite(`https://statics.teams.cdn.office.net/evergreen-assets/safelinks/2/atp-safelinks.html?${query}`).host).toBe('github.com');
+  expect(readSite(`https://safelinks.protection.outlook.com.evil.test/?${query}`).host).toBe('safelinks.protection.outlook.com.evil.test');
+  expect(readSite('https://eur01.safelinks.protection.outlook.com/?url=javascript:alert(1)').host).toBe('eur01.safelinks.protection.outlook.com');
+});
+
+describe('window titles', () => {
+  test('a title stays with every kind of rule that names an app', () => {
+    for (const mode of ['app', 'site'] as const) {
+      const made = ruleOf(form({ mode, site: 'a.com', app: 'Slack.exe', title: ' Acme ' }), rule({}));
+      expect(made.title).toBe('Acme');
+      expect(formOf(made).title).toBe('Acme');
+    }
+    expect(ruleOf(form({ site: 'a.com', title: 'Acme' }), rule({ title: 'Acme' })).title).toBeUndefined();
+    expect(ruleOf(form({ mode: 'pattern' }), rule({ type: 'glob', match: 'a', title: 'Acme' })).title).toBe('Acme');
+  });
+
+  test('suggests what sets one window apart, not the name of the app', () => {
+    const titles = ['general (Channel) - Acme - Slack', 'Ann | Globex | Slack', 'Acme - Slack'];
+    expect(suggestTitles(titles, 'Slack.exe')).toEqual(['Acme', 'general (Channel)', 'Ann', 'Globex']);
+  });
 });

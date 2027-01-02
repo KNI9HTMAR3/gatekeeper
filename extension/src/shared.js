@@ -40,3 +40,7 @@ function isLeftAlone(url, alone) {
 }
 
 const settings = () => api.storage.local.get(DEFAULTS);
+
+/** The container a tab is in, or nothing for an ordinary one. */
+const containerOf = (tab) =>
+  /^firefox-container-\d+$/.test(tab?.cookieStoreId) ? tab.cookieStoreId : '';

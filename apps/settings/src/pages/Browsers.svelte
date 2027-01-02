@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { gap, listed, many, t } from '../lib/i18n';
   import { api } from '../lib/api';
   import { labelOf, newlyDetected, profileOf, removeBrowser, uniqueKey, usageOf } from '../lib/logic';
   import { withBrowsers, withoutBrowserIn } from '../lib/spaces';
@@ -19,7 +20,6 @@
   let picked = $state<string[]>([]);
   let isDetecting = $state(false);
 
-  const both = (names: string[]) => new Intl.ListFormat('en').format(names);
   const c = $derived(store.draft);
   const hasSpaces = $derived(c.spaces.length > 0);
   const isUsed = (key: string) => !store.own.unused_browsers.includes(key);
@@ -68,7 +68,7 @@
     isDetecting = true;
     await store.attempt(async () => {
       const fresh = newlyDetected(store.draft, await api.detectBrowsers());
-      if (fresh.length === 0) return store.notify('Every installed browser and profile is already here.');
+      if (fresh.length === 0) return store.notify(t('Every installed browser and profile is already here.'));
       picked = fresh.map((d) => d.key);
       found = fresh;
       void loadIcons({ browsers: Object.fromEntries(fresh.map((d) => [d.key, d.browser])), apps: {} });
@@ -85,10 +85,10 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="Browsers" hint={hasSpaces ? 'Those you use in this space.' : 'Browsers, profiles and other programs that can open links.'}>
-      <button type="button" class="btn" onclick={() => edit(null)}>Add manually</button>
+    <PageHeader title={t('Browsers')} hint={hasSpaces ? t('Those you use in this space.') : t('Browsers, profiles and other programs that can open links.')}>
+      <button type="button" class="btn" onclick={() => edit(null)}>{t('Add manually')}</button>
       <button type="button" class="btn btn-primary" disabled={isDetecting} onclick={detect}>
-        {isDetecting ? 'Searching…' : 'Find installed'}
+        {isDetecting ? t('Searching…') : t('Find installed')}
       </button>
     </PageHeader>
 
@@ -104,28 +104,28 @@
               <p class="text-muted truncate font-mono text-xs" data-tip={browser.command}>{profileOf(browser)}</p>
             </div>
             {#if isDefault}
-              <span class="text-accent text-xs font-semibold">Default</span>
+              <span class="text-accent text-xs font-semibold">{t('Default')}</span>
             {:else}
               <button
                 type="button"
                 class="text-muted hover:text-text text-xs opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                onclick={() => store.setOwn({ default_browser: key })}>Make default</button
+                onclick={() => store.setOwn({ default_browser: key })}>{t('Make default')}</button
               >
             {/if}
-            <button type="button" class="icon-btn" aria-label="Edit {labelOf(c, key)}" onclick={() => edit(key)}>
+            <button type="button" class="icon-btn" aria-label={t('Edit {0}', labelOf(c, key))} onclick={() => edit(key)}>
               <Icon name="edit" size={16} />
             </button>
             {#if !hasSpaces}
-              <button type="button" class="icon-btn" aria-label="Remove {labelOf(c, key)}" onclick={() => remove(key)}>
+              <button type="button" class="icon-btn" aria-label={t('Remove {0}', labelOf(c, key))} onclick={() => remove(key)}>
                 <Icon name="trash" size={16} />
               </button>
             {:else}
               <button
                 type="button"
                 class="icon-btn aria-disabled:opacity-30"
-                aria-label="Do not use {labelOf(c, key)} in {store.space.name}"
+                aria-label={t('Do not use {0} in {1}', labelOf(c, key), store.space.name)}
                 aria-disabled={isDefault}
-                data-tip={isDefault ? 'Choose another default browser first' : `Do not use in ${store.space.name}`}
+                data-tip={isDefault ? t('Choose another default browser first') : t('Do not use in {0}', store.space.name)}
                 onclick={() => (store.draft = withoutBrowserIn(c, store.space.id, key))}
               >
                 <Icon name="close" size={16} />
@@ -134,7 +134,7 @@
           </li>
         {/if}
       {:else}
-        <li class="text-muted py-16 text-center">No browsers yet. “Find installed” adds yours, with their profiles.</li>
+        <li class="text-muted py-16 text-center">{t('No browsers yet. “Find installed” adds yours, with their profiles.')}</li>
       {/each}
     </ul>
     <UnusedList items={unused} nameOf={(key) => labelOf(c, key)} onuse={use} onremove={remove}>
@@ -144,24 +144,24 @@
 </div>
 
 {#if editing}
-  <Modal title={editing.key === null ? 'Add a browser' : 'Edit browser'} onclose={() => (editing = null)} onsubmit={commitEdit}>
+  <Modal title={editing.key === null ? t('Add a browser') : t('Edit browser')} onclose={() => (editing = null)} onsubmit={commitEdit}>
     <div class="grid gap-3">
-      <label class="grid gap-1"><span class="font-medium">Name</span>
+      <label class="grid gap-1"><span class="font-medium">{t('Name')}</span>
         <input class="field" required maxlength="60" bind:value={editing.name} /></label>
-      <label class="grid gap-1"><span class="font-medium">Program</span>
+      <label class="grid gap-1"><span class="font-medium">{t('Program')}</span>
         <input class="field font-mono text-xs" required spellcheck="false" placeholder="C:\Program Files\…\browser.exe" bind:value={editing.command} /></label>
-      <label class="grid gap-1"><span class="font-medium">Arguments</span>
+      <label class="grid gap-1"><span class="font-medium">{t('Arguments')}</span>
         <textarea class="field font-mono text-xs" rows="3" spellcheck="false" placeholder="--profile-directory=Default" bind:value={editing.args}></textarea>
-        <span class="text-muted text-xs">One per line. The link is added at the end.</span></label>
+        <span class="text-muted text-xs">{t('One per line. The link is added at the end.')}</span></label>
     </div>
-    {#snippet actions()}<button class="btn btn-primary">{editing?.key === null ? 'Add' : 'Apply'}</button>{/snippet}
+    {#snippet actions()}<button class="btn btn-primary">{editing?.key === null ? t('Add') : t('Apply')}</button>{/snippet}
   </Modal>
 {/if}
 
 {#if removing}
   {const usage = $derived(usageOf(c, removing.key))}
   <Modal
-    title="Remove {labelOf(c, removing.key)}?"
+    title={t('Remove {0}?', labelOf(c, removing.key))}
     onclose={() => (removing = null)}
     onsubmit={() => {
       if (removing) store.patch(removeBrowser(c, removing.key, removing.replacement));
@@ -169,27 +169,29 @@
     }}
   >
     <p class="text-muted mb-3">
-      It is {[
-        usage.defaultIn.length > 0 && (hasSpaces ? `the default browser of ${both(usage.defaultIn)}` : 'the default browser'),
-        usage.rules > 0 && `used by ${usage.rules} ${usage.rules === 1 ? 'rule' : 'rules'}`,
-        hasSpaces && usage.usedIn.length > 0 && `in use in ${both(usage.usedIn)}`,
+      {[
+        usage.defaultIn.length > 0 && (hasSpaces ? t('It is the default browser of {0}.', listed(usage.defaultIn)) : t('It is the default browser.')),
+        usage.rules > 0 && many('{0} rule uses it.|{0} rules use it.', usage.rules),
+        hasSpaces && usage.usedIn.length > 0 && t('It is in use in {0}.', listed(usage.usedIn)),
+        hasSpaces && t('This removes it from all spaces.'),
+        t('Choose what takes over.'),
       ]
         .filter(Boolean)
-        .join(', ')}. {hasSpaces ? 'This removes it from all spaces. ' : ''}Choose what takes over.
+        .join(gap())}
     </p>
     <BrowserSelect
       value={removing.replacement}
       exclude={removing.key}
       isForAll
-      label="Replacement"
+      label={t('Replacement')}
       onchange={(key) => removing && (removing.replacement = key)}
     />
-    {#snippet actions()}<button class="btn btn-danger">Remove</button>{/snippet}
+    {#snippet actions()}<button class="btn btn-danger">{t('Remove')}</button>{/snippet}
   </Modal>
 {/if}
 
 {#if found}
-  <Modal title="Add installed browsers" onclose={() => (found = null)} onsubmit={addPicked}>
+  <Modal title={t('Add installed browsers')} onclose={() => (found = null)} onsubmit={addPicked}>
     <ul>
       {#each found as d (d.key)}
         <li>
@@ -201,8 +203,9 @@
         </li>
       {/each}
     </ul>
+    <p class="text-muted mt-3 text-xs">{t("Containers of Firefox show up here once Betterlink's extension is added to it.")}</p>
     {#snippet actions()}
-      <button class="btn btn-primary" disabled={picked.length === 0}>Add {picked.length}</button>
+      <button class="btn btn-primary" disabled={picked.length === 0}>{t('Add {0}', picked.length)}</button>
     {/snippet}
   </Modal>
 {/if}

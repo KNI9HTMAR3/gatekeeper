@@ -1,23 +1,22 @@
 // The tab about the website: which rule counts, and one to choose instead.
 
 /** Where and when a rule counts, if not always. */
-function limitsOf({ spaces, isTimed }) {
-  const where = spaces.length ? ` Only in ${spaces.join(', ')}.` : '';
-  return where + (isTimed ? ' Only at certain times.' : '');
-}
+const limitsOf = ({ spaces, isTimed }) => [
+  spaces.length > 0 && t('Only in {0}.', listed(spaces)),
+  isTimed && t('Only at certain times.'),
+];
 
 function happens({ kind, name, isPrivate }) {
-  if (kind === 'block') return 'blocks it';
-  if (kind === 'ask') return 'asks every time';
-  return `opens it in ${name}${isPrivate ? ', in a private window' : ''}`;
+  if (kind === 'block') return t('Your rule blocks it.');
+  if (kind === 'ask') return t('Your rule asks every time.');
+  return isPrivate ? t('Your rule opens it in {0}, in a private window.', name) : t('Your rule opens it in {0}.', name);
 }
 
-function sentence(website, space, hasSpaces) {
+function sentences(website, space, hasSpaces) {
   const { rule, name } = website;
-  if (!rule) return `No rule yet${hasSpaces ? ` in ${space}` : ''}. Links from other programs open in ${name}.`;
-  const which = rule.isOwn ? 'Your rule' : `Your rule for “${rule.condition}”`;
-  const where = rule.isOwn ? '' : ' You can delete it in Betterlink.';
-  return `${which} ${happens(website)}.${limitsOf(rule)}${where}`;
+  if (!rule) return [hasSpaces ? t('No rule yet in {0}.', space) : t('No rule yet.'), t('Links from other programs open in {0}.', name)];
+  const origin = !rule.isOwn && t('It is for “{0}”, and you can delete it in Betterlink.', rule.condition);
+  return [happens(website), ...limitsOf(rule), origin];
 }
 
 /** What can be chosen, always with what counts now. */
@@ -46,7 +45,9 @@ function showWebsite(state, alone) {
   const url = current.url;
   const isOwn = Boolean(rule?.isOwn);
   $('domain').textContent = domain;
-  $('now').textContent = sentence(website, state.space.name, state.spaces.length > 1);
+  $('now').textContent = sentences(website, state.space.name, state.spaces.length > 1)
+    .filter(Boolean)
+    .join(/^(ja|zh)/.test(LANGUAGE) ? '' : ' ');
   const place = (id, isChosen, message, ...content) =>
     pick({ id: `place ${id}`, isChosen, onChoose: () => save(message) }, ...content);
   const glyph = (code) => make('span', 'icon glyph', code);
@@ -60,7 +61,7 @@ function showWebsite(state, alone) {
     !rule,
     { type: 'forget', key: rule?.id },
     glyph('\uE8BB'),
-    make('span', 'name', 'No rule'),
+    make('span', 'name', t('No rule')),
     make('span', 'end', standard),
   );
   // Rules for more than this website are changed in the settings.
@@ -70,14 +71,14 @@ function showWebsite(state, alone) {
     kind === 'ask',
     { type: 'remember', url, wish: 'ask' },
     glyph('\uE9CE'),
-    make('span', 'name', 'Ask every time'),
+    make('span', 'name', t('Ask every time')),
   );
   $('places').replaceChildren(none, ...places, ask);
   const above = alone.find((one) => one !== domain && isLeftAlone(url, [one]));
   $('alone').checked = isLeftAlone(url, alone);
   $('alone-hint').textContent = above
-    ? `As you chose for all of ${above}`
-    : 'Here, no rule moves its links or its pages';
+    ? t('As you chose for all of {0}', above)
+    : t('Here, no rule moves its links or its pages');
 }
 
 async function leaveAlone(event) {

@@ -139,10 +139,12 @@ fn settings(config: &Config) -> String {
     }
     let _ = writeln!(
         out,
-        "Paused: {}, skips redirects: {}, removes tracking: {}, history: {}",
+        "Paused: {}, skips redirects: {}, removes tracking: {}, looks up short links: {}, notices: {}, history: {}",
         yes_no(config.paused),
         yes_no(config.skip_redirects),
         yes_no(config.strip_params.enabled),
+        yes_no(config.short_links.enabled),
+        yes_no(config.notices),
         yes_no(config.history.enabled)
     );
     out

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { many, t } from '../lib/i18n';
   import { conditionOf, labelOf, nextShortcut, withShortcut } from '../lib/logic';
   import { rulesIn } from '../lib/spaces';
   import { store } from '../lib/store.svelte';
@@ -48,7 +49,7 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="Popup" hint="Pick where a single link opens. Drag to reorder, or select a key to change it." />
+    <PageHeader title={t('Popup')} hint={t('Pick where a single link opens. Drag to reorder, or select a key to change it.')} />
 
     <div class="grid grid-cols-[minmax(300px,360px)_1fr] gap-10 max-[860px]:grid-cols-1">
       <!-- Looks like the real popup, so what you arrange is what you get. -->
@@ -61,7 +62,7 @@
           <div class="px-1.5 pb-1.5">
             <Reorder
               {items}
-              label="Browsers in the popup"
+              label={t('Browsers in the popup')}
               keyOf={(i) => i.browser}
               nameOf={(i) => labelOf(c, i.browser)}
               onmove={(popup_items) => store.setOwn({ popup_items })}
@@ -73,7 +74,7 @@
                   <button
                     type="button"
                     class="icon-btn opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                    aria-label="Hide {labelOf(c, item.browser)}"
+                    aria-label={t('Hide {0}', labelOf(c, item.browser))}
                     onclick={() => store.setOwn({ popup_items: items.filter((i) => i !== item) })}
                   >
                     <Icon name="close" size={14} />
@@ -81,7 +82,7 @@
                   <button
                     type="button"
                     class="keycap hover:text-text {listening === item.browser ? 'border-accent! text-accent!' : ''}"
-                    aria-label="Key for {labelOf(c, item.browser)}: {item.shortcut || 'none'}"
+                    aria-label={t('Key for {0}: {1}', labelOf(c, item.browser), item.shortcut || 'none')}
                     onclick={() => (listening = item.browser)}
                     onkeydown={(e) => pressed(e, index)}
                     onblur={() => (listening = null)}
@@ -92,22 +93,22 @@
               {/snippet}
             </Reorder>
             {#if items.length === 0}
-              <p class="text-muted px-3 py-6">Nothing to choose from yet.</p>
+              <p class="text-muted px-3 py-6">{t('Nothing to choose from yet.')}</p>
             {/if}
           </div>
         </div>
         <p class="text-muted mt-3 text-xs">
           {#if apps.length > 0}
-            {apps.length === 1 ? apps[0]?.name : `Your ${apps.length} apps`} will show up above these, for links {apps.length === 1 ? 'it' : 'they'} can open.
+            {many('{1} will show up above these, for links it can open.|Your {0} apps will show up above these, for links they can open.', apps.length, apps[0]?.name ?? '')}
           {:else}
-            Apps such as Steam can show up here for their own links.
+            {t('Apps such as Steam can show up here for their own links.')}
           {/if}
-          <button type="button" class="text-accent hover:underline" onclick={() => (store.page = 'apps')}>Manage apps</button>
+          <button type="button" class="text-accent hover:underline" onclick={() => (store.page = 'apps')}>{t('Manage apps')}</button>
         </p>
       </div>
 
       <div>
-        <h2 class="text-muted mb-2 text-xs font-semibold">Not in the popup</h2>
+        <h2 class="text-muted mb-2 text-xs font-semibold">{t('Not in the popup')}</h2>
         <ul>
           {#each hidden as key (key)}
             <li>
@@ -122,20 +123,20 @@
               </button>
             </li>
           {:else}
-            <li class="text-muted">Every browser is in the popup.</li>
+            <li class="text-muted">{t('Every browser is in the popup.')}</li>
           {/each}
         </ul>
       </div>
     </div>
 
     <div class="mt-10">
-      <Section title="When it shows">
-        <Setting title="Popup" hint="Turn off to always follow your rules">
-          <Toggle checked={store.own.popup_enabled} label="Popup" onchange={(popup_enabled) => store.setOwn({ popup_enabled })} />
+      <Section title={t('When it shows')}>
+        <Setting title={t('Popup')} hint={t('Turn off to always follow your rules')}>
+          <Toggle checked={store.own.popup_enabled} label={t('Popup')} onchange={(popup_enabled) => store.setOwn({ popup_enabled })} />
         </Setting>
-        <Setting title="Hold to show it" hint="Hold this key while clicking a link">
+        <Setting title={t('Hold to show it')} hint={t('Hold this key while clicking a link')}>
           <Segmented
-            label="Popup key"
+            label={t('Popup key')}
             value={store.own.popup_keybind}
             options={KEYS}
             disabled={!store.own.popup_enabled}
@@ -143,13 +144,13 @@
           />
         </Setting>
         <Setting
-          title="Always ask for"
+          title={t('Always ask for')}
           hint={asking.length > 0
             ? asking.map(conditionOf).join(', ')
-            : 'Sites or apps whose links should show the popup every time'}
+            : t('Sites or apps whose links should show the popup every time')}
         >
           {#if asking.length > 0}
-            <button type="button" class="btn" onclick={() => (store.page = 'rules')}>Show rules</button>
+            <button type="button" class="btn" onclick={() => (store.page = 'rules')}>{t('Show rules')}</button>
           {/if}
           <button
             type="button"
@@ -157,25 +158,25 @@
             onclick={() => {
               store.newRule = { ask: true };
               store.page = 'rules';
-            }}>Add a site</button
+            }}>{t('Add a site')}</button
           >
         </Setting>
-        <Setting title="If closed without choosing" hint="When you held the key">
+        <Setting title={t('If closed without choosing')} hint={t('When you held the key')}>
           <Segmented
-            label="If closed without choosing"
+            label={t('If closed without choosing')}
             value={store.own.keybind_click_action === 'popup_fallback' ? 'popup_fallback' : 'popup_only'}
             options={[
-              { value: 'popup_only', label: 'Do nothing' },
-              { value: 'popup_fallback', label: 'Follow rules' },
+              { value: 'popup_only', label: t('Do nothing') },
+              { value: 'popup_fallback', label: t('Follow rules') },
             ]}
             disabled={!store.own.popup_enabled}
             onchange={(keybind_click_action) => store.setOwn({ keybind_click_action })}
           />
         </Setting>
       </Section>
-      <Section title={c.spaces.length > 0 ? 'All spaces' : 'Shortcut'}>
-        <Setting title="Open a copied link" hint="Copy a link in any program, then press this">
-          <HotkeyField value={c.copied_link_key} purpose="copied_link" other={c.next_space_key} label="Key for a copied link" onchange={(copied_link_key) => store.patch({ copied_link_key })} />
+      <Section title={c.spaces.length > 0 ? t('All spaces') : t('Shortcut')}>
+        <Setting title={t('Open a copied link')} hint={t('Copy a link in any program, then press this')}>
+          <HotkeyField value={c.copied_link_key} purpose="copied_link" other={c.next_space_key} label={t('Key for a copied link')} onchange={(copied_link_key) => store.patch({ copied_link_key })} />
         </Setting>
       </Section>
     </div>

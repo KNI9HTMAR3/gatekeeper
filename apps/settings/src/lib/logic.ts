@@ -1,3 +1,4 @@
+import { locale, t } from './i18n';
 /** Pure config edits and text helpers. Nothing here mutates its input. */
 import { allSpaces, type Own, settingsIn, withOwn } from './spaces';
 import type { Browser, Config, Detected, DetectedApp, HistoryRow, LinkApp, PopupItem, Rule, RuleKind, Suggestion } from './types';
@@ -34,7 +35,7 @@ export function brandOf(browser: Browser | undefined): Brand | null {
 
 export function profileOf(browser: Browser): string {
   const exe = browser.command.split(/[\\/]/).pop() ?? browser.command;
-  return [exe, ...browser.args].join('  ');
+  return [exe, ...browser.args, ...(browser.container ? ['container'] : [])].join('  ');
 }
 
 export function move<T>(items: readonly T[], from: number, to: number): T[] {
@@ -135,19 +136,19 @@ export function blockerOf(config: Config, rule: Rule): Rule | undefined {
  */
 export function destinationProblem(config: Config, rule: Rule, privates: readonly string[] | null = null, isPopupOn = true): string {
   if (rule.type === 'protocol' || rule.block) return '';
-  if (rule.ask) return isPopupOn ? '' : 'The popup is off, so the default browser opens instead';
+  if (rule.ask) return isPopupOn ? '' : t('The popup is off, so the default browser opens instead');
   if (rule.open_app) {
     const app = config.apps[rule.open_app];
-    if (!app) return 'Its app was removed, so the default browser opens instead';
+    if (!app) return t('Its app was removed, so the default browser opens instead');
     const site = rule.type === 'domain' ? rule.match : rule.type === 'app+domain' ? rule.domain : undefined;
-    return !site || app.sites.some((s) => isSameSite(s, site)) ? '' : `${app.name} is not set up for this site. Add it under Apps first`;
+    return !site || app.sites.some((s) => isSameSite(s, site)) ? '' : t('{0} is not set up for this site. Add it under Apps first', app.name);
   }
   if (rule.private) {
-    if (!(rule.browser in config.browsers)) return 'Its browser was removed, so these links do not open';
+    if (!(rule.browser in config.browsers)) return t('Its browser was removed, so these links do not open');
     const isKnown = privates?.includes(rule.browser) ?? true;
-    return isKnown ? '' : `Betterlink cannot open private windows in ${labelOf(config, rule.browser)}, so these links do not open`;
+    return isKnown ? '' : t('Betterlink cannot open private windows in {0}, so these links do not open', labelOf(config, rule.browser));
   }
-  return rule.browser in config.browsers ? '' : 'Its browser was removed, so the default opens instead';
+  return rule.browser in config.browsers ? '' : t('Its browser was removed, so the default opens instead');
 }
 
 /** Remove an app. Rules that used it go to the default browser. */
@@ -182,7 +183,7 @@ export function cleanApp(app: LinkApp, isProgram: boolean): LinkApp {
   };
 }
 
-const identity = (b: Browser) => [b.command, ...b.args].join('\n').toLowerCase();
+const identity = (b: Browser) => [b.command, ...b.args, b.container ?? ''].join('\n').toLowerCase();
 
 /** Found apps that are not set up yet, even under another name. */
 export function newApps(config: Config, found: readonly DetectedApp[]): DetectedApp[] {
@@ -212,13 +213,13 @@ export function withShortcut(items: readonly PopupItem[], index: number, key: st
 }
 
 export const KINDS: { value: RuleKind; label: string; hint: string; example: string }[] = [
-  { value: 'domain', label: 'Site', hint: 'The site and its subdomains', example: 'github.com' },
-  { value: 'app', label: 'App', hint: 'Any link clicked in this app', example: 'Slack.exe' },
-  { value: 'app+domain', label: 'App and site', hint: 'Both have to match', example: 'Slack.exe' },
-  { value: 'url', label: 'Address starts with', hint: 'One part of a site', example: 'github.com/my-company' },
-  { value: 'glob', label: 'Wildcard', hint: '* stands for any text, ? for one character', example: '*.example.com/docs/*' },
-  { value: 'regex', label: 'Regular expression', hint: 'Matched against the whole link', example: 'jira-\\d+' },
-  { value: 'protocol', label: 'Site, opened in an app', hint: 'Hands the link to a program such as Steam', example: 'store.steampowered.com' },
+  { value: 'domain', label: t('Site'), hint: t('The site and its subdomains'), example: 'github.com' },
+  { value: 'app', label: t('App'), hint: t('Any link clicked in this app'), example: 'Slack.exe' },
+  { value: 'app+domain', label: t('App and site'), hint: t('Both have to match'), example: 'Slack.exe' },
+  { value: 'url', label: t('Address starts with'), hint: t('One part of a site'), example: 'github.com/my-company' },
+  { value: 'glob', label: t('Wildcard'), hint: t('* stands for any text, ? for one character'), example: '*.example.com/docs/*' },
+  { value: 'regex', label: t('Regular expression'), hint: t('Matched against the whole link'), example: 'jira-\\d+' },
+  { value: 'protocol', label: t('Site, opened in an app'), hint: t('Hands the link to a program such as Steam'), example: 'store.steampowered.com' },
 ];
 
 /** The two halves of a rule's condition: where a link came from, and what it is. */
@@ -248,7 +249,7 @@ export function usedRule(rules: readonly Rule[], { reason, rule: id }: Pick<Hist
   const rule = id ? rules.find((r) => r.id === id) : older();
   if (!rule) return { label: condition };
   const { app, link } = describeRule(rule);
-  const label = [programName(app), link].filter(Boolean).join(' · ');
+  const label = [programName(app), rule.title, link].filter(Boolean).join(' · ');
   return { label, id: rule.id, ...(isIt(rule) ? {} : { before: condition }) };
 }
 
@@ -263,7 +264,7 @@ function matchOf(rule: Rule): string[] {
   const isPattern = rule.type === 'url' || rule.type === 'glob' || rule.type === 'regex';
   // Steam and the like are websites too, and only open somewhere else.
   const kind = isPattern || rule.type === 'app' ? rule.type : 'site';
-  return [kind, app.trim().toLowerCase(), isPattern ? link.trim() : link.trim().toLowerCase()];
+  return [kind, app.trim().toLowerCase(), rule.title?.trim().toLowerCase() ?? '', isPattern ? link.trim() : link.trim().toLowerCase()];
 }
 
 /**
@@ -295,7 +296,7 @@ export function isSameRule(a: Rule, b: Rule): boolean {
 
 /** Drop fields that do not belong to the rule's type, so they cannot linger. */
 export function cleanRule(rule: Rule): Rule {
-  const { match, app, domain, protocol, open_app, ask, block, private: isPrivate, spaces, schedule, ...rest } = rule;
+  const { match, app, title, domain, protocol, open_app, ask, block, private: isPrivate, spaces, schedule, ...rest } = rule;
   const trimmed = (key: string, value: string | undefined) =>
     value?.trim() ? { [key]: value.trim() } : {};
   const isPair = rule.type === 'app+domain';
@@ -310,6 +311,7 @@ export function cleanRule(rule: Rule): Rule {
     ...(schedule ? { schedule } : {}),
     ...(isPair ? trimmed('domain', domain) : trimmed('match', match)),
     ...(rule.type === 'app' ? {} : trimmed('app', app)),
+    ...trimmed('title', title),
     ...(rule.type === 'protocol' ? trimmed('protocol', protocol) : {}),
   };
 }
@@ -367,9 +369,9 @@ export function formatDay(day: string, now = new Date()): string {
   // Counted in calendar days: some days have 23 or 25 hours.
   const isDaysAgo = (n: number) =>
     start.toDateString() === new Date(now.getFullYear(), now.getMonth(), now.getDate() - n).toDateString();
-  if (isDaysAgo(0)) return 'Today';
-  if (isDaysAgo(1)) return 'Yesterday';
-  return start.toLocaleDateString([], {
+  if (isDaysAgo(0)) return t('Today');
+  if (isDaysAgo(1)) return t('Yesterday');
+  return start.toLocaleDateString(locale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -380,13 +382,13 @@ export function formatDay(day: string, now = new Date()): string {
 /** A date such as `2026-12-26` in words. */
 export const formatDate = (day: string): string => {
   const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(year, month - 1, date).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 /** When the last check for updates was, in seconds since 1970 or 0. */
 export function formatChecked(seconds: number, now = new Date()): string {
-  if (seconds === 0) return 'Not checked yet';
+  if (seconds === 0) return t('Not checked yet');
   const at = new Date(seconds * 1000);
   const day = [at.getFullYear(), at.getMonth() + 1, at.getDate()].join('-');
-  return `Last checked: ${formatDay(day, now).replace(/^[TY]/, (l) => l.toLowerCase())}, ${formatTime(seconds)}`;
+  return t('Last checked: {0}, {1}', formatDay(day, now).replace(/^[TY]/, (l) => l.toLowerCase()), formatTime(seconds));
 }

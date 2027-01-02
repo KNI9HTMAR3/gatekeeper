@@ -39,6 +39,10 @@ pub struct Rule {
     /// Optional extra condition for every kind; required for `app+domain`.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub app: String,
+    /// Part of the title of the window the link is clicked in. Optional for every
+    /// kind.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub title: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub domain: String,
     pub browser: String,
@@ -76,6 +80,7 @@ impl Rule {
                     && self.pattern.eq_ignore_ascii_case(&other.pattern))
             && self.domain.eq_ignore_ascii_case(&other.domain)
             && self.app.eq_ignore_ascii_case(&other.app)
+            && self.title.eq_ignore_ascii_case(&other.title)
     }
 
     /// Whether it is for certain spaces. Those come before the ones for all.
@@ -136,6 +141,7 @@ impl Default for Rule {
             kind: RuleKind::default(),
             pattern: String::new(),
             app: String::new(),
+            title: String::new(),
             domain: String::new(),
             browser: String::new(),
             protocol: String::new(),

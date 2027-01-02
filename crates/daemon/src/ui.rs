@@ -1,5 +1,6 @@
 //! The hidden main window: tray events and messages from other threads.
 
+use betterlink_core::i18n::{tr, tr_with};
 use std::{
     cell::{OnceCell, RefCell},
     process::Command as Process,
@@ -11,7 +12,7 @@ use std::{
 };
 
 use betterlink_core::{
-    config::Config,
+    config::{Config, RULE_FLAG},
     hotkey::{self, Hotkey, Purpose},
     log, sys, update,
 };
@@ -32,12 +33,20 @@ use windows::{
     },
 };
 
-use crate::{app::App, popup, tray, updates};
+use crate::{
+    app::App,
+    popup::{
+        self,
+        notice::{self, Choice},
+    },
+    tray, updates,
+};
 
 const WM_TRAY: u32 = WM_APP + 10;
 const WM_SHOW_POPUP: u32 = WM_APP + 11;
 const WM_CONFIG_CHANGED: u32 = WM_APP + 12;
 const WM_UPDATE_CHECKED: u32 = WM_APP + 13;
+const WM_SHOW_NOTICE: u32 = WM_APP + 14;
 const UPDATE_TIMER: usize = 1;
 /// Fires when another space may turn on by itself.
 const SPACE_TIMER: usize = 2;
@@ -77,6 +86,13 @@ impl Handle {
     pub fn show_popup(&self) {
         if let Err(e) = self.post(WM_SHOW_POPUP) {
             log::write(&format!("popup not notified: {e}"));
+        }
+    }
+
+    /// Tell the UI what a rule opened.
+    pub fn show_notice(&self) {
+        if let Err(e) = self.post(WM_SHOW_NOTICE) {
+            log::write(&format!("notice not shown: {e}"));
         }
     }
 
@@ -238,6 +254,18 @@ fn next_space(window: HWND, app: &App) {
     }
 }
 
+fn show_notice(app: &Arc<App>) {
+    let links = app.clone();
+    notice::show(app, move |choice, opened| match choice {
+        Choice::Elsewhere => {
+            let again = links.once_more(opened.request.clone());
+            popup::show((again, Instant::now()));
+        }
+        Choice::EditRule => open_settings(Show::Rule(opened.rule.clone())),
+        Choice::Close => {}
+    });
+}
+
 fn open_copied(window: HWND, app: &App) {
     // Pressed twice, perhaps because it took a moment.
     if popup::is_open() {
@@ -259,17 +287,27 @@ fn tell_news(window: HWND, app: &App) {
     }
 }
 
-pub fn open_settings(shows_updates: bool) {
+/// What the settings show first.
+pub enum Show {
+    Main,
+    Updates,
+    /// Id of a rule.
+    Rule(String),
+}
+
+pub fn open_settings(show: Show) {
+    let argument = match show {
+        Show::Main => None,
+        Show::Updates => Some(update::SHOW_FLAG.to_owned()),
+        Show::Rule(id) => Some(format!("{RULE_FLAG}{id}")),
+    };
     let exe = std::env::current_exe()
         .ok()
         .and_then(|p| Some(p.parent()?.join(SETTINGS_EXE)))
         .unwrap_or_else(|| SETTINGS_EXE.into());
-    if let Err(e) = Process::new(exe)
-        .args(shows_updates.then_some(update::SHOW_FLAG))
-        .spawn()
-    {
+    if let Err(e) = Process::new(exe).args(argument).spawn() {
         log::write(&format!("settings not opened: {e}"));
-        let text = format!("Settings could not be opened.\n\n{e}");
+        let text = format!("{}\n\n{e}", tr("Settings could not be opened."));
         std::thread::spawn(move || sys::alert(&text));
     }
 }
@@ -285,15 +323,15 @@ fn refresh(window: HWND, app: &App) {
 fn change_config(app: &App, change: impl FnOnce(&Config) -> Config) {
     if let Err(e) = app.update(change) {
         log::write(&format!("config not saved: {e}"));
-        let text = format!("The change could not be saved.\n\n{e}");
+        let text = tr_with("The change could not be saved: {0}", &[&e]);
         std::thread::spawn(move || sys::alert(&text));
     }
 }
 
 fn tray_event(window: HWND, app: &App, event: u32) {
     match event {
-        WM_LBUTTONUP => return open_settings(false),
-        NIN_BALLOONUSERCLICK => return open_settings(true),
+        WM_LBUTTONUP => return open_settings(Show::Main),
+        NIN_BALLOONUSERCLICK => return open_settings(Show::Updates),
         WM_RBUTTONUP | WM_CONTEXTMENU => {}
         WM_MOUSEMOVE => return tray::hovered(window, WM_TRAY, &app.active().config),
         _ => return,
@@ -302,8 +340,8 @@ fn tray_event(window: HWND, app: &App, event: u32) {
     let offered = updates::offered(&active.config);
     let picked = tray::menu(window, &active.config, offered.as_deref(), app.has_last());
     match picked {
-        Some(tray::Command::Settings) => open_settings(false),
-        Some(tray::Command::Update) => open_settings(true),
+        Some(tray::Command::Settings) => open_settings(Show::Main),
+        Some(tray::Command::Update) => open_settings(Show::Updates),
         Some(tray::Command::Again) => {
             if let Some(link) = app.last_again() {
                 popup::show((link, Instant::now()));
@@ -335,6 +373,7 @@ fn dispatch(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM, state: &
                 popup::show(click);
             }
         }
+        WM_SHOW_NOTICE => show_notice(&state.app),
         WM_HOTKEY if wparam.0 == Purpose::CopiedLink.id() as usize => {
             open_copied(window, &state.app);
         }

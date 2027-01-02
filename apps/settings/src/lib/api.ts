@@ -33,8 +33,8 @@ export const api = {
   saveConfig: (config: Config, stamp: string) =>
     invoke<{ config: Config; stamp: string }>('save_config', { config, stamp }),
   checkRules: (rules: Rule[]) => invoke<Problem[]>('check_rules', { rules }),
-  testLink: (config: Config, url: string, app: string) =>
-    invoke<TestResult | null>('test_link', { config, url, app }),
+  testLink: (config: Config, url: string, app: string, title: string) =>
+    invoke<TestResult | null>('test_link', { config, url, app, title }),
   detectBrowsers: () => invoke<Detected[]>('detect_browsers'),
   detectApps: () => invoke<DetectedApp[]>('detect_apps'),
   checkApp: (app: LinkApp) => invoke<string | null>('check_app', { app }),
@@ -45,6 +45,7 @@ export const api = {
   isKeyFree: (key: string, purpose: KeyPurpose) => invoke<boolean>('is_key_free', { key, purpose }),
   isKeyUseless: (purpose: KeyPurpose) => invoke<boolean>('is_key_useless', { purpose }),
   openApps: () => invoke<string[]>('open_apps'),
+  openTitles: (app: string) => invoke<string[]>('open_titles', { app }),
   historyDays: (filter: HistoryFilter) => invoke<HistoryDay[]>('history_days', { filter }),
   historyPage: (filter: HistoryFilter, limit: number, offset: number) =>
     invoke<HistoryRow[]>('history_page', { filter, limit, offset }),

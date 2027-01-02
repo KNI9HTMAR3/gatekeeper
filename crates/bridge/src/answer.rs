@@ -1,11 +1,13 @@
 //! What the extension can ask for.
 
+use betterlink_core::i18n::{self, tr, tr_with};
 use std::path::{Path, PathBuf};
 
 use base64::{prelude::BASE64_STANDARD, Engine};
 use betterlink_core::{
     apps, clipboard,
     config::{self, Browser, Config, LinkApp},
+    containers::{self, Container},
     handoff, icon, ipc, launch, paths,
     route::{self, Action, Wish},
     rules::{CompiledRules, Target},
@@ -26,6 +28,9 @@ struct Message {
     /// Which entry this browser is, if the user has said so.
     #[serde(default)]
     here: String,
+    /// The container of the tab this is about.
+    #[serde(default)]
+    container: String,
     #[serde(flatten)]
     ask: Ask,
 }
@@ -76,6 +81,14 @@ enum Ask {
     Space {
         key: String,
     },
+    /// What containers there are, for the settings window.
+    Containers {
+        list: Vec<Container>,
+    },
+    /// The link that Betterlink sent here for a container.
+    Claim {
+        ticket: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -103,21 +116,27 @@ impl Bridge {
     }
 
     pub fn answer(&mut self, message: &[u8]) -> Value {
-        let Message { id, here, ask } = match serde_json::from_slice(message) {
+        let Message {
+            id,
+            here,
+            container,
+            ask,
+        } = match serde_json::from_slice(message) {
             Ok(message) => message,
             Err(e) => return json!({"id": 0, "error": format!("not understood: {e}")}),
         };
-        match self.reply(&here, ask) {
+        match self.reply(&here, &container, ask) {
             Ok(value) => json!({"id": id, "value": value}),
             Err(error) => json!({"id": id, "error": error}),
         }
     }
 
-    fn reply(&mut self, here: &str, ask: Ask) -> Reply {
+    fn reply(&mut self, here: &str, container: &str, ask: Ask) -> Reply {
         let app = self.app();
         let browser = self.browser.clone();
         let (config, rules) = self.settings()?;
-        let here = entries_of(browser.as_deref(), here, config);
+        let plain = entries_of(browser.as_deref(), here, config);
+        let here = in_container(browser.as_deref(), container, config).unwrap_or(plain);
         match ask {
             Ask::State { url } => {
                 let choices = entries_of(browser.as_deref(), "", config);
@@ -158,6 +177,8 @@ impl Bridge {
                 };
                 let request = route::Request {
                     source_app: app,
+                    // `leaves` does not know it either.
+                    source_title: None,
                     wish: Some(wish),
                     ..sys::capture(url)
                 };
@@ -171,7 +192,7 @@ impl Bridge {
             Ask::Copy { url } => {
                 check_wish(&url, &Wish::Ask, config)?;
                 clipboard::copy(&bare(&url, config))
-                    .map_err(|e| format!("Not copied: {}", e.message()))?;
+                    .map_err(|e| tr_with("Not copied: {0}", &[&e.message()]))?;
                 Ok(Value::Null)
             }
             Ask::Tracking => Ok(json!(config.strip_params.params)),
@@ -180,9 +201,18 @@ impl Bridge {
                 self.change(|c| website::remembering(&url, app.as_deref(), &wish, c))
             }
             Ask::Forget { key } => self.change(|c| website::forgetting(&key, c)),
+            Ask::Containers { list } => {
+                let Some((entry, label)) = profile(browser.as_deref(), &here, config) else {
+                    return Ok(Value::Null);
+                };
+                containers::remember(&entry, &label, list)
+                    .map_err(|e| tr_with("Not saved: {0}", &[&e]))?;
+                Ok(Value::Null)
+            }
+            Ask::Claim { ticket } => Ok(json!(containers::claim(&ticket))),
             Ask::Space { key } => self.change(|c| match c.all_spaces().any(|s| s.id == key) {
                 true => Ok(c.in_space(&key)),
-                false => Err("This space was deleted.".into()),
+                false => Err(tr("This space was deleted.").into()),
             }),
         }
     }
@@ -200,7 +230,7 @@ impl Bridge {
         });
         // Two changes may share a time, so do not go by that.
         self.loaded = None;
-        saved.map_err(|e| format!("Not saved: {e}"))?;
+        saved.map_err(|e| tr_with("Not saved: {0}", &[&e]))?;
         result.map(|()| Value::Null)
     }
 
@@ -214,9 +244,10 @@ impl Bridge {
         let file = paths::config_file();
         let changed = std::fs::metadata(&file)
             .and_then(|m| m.modified())
-            .map_err(|_| "Open Betterlink once to set it up.")?;
+            .map_err(|_| tr("Open Betterlink once to set it up."))?;
         if self.loaded.as_ref().is_none_or(|(at, ..)| *at != changed) {
             let config = config::load(&file).map_err(|e| e.to_string())?.config;
+            i18n::use_language(&config.language);
             let config = apps::complete(config);
             let rules = CompiledRules::new(&config.rules);
             self.loaded = Some((changed, config, rules));
@@ -230,20 +261,51 @@ fn is_web(url: &str) -> bool {
     matches!(weburl::scheme(url).as_deref(), Some("http" | "https"))
 }
 
+/// The entry for this container, if the user has made one.
+fn in_container<'a>(
+    path: Option<&Path>,
+    container: &str,
+    config: &'a Config,
+) -> Option<Vec<&'a str>> {
+    let is_it = |b: &Browser| !container.is_empty() && b.container == container;
+    let found = config
+        .browsers
+        .iter()
+        .filter(|(_, b)| is_it(b) && is_program(b, path));
+    let keys: Vec<&str> = found.map(|(key, _)| key.as_str()).collect();
+    (!keys.is_empty()).then_some(keys)
+}
+
+/// How to start this browser with the profile it has open, and its name.
+fn profile(path: Option<&Path>, here: &[&str], config: &Config) -> Option<(Browser, String)> {
+    let path = path?;
+    if let [key] = here {
+        let entry = config.browsers.get(*key)?;
+        return Some((entry.clone(), config.label(key)));
+    }
+    let name = path.file_stem()?.to_string_lossy().into_owned();
+    let plain = Browser {
+        command: path.to_string_lossy().into_owned(),
+        ..Browser::default()
+    };
+    Some((plain, config::prettify(&name)))
+}
+
+fn is_program(browser: &Browser, path: Option<&Path>) -> bool {
+    path.is_some_and(|p| {
+        Path::new(browser.command.trim_matches('"'))
+            .as_os_str()
+            .eq_ignore_ascii_case(p)
+    })
+}
+
 /// Entries that open in the program at `path`. There is more than one if it has
 /// profiles, and only the user knows which one this is.
 fn entries_of<'a>(path: Option<&Path>, chosen: &str, config: &'a Config) -> Vec<&'a str> {
-    let is_it = |b: &Browser| {
-        path.is_some_and(|p| {
-            Path::new(b.command.trim_matches('"'))
-                .as_os_str()
-                .eq_ignore_ascii_case(p)
-        })
-    };
     let all: Vec<&str> = config
         .browsers
         .iter()
-        .filter(|(_, b)| is_it(b))
+        .filter(|(_, b)| b.container.is_empty() && is_program(b, path))
         .map(|(key, _)| key.as_str())
         .collect();
     match all.iter().find(|key| **key == chosen) {
@@ -349,10 +411,10 @@ fn icon_of(kind: Kind, key: &str, config: &Config) -> Option<String> {
 
 fn check_wish(url: &str, wish: &Wish, config: &Config) -> Result<(), String> {
     if !is_web(url) {
-        return Err("Only web addresses can be opened.".into());
+        return Err(tr("Only web addresses can be opened.").into());
     }
     if !weburl::is_safe(url) {
-        return Err("This address is too long or not valid.".into());
+        return Err(tr("This address is too long or not valid.").into());
     }
     let is_known = match wish {
         Wish::Browser { key, .. } => config.browsers.contains_key(key),
@@ -361,7 +423,7 @@ fn check_wish(url: &str, wish: &Wish, config: &Config) -> Result<(), String> {
     };
     is_known
         .then_some(())
-        .ok_or_else(|| "It was removed from Betterlink.".into())
+        .ok_or_else(|| tr("It was removed from Betterlink.").into())
 }
 
 fn hand_over(request: &route::Request) -> Result<(), String> {
@@ -373,7 +435,7 @@ fn hand_over(request: &route::Request) -> Result<(), String> {
     if handoff::send_when_ready(&pipe, request) {
         return Ok(());
     }
-    Err("Betterlink is not running and could not be started.".into())
+    Err(tr("Betterlink is not running and could not be started.").into())
 }
 
 #[cfg(test)]
@@ -405,6 +467,23 @@ mod tests {
         // Another browser cannot be this one, whatever was chosen earlier.
         assert_eq!(entries_of(Some(chrome), "fox", &config).len(), 2);
         assert!(entries_of(None, "work", &config).is_empty());
+    }
+
+    #[test]
+    fn a_container_is_another_place_than_its_browser() {
+        let mut config = config();
+        let fox = Browser {
+            container: "firefox-container-2".into(),
+            ..config.browsers["fox"].clone()
+        };
+        config.browsers.insert("bank".into(), fox);
+        let path = Some(Path::new(r"C:\f\firefox.exe"));
+        assert_eq!(entries_of(path, "", &config), ["fox"]);
+        let of = |id: &str| in_container(path, id, &config);
+        assert_eq!(of("firefox-container-2"), Some(vec!["bank"]));
+        // Not set up in Betterlink, so it counts as the browser.
+        assert_eq!(of("firefox-container-3"), None);
+        assert_eq!(of(""), None);
     }
 
     #[test]
@@ -495,6 +574,9 @@ mod tests {
             r#"{"id":1,"type":"tracking","here":""}"#,
             r#"{"id":1,"type":"remember","url":"https://a.test/","wish":{"app":{"key":"x"}}}"#,
             r#"{"id":1,"type":"space","key":"s2"}"#,
+            r#"{"id":1,"type":"containers","list":[{"id":"firefox-container-1","name":"Work"}]}"#,
+            r#"{"id":1,"type":"claim","ticket":"00"}"#,
+            r#"{"id":1,"type":"check","url":"https://a.test/","container":"firefox-container-1"}"#,
             r#"{"id":1,"type":"open","url":"https://a.test/","wish":{"browser":{"key":"x","is_private":true}}}"#,
         ] {
             assert!(serde_json::from_str::<Message>(text).is_ok(), "{text}");

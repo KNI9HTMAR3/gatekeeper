@@ -3,7 +3,7 @@
 const MAX_TABS = 30;
 const wantsPrivate = $('private').querySelector('input');
 const wantsMove = $('moving').querySelector('input');
-let current = { id: 0, url: '' };
+let current = { id: 0, url: '', cookieStoreId: '' };
 let sets = [];
 let chosen = [];
 let entries = [];
@@ -19,18 +19,18 @@ async function findTabs() {
     api.tabs.query({ highlighted: true, currentWindow: true }),
     groupId === -1 ? [] : api.tabs.query({ groupId }),
   ]);
-  current = { id: active?.id, url: active?.url ?? '' };
+  current = { id: active?.id, url: active?.url ?? '', cookieStoreId: active?.cookieStoreId };
   sets = [
-    { name: 'This page', tabs: [current] },
-    { name: `${selected.length} selected tabs`, tabs: selected },
-    { name: `Group of ${group.length}`, tabs: group },
+    { name: t('This page'), tabs: [current] },
+    { name: many('{0} selected tab|{0} selected tabs', selected.length), tabs: selected, isSelection: true },
+    { name: t('Group of {0}', group.length), tabs: group },
   ].filter(({ tabs }, i) => i === 0 || tabs.length > 1);
 }
 
 function showSets() {
   const [first, second] = sets;
   // Whoever selects several tabs means all of them.
-  const start = second?.name.includes('selected') && !second.tabs.some(isHidden) ? second : first;
+  const start = second?.isSelection && !second.tabs.some(isHidden) ? second : first;
   const chip = (set) =>
     choice(
       { group: 'what', id: set.name, isChosen: set === start, onChoose: () => chooseSet(set) },
@@ -66,15 +66,15 @@ function showChosen() {
   entries.forEach((e) => (e.button.disabled = !canOpen(e)));
   $('belongs').hidden = isMany || !$('belongs').textContent.trim() || !$('belongs').dataset.isTrue;
   if (isMany) {
-    $('host').textContent = `${found.length} ${found.length === 1 ? 'page' : 'pages'}`;
+    $('host').textContent = many('{0} page|{0} pages', found.length);
     $('rest').textContent =
       found.length > MAX_TABS
-        ? `Choose at most ${MAX_TABS} at once`
+        ? t('Choose at most {0} at once', MAX_TABS)
         : [...new Set(found.map(({ url }) => websiteOf(url)))].join(', ');
     return;
   }
   if (!found.length) {
-    $('rest').textContent = 'Only web pages can be opened somewhere else.';
+    $('rest').textContent = t('Only web pages can be opened somewhere else.');
     return;
   }
   const { host, pathname, search } = new URL(found[0].url);
@@ -109,7 +109,7 @@ function row(entry) {
   const button = Object.assign(make('button', ''), { type: 'button' });
   button.dataset.id = `open ${entry.kind} ${entry.key}`;
   const end = entry.isHere
-    ? make('span', 'end', 'This browser')
+    ? make('span', 'end', t('This browser'))
     : make(entry.shortcut ? 'kbd' : 'span', '', entry.shortcut ?? '');
   button.append(iconOf(entry), make('span', 'name', entry.name), end);
   button.addEventListener('click', () => openIn(entry));
@@ -124,10 +124,11 @@ function showPlace(place, isAlone) {
   callout.dataset.isTrue = place && !isAlone ? 'yes' : '';
   if (!place) return;
   const [text, button] = callout.children;
-  const name = make('strong', '', place.name);
-  text.replaceChildren(
-    ...(place.isBlocked ? ['Your rules block this website'] : ['Your rules open this in ', name]),
-  );
+  if (place.isBlocked) text.textContent = t('Your rules block this website');
+  else {
+    const [before, after] = t('Your rules open this in {0}').split('{0}');
+    text.replaceChildren(before, make('strong', '', place.name), after);
+  }
   button.hidden = place.isBlocked;
 }
 
@@ -157,7 +158,7 @@ $('copy').addEventListener('click', async () => {
   try {
     await send({ type: 'copy', url: current.url });
     const [icon, label] = [$('copy').textContent, $('copy').title];
-    Object.assign($('copy'), { textContent: '\uE73E', title: 'Copied', ariaLabel: 'Copied', disabled: true });
+    Object.assign($('copy'), { textContent: '\uE73E', title: t('Copied'), ariaLabel: t('Copied'), disabled: true });
     setTimeout(() => Object.assign($('copy'), { textContent: icon, title: label, ariaLabel: label, disabled: false }), 1500);
   } catch (error) {
     explain(error);

@@ -12,9 +12,11 @@ mod updates;
 mod watcher;
 mod work;
 
+use betterlink_core::i18n::tr_with;
 use std::{process::ExitCode, sync::Arc, time::Instant};
 
 use betterlink_core::{former, ipc, log, paths, sys, update};
+use ui::Show;
 
 /// Passed when nobody asked to see a window: at sign-in and by the shim.
 const BACKGROUND_FLAG: &str = "--background";
@@ -25,6 +27,11 @@ fn main() -> ExitCode {
     }
     let is_background = std::env::args().any(|a| a == BACKGROUND_FLAG);
     let shows_updates = std::env::args().any(|a| a == update::SHOW_FLAG);
+    let start = if shows_updates {
+        Show::Updates
+    } else {
+        Show::Main
+    };
     sys::make_dpi_aware();
     let name = match ipc::pipe_name() {
         Ok(name) => name,
@@ -34,7 +41,7 @@ fn main() -> ExitCode {
         Ok(server) => server,
         Err(_) if ipc::is_our_server(&name) => {
             if !is_background {
-                ui::open_settings(shows_updates);
+                ui::open_settings(start);
             }
             return ExitCode::SUCCESS;
         }
@@ -58,6 +65,9 @@ fn main() -> ExitCode {
             let received = Instant::now();
             let _busy = routes.begin_work();
             let Some(pending) = routes.handle(request) else {
+                if routes.has_opened() {
+                    serving.show_notice();
+                }
                 return;
             };
             match routes.inbox.push((pending, received)) {
@@ -76,7 +86,7 @@ fn main() -> ExitCode {
     });
     log::write("daemon started");
     if !is_background {
-        ui::open_settings(shows_updates);
+        ui::open_settings(start);
     }
     ui::run();
     app.shut_down(popup::take_all(), true);
@@ -87,7 +97,7 @@ fn main() -> ExitCode {
 fn fail(message: &str, is_background: bool) -> ExitCode {
     log::write(message);
     if !is_background {
-        sys::alert(&format!("Betterlink could not start: {message}"));
+        sys::alert(&tr_with("Betterlink could not start: {0}", &[&message]));
     }
     ExitCode::FAILURE
 }

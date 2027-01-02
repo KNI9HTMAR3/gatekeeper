@@ -11,6 +11,8 @@ export interface Browser {
   args: string[];
   _browser_type?: string;
   display_name?: string;
+  /** Id of a container in Firefox. */
+  container?: string;
 }
 
 export interface LinkApp {
@@ -31,6 +33,8 @@ export interface Rule {
   type: RuleKind;
   match?: string;
   app?: string;
+  /** Part of the title of the window the link is clicked in. */
+  title?: string;
   domain?: string;
   browser: string;
   protocol?: string;
@@ -113,9 +117,15 @@ export interface Config {
   copied_link_key: string;
   next_space_key: string;
   theme: Theme;
+  /** A code, or empty for the language of Windows. */
+  language: string;
   updates: UpdateMode;
   paused: boolean;
   skip_redirects: boolean;
+  /** Looks up where links of these services lead. */
+  short_links: { enabled: boolean; sites: string[] };
+  /** Says for a moment which rule opened a link. */
+  notices: boolean;
   strip_params: { enabled: boolean; params: string[] };
   history: { enabled: boolean; max_entries: number };
 }
@@ -132,6 +142,8 @@ export interface AppState {
   update: Newer;
   /** Page to open with. */
   page: Page | null;
+  /** Id of a rule to open. */
+  rule: string | null;
 }
 
 /** What is known about newer versions. */

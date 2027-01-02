@@ -1,6 +1,8 @@
 //! Popup geometry in device-independent pixels, plus screen placement.
 
-use super::model::{Face, Model, Remember};
+use betterlink_core::i18n::tr;
+
+use super::model::{Button, Face, Model, Remember};
 
 pub const WIDTH: f32 = 340.0;
 pub const PADDING: f32 = 6.0;
@@ -18,6 +20,12 @@ const PRIVATE_CHIP: f32 = 62.0;
 const COPY_CHIP: f32 = 70.0;
 const CODE_CHIP: f32 = 34.0;
 const BUTTON: f32 = 62.0;
+/// At the size of the chips, rounded up. Measuring would need the fonts here.
+const LETTER: f32 = 6.7;
+const WIDE_LETTER: f32 = 12.0;
+const CHIP_PADDING: f32 = 14.0;
+/// Chinese and Japanese begin here.
+const FIRST_WIDE: char = '\u{2e80}';
 /// Side of the white square with the QR code.
 const CODE: f32 = 248.0;
 const CAPTION: f32 = 32.0;
@@ -29,6 +37,20 @@ pub struct Rect {
     pub top: f32,
     pub right: f32,
     pub bottom: f32,
+}
+
+/// Room for a text on one chip, and never less than English gets.
+fn room(text: &str, least: f32) -> f32 {
+    let width = |c| if c < FIRST_WIDE { LETTER } else { WIDE_LETTER };
+    least.max(text.chars().map(width).sum::<f32>() + CHIP_PADDING)
+}
+
+fn footer_label_width() -> f32 {
+    room(tr("Always for"), FOOTER_LABEL)
+}
+
+fn button_width() -> f32 {
+    room(Button::Close.label(), BUTTON).max(room(Button::Back.label(), BUTTON))
 }
 
 impl Rect {
@@ -129,9 +151,10 @@ impl Layout {
             };
         }
         let f = self.footer().inset(CHIP_INSET, CHIP_INSET);
-        let right = f.right - index as f32 * (BUTTON + CHIP_GAP);
+        let width = button_width();
+        let right = f.right - index as f32 * (width + CHIP_GAP);
         Rect {
-            left: right - BUTTON,
+            left: right - width,
             right,
             ..f
         }
@@ -169,17 +192,18 @@ impl Layout {
         let f = self.footer();
         Rect {
             left: 16.0,
-            right: CHIP_INSET + FOOTER_LABEL,
+            right: CHIP_INSET + footer_label_width(),
             ..f
         }
     }
 
     pub fn chip(self, which: Remember) -> Rect {
         let f = self.footer().inset(CHIP_INSET, CHIP_INSET);
-        let site = f.left + FOOTER_LABEL;
+        let site = f.left + footer_label_width();
+        let site_width = room(tr("this site"), SITE_CHIP);
         let (left, width) = match which {
-            Remember::App => (site + SITE_CHIP + CHIP_GAP, APP_CHIP),
-            _ => (site, SITE_CHIP),
+            Remember::App => (site + site_width + CHIP_GAP, room(tr("this app"), APP_CHIP)),
+            _ => (site, site_width),
         };
         Rect {
             left,
@@ -191,14 +215,15 @@ impl Layout {
     pub fn private_chip(self) -> Rect {
         let f = self.footer().inset(CHIP_INSET, CHIP_INSET);
         Rect {
-            left: f.right - PRIVATE_CHIP,
+            left: f.right - room(tr("Private"), PRIVATE_CHIP),
             ..f
         }
     }
 
     pub fn copy_chip(self) -> Rect {
+        let width = room(tr("Copy link"), COPY_CHIP).max(room(tr("Copied"), COPY_CHIP));
         Rect {
-            left: WIDTH - PADDING - 4.0 - COPY_CHIP,
+            left: WIDTH - PADDING - 4.0 - width,
             top: 14.0,
             right: WIDTH - PADDING - 4.0,
             bottom: 38.0,
@@ -282,6 +307,7 @@ pub fn keep_inside(corner: (i32, i32), size: (i32, i32), area: Area) -> (i32, i3
 #[cfg(test)]
 mod tests {
     use super::*;
+    use betterlink_core::i18n;
 
     const MAIN: Area = Area {
         left: 0,
@@ -317,6 +343,24 @@ mod tests {
                     assert!(py >= area.top && py + 458 <= area.bottom);
                 }
             }
+        }
+    }
+
+    /// Everything in the footer, in every language.
+    #[test]
+    fn the_footer_has_room_for_every_language() {
+        let l = Layout::new(3);
+        for code in i18n::codes() {
+            i18n::in_language(code, || {
+                let (app, private) = (l.chip(Remember::App), l.private_chip());
+                let is_free = l.footer_label().right <= l.chip(Remember::Domain).left;
+                assert!(
+                    is_free && app.right < private.left,
+                    "{code}: {app:?} {private:?}"
+                );
+                // The other half is for the address.
+                assert!(l.code_chip().left > WIDTH / 2.0, "{code}");
+            });
         }
     }
 

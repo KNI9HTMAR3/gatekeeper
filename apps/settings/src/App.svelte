@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './lib/i18n';
   import { listen } from '@tauri-apps/api/event';
   import { getCurrentWindow } from '@tauri-apps/api/window';
   import { onMount, tick, untrack } from 'svelte';
@@ -49,6 +50,9 @@
     // Sent when a notification is clicked while this window is open.
     await listen<Page>('show-page', ({ payload }) => {
       if (!document.querySelector('dialog[open]')) store.page = payload;
+    });
+    await listen<string>('show-rule', ({ payload }) => {
+      if (!document.querySelector('dialog[open]')) store.editRule(payload);
     });
     await listen<string>('taskbar-button', ({ payload }) => {
       const space = spaceOf(payload);
@@ -184,10 +188,10 @@
           <div role="status" class="bg-accent-soft flex shrink-0 items-center gap-3 rounded-tl-xl py-2 pr-3 pl-10">
             <span class="text-accent grid"><Icon name="pause" size={16} /></span>
             <p class="min-w-0 flex-1">
-              <strong class="font-semibold">Betterlink is paused.</strong>
-              Every link opens in {labelOf(store.draft, store.own.default_browser) || 'the default browser'}.
+              <strong class="font-semibold">{t('Betterlink is paused.')}</strong>
+              {t('Every link opens in {0}.', labelOf(store.draft, store.own.default_browser) || t('the default browser'))}
             </p>
-            <button type="button" class="btn" onclick={() => store.togglePause()}>Resume</button>
+            <button type="button" class="btn" onclick={() => store.togglePause()}>{t('Resume')}</button>
           </div>
         {/if}
         <div class="min-h-0 flex-1 overflow-clip"><View /></div>
@@ -196,19 +200,19 @@
     </div>
     {#if store.isAddingSpace}<NewSpace onclose={() => (store.isAddingSpace = false)} />{/if}
     {#if isClosing}
-      <Modal title="Save your changes?" onclose={() => (isClosing = false)} onsubmit={saveAndClose}>
-        <p class="text-muted">Closing now would lose them.</p>
+      <Modal title={t('Save your changes?')} onclose={() => (isClosing = false)} onsubmit={saveAndClose}>
+        <p class="text-muted">{t('Closing now would lose them.')}</p>
         {#snippet actions()}
-          <button type="button" class="btn btn-danger" onclick={() => getCurrentWindow().destroy()}>Discard</button>
-          <button class="btn btn-primary">Save and close</button>
+          <button type="button" class="btn btn-danger" onclick={() => getCurrentWindow().destroy()}>{t('Discard')}</button>
+          <button class="btn btn-primary">{t('Save and close')}</button>
         {/snippet}
       </Modal>
     {/if}
   {:else if store.loadError}
     <div class="m-auto max-w-100 text-center">
-      <h1>Settings could not be read</h1>
+      <h1>{t('Settings could not be read')}</h1>
       <p class="text-muted my-3 select-text">{store.loadError}</p>
-      <button type="button" class="btn" onclick={() => store.load()}>Try again</button>
+      <button type="button" class="btn" onclick={() => store.load()}>{t('Try again')}</button>
     </div>
   {/if}
   <Toast />

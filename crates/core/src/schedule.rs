@@ -1,5 +1,6 @@
 //! Times at which a rule applies or a space turns on.
 
+use crate::i18n::tr;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -105,17 +106,17 @@ impl Schedule {
     pub fn problem(&self) -> Option<&'static str> {
         let is_date = |text: &String| text.is_empty() || day_number(text).is_some();
         if minutes(&self.from).is_none() || minutes(&self.to).is_none() {
-            return Some("Enter when it starts and ends");
+            return Some(tr("Enter when it starts and ends"));
         }
         if !self.days.iter().any(|d| (1..=7).contains(d)) {
-            return Some("Choose at least one day");
+            return Some(tr("Choose at least one day"));
         }
         if !is_date(&self.first_day) || !is_date(&self.last_day) {
-            return Some("Enter a valid date");
+            return Some(tr("Enter a valid date"));
         }
         let limits = (day_number(&self.first_day), day_number(&self.last_day));
         matches!(limits, (Some(first), Some(last)) if first > last)
-            .then_some("The last day is before the first")
+            .then_some(tr("The last day is before the first"))
     }
 }
 

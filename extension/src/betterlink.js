@@ -56,7 +56,7 @@ async function ask(message) {
 
 /** Whether it opened. `false` if there is a popup now, which may open nothing. */
 async function open(url, wish) {
-  if (!isWeb(url)) throw new Error('Only web pages can be opened somewhere else.');
+  if (!isWeb(url)) throw new Error(t('Only web pages can be opened somewhere else.'));
   const { clean } = await settings();
   return ask({ type: 'open', url, wish, clean });
 }

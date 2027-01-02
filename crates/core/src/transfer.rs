@@ -3,6 +3,7 @@
 //! They can name any program, so reading one changes nothing and does not even
 //! touch the programs on network drives: looking there would sign in to them.
 
+use crate::i18n::tr;
 use std::path::Path;
 
 use serde::Serialize;
@@ -19,11 +20,14 @@ const MAX_RULES: usize = 20_000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum TransferError {
-    #[error("This file is too large to be a settings file")]
+    #[error("{}", tr("This file is too large to be a settings file"))]
     TooLarge,
-    #[error("This is not a Betterlink settings file")]
+    #[error("{}", tr("This is not a Betterlink settings file"))]
     Foreign,
-    #[error("This file comes from a newer version of Betterlink. Update first")]
+    #[error(
+        "{}",
+        tr("This file comes from a newer version of Betterlink. Update first")
+    )]
     Newer,
 }
 

@@ -1,6 +1,7 @@
 //! Starting browsers and protocol handlers. Nothing goes through a shell
 //! command line, so URL content cannot be interpreted as a command.
 
+use crate::i18n::tr;
 use std::{
     io,
     path::Path,
@@ -24,7 +25,7 @@ use windows::{
 use crate::{
     apps,
     config::{Browser, Config, LinkApp},
-    detect, paths,
+    containers, detect, paths,
     rules::{validate_protocol, Decision, Target},
     webapps, weburl,
 };
@@ -70,6 +71,10 @@ pub fn arguments(browser: &Browser, url: &str) -> Vec<String> {
 
 /// The switch that opens a private window, if this browser is known to have one.
 pub fn private_switch(browser: &Browser) -> Option<&'static str> {
+    // Private windows have no containers.
+    if !browser.container.is_empty() {
+        return None;
+    }
     if is_firefox_family(browser) {
         return Some("-private-window");
     }
@@ -94,7 +99,7 @@ pub fn open_private(browser: &Browser, url: &str) -> io::Result<()> {
     let switch = private_switch(browser).ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::Unsupported,
-            "this browser has no private window that Betterlink knows",
+            tr("This browser has no private window that Betterlink knows"),
         )
     })?;
     if is_firefox_family(browser) {
@@ -115,7 +120,17 @@ pub fn open_private(browser: &Browser, url: &str) -> io::Result<()> {
 }
 
 pub fn open_browser(browser: &Browser, url: &str) -> io::Result<()> {
+    let is_web = matches!(weburl::scheme(url).as_deref(), Some("http" | "https"));
+    if is_web && containers::is_id(&browser.container) && is_firefox_family(browser) {
+        return containers::open(browser, url);
+    }
     let args = arguments(browser, url);
+    start(&browser.command, args.iter().map(String::as_str), url)
+}
+
+/// Hand over `address`, made by us to stand for `url`.
+pub(crate) fn open_in_place_of(browser: &Browser, address: &str, url: &str) -> io::Result<()> {
+    let args = arguments(browser, address);
     start(&browser.command, args.iter().map(String::as_str), url)
 }
 
@@ -123,14 +138,17 @@ pub fn open_browser(browser: &Browser, url: &str) -> io::Result<()> {
 pub fn open_app(app: &LinkApp, url: &str) -> io::Result<()> {
     if app.command.is_empty() {
         let address = apps::fill(&app.link, url).ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidInput, "not a link for this app")
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                tr("This is not a link for this app"),
+            )
         })?;
         return open_protocol(&address, url);
     }
     if webapps::is_gone(app) {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
-            "this web app is no longer installed",
+            tr("This web app is no longer installed"),
         ));
     }
     let has_place = app.args.iter().any(|a| a.contains("{url}"));
@@ -219,7 +237,7 @@ fn shell_open(target: &str) -> io::Result<()> {
         }
         result
     };
-    result.map_err(|e| io::Error::other(format!("no app opened it: {}", e.message())))
+    result.map_err(|e| io::Error::other(format!("{}: {}", tr("No app opened it"), e.message())))
 }
 
 /// Installed browsers to try when nothing in the config works. A separate
@@ -238,7 +256,7 @@ pub fn execute(url: &str, decision: &Decision, config: &Config) -> io::Result<St
     if decision.target == Target::Block {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
-            "one of your rules blocks this link",
+            tr("One of your rules blocks this link."),
         ));
     }
     if let (true, Target::Browser(key)) = (decision.is_private, &decision.target) {
@@ -246,7 +264,7 @@ pub fn execute(url: &str, decision: &Decision, config: &Config) -> io::Result<St
         let browser = config.browsers.get(key).ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::NotFound,
-                "the browser of this rule was removed",
+                tr("The browser of this rule was removed"),
             )
         })?;
         return open_private(browser, url).map(|()| key.clone());

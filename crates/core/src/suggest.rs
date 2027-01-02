@@ -10,8 +10,8 @@ use serde::Serialize;
 use crate::{
     config::{ClickAction, Config},
     rules::{CompiledRules, Target},
+    safelinks,
     spool::Entry,
-    weburl,
 };
 
 /// Fewer choices could be chance.
@@ -58,9 +58,9 @@ pub fn suggestions(choices: &[Entry], config: &Config) -> Vec<Suggestion> {
         .iter()
         .filter(|entry| space.has_opened(&entry.space))
         .filter_map(|entry| {
-            let host = weburl::host(&entry.url)?;
+            let host = safelinks::site(&entry.url)?;
             let site = host.strip_prefix("www.").unwrap_or(&host).to_owned();
-            let decision = rules.evaluate(&entry.url, Some(&entry.app), config);
+            let decision = rules.evaluate(&entry.url, Some(entry.app.as_str()), config);
             let (Target::Browser(usual) | Target::App(usual)) = decision.target else {
                 return None;
             };

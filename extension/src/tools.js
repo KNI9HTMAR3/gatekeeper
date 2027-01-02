@@ -2,6 +2,8 @@
 const DOWNLOAD = 'https://github.com/KNI9HTMAR3/betterlink/releases/latest';
 const $ = (id) => document.getElementById(id);
 
+translatePage();
+
 function make(tag, className, text = '') {
   const node = Object.assign(document.createElement(tag), { className });
   node.textContent = text;
@@ -21,8 +23,8 @@ function say(text) {
 
 function explain(error) {
   if (error.message !== 'missing') return say(error.message);
-  say('This needs Betterlink 0.14 or newer on this computer. ');
-  const link = Object.assign(make('a', '', 'Get Betterlink'), { href: DOWNLOAD, target: '_blank' });
+  say(`${t('This needs Betterlink 0.15 or newer on this computer.')} `);
+  const link = Object.assign(make('a', '', t('Get Betterlink')), { href: DOWNLOAD, target: '_blank' });
   $('note').append(link);
 }
 

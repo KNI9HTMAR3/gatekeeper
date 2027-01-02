@@ -62,7 +62,9 @@ impl Sandbox {
             },
             "default_browser": "one",
             "rules": [{"type": "domain", "match": "two.test", "browser": "two"}],
-            "popup_enabled": false
+            "popup_enabled": false,
+            // They would show up on the screen of whoever runs this.
+            "notices": false
         });
         for (k, v) in extra.as_object().unwrap() {
             config[k] = v.clone();
@@ -252,10 +254,12 @@ fn config_edits_apply_live_and_broken_ones_are_ignored() {
     assert_eq!(s.wait_opened(1)[0][0], "TWO");
 
     fs::write(s.dir.path().join("config.json"), "{broken").unwrap();
-    std::thread::sleep(Duration::from_millis(1500));
+    let log = s.dir.path().join("betterlink.log");
+    wait_until("complaint", || log.exists());
+    std::thread::sleep(Duration::from_millis(1000));
     s.click("https://a.test/").wait().unwrap();
     assert_eq!(s.wait_opened(2)[1][0], "TWO");
-    let log = fs::read_to_string(s.dir.path().join("betterlink.log")).unwrap();
+    let log = fs::read_to_string(log).unwrap();
     // More would mean that logging the failure triggers another reload.
     assert_eq!(log.matches("keeping the previous config").count(), 1);
 }
@@ -575,4 +579,51 @@ fn nothing_else_can_use_the_bridge() {
         assert!(!extension.0.wait().unwrap().success());
     }
     assert!(s.opened().is_empty());
+}
+
+#[test]
+fn scripts_can_open_links_and_change_the_space() {
+    let mut s = Sandbox::new(json!({"home": {"name": "Home"}, "spaces": [
+        {"id": "w", "name": "Work", "default_browser": "two"}
+    ]}));
+    s.start_daemon();
+    let run = |args: &[&str]| {
+        let mut command = s.command(&s.shim());
+        let output = command.args(args).stderr(Stdio::piped()).output().unwrap();
+        let text = String::from_utf8_lossy(&output.stderr).into_owned();
+        (output.status.code().unwrap(), text)
+    };
+    assert_eq!(run(&["open", "https://a.test/1"]).0, 0);
+    s.wait_opened(1);
+    assert_eq!(run(&["open", "https://a.test/2", "--in", "Two"]).0, 0);
+    s.wait_opened(2);
+    let address = "betterlink://open?url=https%3A%2F%2Ftwo.test%2F3%3Fa%3D1%26b";
+    assert_eq!(run(&[address]).0, 0);
+    s.wait_opened(3);
+    assert_eq!(run(&["space", "work"]).0, 0);
+    let config = || -> Value {
+        let text = fs::read_to_string(s.dir.path().join("config.json")).unwrap();
+        serde_json::from_str(&text).unwrap()
+    };
+    assert_eq!(config()["space"], "w");
+    assert_eq!(run(&["pause"]).0, 0);
+    assert_eq!(config()["paused"], true);
+    assert_eq!(run(&["resume"]).0, 0);
+    assert_eq!(config()["paused"], false);
+
+    let opened = s.opened();
+    assert_eq!(opened[0], ["ONE", "--", "https://a.test/1"]);
+    assert_eq!(opened[1], ["TWO", "--", "https://a.test/2"]);
+    assert_eq!(opened[2], ["TWO", "--", "https://two.test/3?a=1&b"]);
+
+    for (args, part) in [
+        (&["open", "https://a.test/", "--in", "Opera"][..], "Opera"),
+        (&["space", "Play"], "Play"),
+        (&["open", "file:///C:/x"], "https://"),
+        (&["fly"], "betterlink open"),
+    ] {
+        let (code, text) = run(args);
+        assert!(code == 2 && text.contains(part), "{args:?}: {code} {text}");
+    }
+    assert_eq!(s.opened().len(), 3);
 }

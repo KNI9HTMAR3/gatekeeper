@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { many, t } from '../lib/i18n';
   import { tick } from 'svelte';
   import { api } from '../lib/api';
   import { newApps, removeApp, uniqueKey } from '../lib/logic';
@@ -15,11 +16,11 @@
 
   type When = 'offer' | 'always';
   const WHEN: { value: When; label: string }[] = [
-    { value: 'offer', label: 'Offer in popup' },
-    { value: 'always', label: 'Always open' },
+    { value: 'offer', label: t('Offer in popup') },
+    { value: 'always', label: t('Always open') },
   ];
   /** Without a site, an app is never offered. */
-  const NO_SITES = 'No sites yet. Edit it to add them.';
+  const NO_SITES = t('No sites yet. Edit it to add them.');
   const EMPTY: LinkApp = { name: '', sites: [], always: false };
 
   /** `key` is null for a new app. */
@@ -71,7 +72,7 @@
     isDetecting = true;
     await store.attempt(async () => {
       const fresh = newApps(store.draft, await api.detectApps());
-      if (fresh.length === 0) return store.notify('Every app that Betterlink can find is already here.');
+      if (fresh.length === 0) return store.notify(t('Every app that Betterlink can find is already here.'));
       picked = fresh.map((d) => d.key);
       found = fresh;
     });
@@ -87,10 +88,10 @@
 
 <div class="h-full overflow-y-auto px-10 pt-8 pb-20">
   <div class="mx-auto max-w-190">
-    <PageHeader title="Apps" hint={hasSpaces ? 'Those you use in this space.' : 'Apps that can open links themselves, such as Steam or YouTube.'}>
-      <button bind:this={addButton} type="button" class="btn" onclick={() => (editing = { key: null, app: EMPTY })}>Add manually</button>
+    <PageHeader title={t('Apps')} hint={hasSpaces ? t('Those you use in this space.') : t('Apps that can open links themselves, such as Steam or YouTube.')}>
+      <button bind:this={addButton} type="button" class="btn" onclick={() => (editing = { key: null, app: EMPTY })}>{t('Add manually')}</button>
       <button type="button" class="btn btn-primary" disabled={isDetecting} onclick={detect}>
-        {isDetecting ? 'Searching…' : 'Find installed'}
+        {isDetecting ? t('Searching…') : t('Find installed')}
       </button>
     </PageHeader>
 
@@ -103,30 +104,30 @@
             <p class="text-muted truncate text-xs" data-tip={app.sites.join('\n')}>{app.sites.join(', ') || NO_SITES}</p>
           </div>
           <Segmented
-            label="When a link fits {app.name}"
+            label={t('When a link fits {0}', app.name)}
             value={store.own.always_apps.includes(key) ? 'always' : 'offer'}
             options={WHEN}
             onchange={(when) => setAlways(key, when === 'always')}
           />
-          <button type="button" class="icon-btn" aria-label="Edit {app.name}" onclick={() => (editing = { key, app })}>
+          <button type="button" class="icon-btn" aria-label={t('Edit {0}', app.name)} onclick={() => (editing = { key, app })}>
             <Icon name="edit" size={16} />
           </button>
           {#if hasSpaces}
-            <button type="button" class="icon-btn" aria-label="Do not use {app.name} in {store.space.name}" data-tip="Do not use in {store.space.name}" onclick={() => setUsed(key, false)}>
+            <button type="button" class="icon-btn" aria-label={t('Do not use {0} in {1}', app.name, store.space.name)} data-tip={t('Do not use in {0}', store.space.name)} onclick={() => setUsed(key, false)}>
               <Icon name="close" size={16} />
             </button>
           {:else}
-            <button type="button" class="icon-btn" aria-label="Remove {app.name}" onclick={() => mayRemove(key)}>
+            <button type="button" class="icon-btn" aria-label={t('Remove {0}', app.name)} onclick={() => mayRemove(key)}>
               <Icon name="trash" size={16} />
             </button>
           {/if}
         </li>
       {:else}
-        <li class="text-muted py-16 text-center">No apps yet. “Find installed” adds desktop apps that Betterlink knows and web apps from your browsers.</li>
+        <li class="text-muted py-16 text-center">{t('No apps yet. “Find installed” adds desktop apps that Betterlink knows and web apps from your browsers.')}</li>
       {/each}
     </ul>
     {#if apps.length > 0}
-      <p class="text-muted mt-4 text-xs">Rules come first: a rule for a site decides even if an app always opens it.</p>
+      <p class="text-muted mt-4 text-xs">{t('Rules come first: a rule for a site decides even if an app always opens it.')}</p>
     {/if}
     <UnusedList items={unused} nameOf={(key) => c.apps[key]?.name ?? key} onuse={(key) => setUsed(key, true)} onremove={mayRemove}>
       {#snippet icon(app)}<ProgramIcon {app} size={20} />{/snippet}
@@ -141,20 +142,20 @@
 {#if removing}
   {const count = $derived(rulesUsing(removing))}
   <Modal
-    title="Remove {c.apps[removing]?.name}?"
+    title={t('Remove {0}?', c.apps[removing]?.name)}
     onclose={() => (removing = null)}
     onsubmit={() => removing && remove(removing)}
   >
     <p class="text-muted">
-      {hasSpaces ? 'This removes it from all spaces.' : ''}
-      {#if count > 0}{count === 1 ? 'One rule opens' : `${count} rules open`} links in it. {count === 1 ? 'It' : 'They'} will use your default browser instead.{/if}
+      {hasSpaces ? t('This removes it from all spaces.') : ''}
+      {#if count > 0}{many('One rule opens links in it and will use your default browser instead.|{0} rules open links in it and will use your default browser instead.', count)}{/if}
     </p>
-    {#snippet actions()}<button class="btn btn-danger">Remove</button>{/snippet}
+    {#snippet actions()}<button class="btn btn-danger">{t('Remove')}</button>{/snippet}
   </Modal>
 {/if}
 
 {#if found}
-  <Modal title="Add installed apps" onclose={() => (found = null)} onsubmit={addPicked}>
+  <Modal title={t('Add installed apps')} onclose={() => (found = null)} onsubmit={addPicked}>
     <ul>
       {#each found as d (d.key)}
         <li>
@@ -167,7 +168,7 @@
       {/each}
     </ul>
     {#snippet actions()}
-      <button class="btn btn-primary" disabled={picked.length === 0}>Add {picked.length}</button>
+      <button class="btn btn-primary" disabled={picked.length === 0}>{t('Add {0}', picked.length)}</button>
     {/snippet}
   </Modal>
 {/if}

@@ -61,7 +61,7 @@ begin
   end;
   CardBox.Caption := CardChoice.Caption;
   if IsTicked then
-    CardBox.Caption := CardChoice.Caption + ', ticked';
+    CardBox.Caption := CardChoice.Caption + T(', ticked');
 end;
 
 procedure BoxClicked(Sender: TObject);
@@ -109,10 +109,10 @@ begin
   CardChoice.OnClick := @BoxClicked;
   CardYes := NewButton(CardFoot, @YesClicked);
   CardNo := NewButton(CardFoot, @NoClicked);
-  CardEnter := NewKey(Card, 'Continue');
+  CardEnter := NewKey(Card, T('Continue'));
   CardEnter.Default := True;
   CardEnter.OnClick := @EnterInCard;
-  with NewKey(Card, 'Cancel') do begin
+  with NewKey(Card, T('Cancel')) do begin
     Cancel := True;
     ModalResult := mrCancel;
   end;
@@ -121,10 +121,18 @@ end;
 
 { Returns whether the green button was chosen. Empty captions hide their part. }
 function ShowCard(Title, Text, Choice, YesCaption, NoCaption: String): Boolean;
+var
+  Top: Integer;
 begin
   CardHead.Caption := Title;
   CardText.Caption := Text;
   CardText.AdjustHeight;
+  { Some languages need one more line. }
+  Top := CardText.Top + CardText.Height + ScaleY(8);
+  if Top < ScaleY(194) then
+    Top := ScaleY(194);
+  CardBox.Top := Top;
+  CardChoice.Top := Top + FocusMargin;
   CardChoice.Caption := Choice;
   CardChoice.Visible := Choice <> '';
   CardBox.Visible := Choice <> '';
@@ -146,7 +154,7 @@ end;
 procedure Tell(Text: String);
 begin
   if Card <> nil then
-    ShowCard('Betterlink was not uninstalled', Text, '', 'Close', '')
+    ShowCard(T('Betterlink was not uninstalled'), Text, '', T('Close'), '')
   else
     SuppressibleMsgBox(Text, mbError, MB_OK, IDOK);
 end;
@@ -164,7 +172,7 @@ begin
   Result := True;
   if IsOwnUninstall then begin
     CreateCard;
-    Result := ShowCard('Uninstall Betterlink?', 'Your browsers stay as they are. Your settings and link history are kept in case you install it again.', 'Delete my settings and history too', 'Uninstall', 'Cancel');
+    Result := ShowCard(T('Uninstall Betterlink?'), T('Your browsers stay as they are. Your settings and link history are kept in case you install it again.'), T('Delete my settings and history too'), T('Uninstall'), T('Cancel'));
     DeletesData := IsTicked;
   end else if not UninstallSilent and not HighContrastActive then begin
     StartOwnUninstall;
@@ -185,10 +193,10 @@ begin
   Title := NewText(Page, ScaleX(Margin), ScaleY(102), 15, Ink);
   Title.Font.Name := FontName(True);
   Title.Font.Style := [fsBold];
-  Title.Caption := 'Uninstalling';
+  Title.Caption := T('Uninstalling');
   Text := NewText(Page, ScaleX(Margin), ScaleY(134), 10, Muted);
   Text.Font.Name := FontName(False);
-  Text.Caption := 'This takes a few seconds.';
+  Text.Caption := T('This takes a few seconds.');
   Page.BringToFront;
   UninstallProgressForm.Caption := ExpandConstant('{#AppName}');
   ColorTitleBar(UninstallProgressForm.Handle);
@@ -200,6 +208,6 @@ var
 begin
   if not IsRemoved or (Card = nil) then
     Exit;
-  if ShowCard('Betterlink is uninstalled', 'Choose which browser opens your links from now on in Windows Settings.', '', 'Choose a browser', 'Close') then
+  if ShowCard(T('Betterlink is uninstalled'), T('Choose which browser opens your links from now on in Windows Settings.'), '', T('Choose a browser'), T('Close')) then
     ShellExec('open', 'ms-settings:defaultapps', '', '', SW_SHOWNORMAL, ewNoWait, Ignored);
 end;

@@ -1,5 +1,6 @@
 //! Popup state and keyboard behaviour, independent of any window.
 
+use betterlink_core::i18n::{tr, tr_with};
 use std::collections::HashSet;
 
 use betterlink_core::{
@@ -7,6 +8,7 @@ use betterlink_core::{
     config::{ClickAction, Config, LinkApp, Rule, RuleKind},
     launch,
     rules::Target,
+    safelinks,
     spaces::Space,
     webapps, weburl,
 };
@@ -88,9 +90,9 @@ pub enum Button {
 impl Button {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Close => "Close",
-            Self::OpenAnyway => "Open anyway",
-            Self::Back => "Back",
+            Self::Close => tr("Close"),
+            Self::OpenAnyway => tr("Open anyway"),
+            Self::Back => tr("Back"),
         }
     }
 }
@@ -180,7 +182,7 @@ impl Model {
             .into_iter()
             .chain(browsers)
             .collect();
-        let host = weburl::host(&pending.url).unwrap_or_default();
+        let host = safelinks::site(&pending.url).unwrap_or_default();
         Self {
             visible: (0..items.len()).collect(),
             items,
@@ -204,7 +206,7 @@ impl Model {
             code: None,
             was_scanned: false,
             note: match pending.cause {
-                Cause::NoLink => "Copy a web address first, then try again.".into(),
+                Cause::NoLink => tr("Copy a web address first, then try again.").into(),
                 Cause::Switched => what_happens_in(space, config),
                 _ => String::new(),
             },
@@ -216,10 +218,12 @@ impl Model {
     pub fn blocked_by(self, rule: Option<&Rule>, config: &Config) -> Self {
         let note = match rule {
             Some(r) if !r.spaces.is_empty() => {
-                format!("Blocked while {} is on", config.active_space().name)
+                tr_with("Blocked while {0} is on", &[&config.active_space().name])
             }
-            Some(r) if r.schedule.is_some() => "Blocked at this time by one of your rules".into(),
-            _ => "Blocked by one of your rules".into(),
+            Some(r) if r.schedule.is_some() => {
+                tr("Blocked at this time by one of your rules").into()
+            }
+            _ => tr("Blocked by one of your rules").into(),
         };
         Self { note, ..self }
     }
@@ -502,9 +506,9 @@ fn what_happens_in(space: &Space, config: &Config) -> String {
     match config.click_action_in(space) {
         ClickAction::Rules => {
             let default = config.default_browser_in(space);
-            format!("Default browser: {}", config.label(default))
+            tr_with("Default browser: {0}", &[&config.label(default)])
         }
-        _ => "Asks where to open links".into(),
+        _ => tr("Asks where to open links").into(),
     }
 }
 
@@ -547,7 +551,7 @@ fn app_items(url: &str, config: &Config, space: &Space) -> Vec<Item> {
             used.extend(shortcut);
             Item {
                 target: Target::App(key.to_owned()),
-                label: format!("Open in {}", app.name),
+                label: tr_with("Open in {0}", &[&app.name]),
                 shortcut,
                 icon: IconSource::of(app),
                 initial: initial(&app.name),

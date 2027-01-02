@@ -2,7 +2,7 @@
 async function load() {
   let state;
   try {
-    state = await send({ type: 'state', url: current.url });
+    state = await send({ type: 'state', url: current.url, container: containerOf(current) });
     // An older Betterlink does not know what this panel needs.
     if (!state.spaces) throw new Error('missing');
   } catch (error) {
@@ -23,7 +23,7 @@ async function load() {
   showSpaces(state);
   showChoices(state.choices, saved.here);
   wantsMove.checked = saved.move;
-  if (state.isPaused) say('Betterlink is paused, so your rules do nothing now.');
+  if (state.isPaused) say(t('Betterlink is paused, so your rules do nothing now.'));
   await showSwitches(saved);
   $('tabs').hidden = false;
   if (focused) document.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();

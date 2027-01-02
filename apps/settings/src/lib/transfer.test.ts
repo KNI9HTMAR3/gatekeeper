@@ -167,7 +167,7 @@ test('setup puts the favourite first and fits the popup', () => {
 });
 
 test('setup is for a first start only', () => {
-  const state = { stamp: '0', recovered: null, autostart: false, registered: false, is_default: false, is_taskbar_light: false, version: '', page: null, update: { checked_at: 0, version: null, notes: '', can_install: false } };
+  const state = { stamp: '0', recovered: null, autostart: false, registered: false, is_default: false, is_taskbar_light: false, version: '', page: null, rule: null, update: { checked_at: 0, version: null, notes: '', can_install: false } };
   const empty = config({ browsers: {}, rules: [] });
   expect(needsSetup({ ...state, config: empty })).toBe(true);
   expect(needsSetup({ ...state, config: empty, recovered: 'config.broken' })).toBe(false);

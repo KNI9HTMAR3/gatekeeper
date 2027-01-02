@@ -1,5 +1,6 @@
 <!-- A key that works in every program: select it, then press the new one. -->
 <script lang="ts">
+  import { t } from '../lib/i18n';
   import { onMount } from 'svelte';
   import { api } from '../lib/api';
   import { heldKeys, hotkeyOf, isUsable } from '../lib/hotkey';
@@ -13,7 +14,7 @@
   let problem = $state('');
   const shown = $derived(isListening ? held : value.split('+').filter(Boolean));
 
-  const cannotUse = (key: string) => `${key} is taken by another program or types a character`;
+  const cannotUse = (key: string) => t('{0} is taken by another program or types a character', key);
 
   onMount(async () => {
     const known = value;
@@ -34,12 +35,12 @@
     held = heldKeys(event);
     if (!key || event.repeat) return;
     if (!isUsable(key)) {
-      problem = 'Hold two of Ctrl, Alt and Shift with it';
+      problem = t('Hold two of Ctrl, Alt and Shift with it');
       return;
     }
     listen(false);
     if (key === other) {
-      problem = `Betterlink already uses ${key} for something else`;
+      problem = t('Betterlink already uses {0} for something else', key);
       return;
     }
     await store.attempt(async () => {
@@ -54,7 +55,7 @@
 <button
   type="button"
   class={['hover:bg-hover flex h-8 items-center gap-1 rounded-md px-2 font-medium transition-colors duration-100', isListening && 'bg-accent-soft']}
-  aria-label="{label}: {value || 'off'}"
+  aria-label="{label}: {value || t('Off')}"
   onclick={() => {
     problem = '';
     listen(true);
@@ -63,13 +64,13 @@
   onkeyup={(e) => isListening && (held = heldKeys(e))}
   onblur={() => listen(false)}
 >
-  {#each shown as key (key)}<kbd class="keycap w-auto! px-1.5">{key}</kbd>{:else}<span class="text-muted">{isListening ? 'Press the keys…' : 'Off'}</span>{/each}
+  {#each shown as key (key)}<kbd class="keycap w-auto! px-1.5">{key}</kbd>{:else}<span class="text-muted">{isListening ? t('Press the keys…') : t('Off')}</span>{/each}
 </button>
 {#if value}
   <button
     type="button"
     class="icon-btn"
-    aria-label="Turn off"
+    aria-label={t('Turn off')}
     onclick={() => {
       problem = '';
       onchange('');

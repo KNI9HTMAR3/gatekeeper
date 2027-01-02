@@ -4,13 +4,14 @@ const TITLE = api.runtime.getManifest().action.default_title;
 
 function titleFor(place) {
   if (!place) return TITLE;
-  return place.isBlocked ? 'Your rules block this website' : `Your rules open this page in ${place.name}`;
+  return place.isBlocked ? t('Your rules block this website') : t('Your rules open this page in {0}', place.name);
 }
 
-async function mark({ id: tabId, url }) {
+async function mark(tab) {
+  const { id: tabId, url } = tab;
   const { hint, alone } = await settings();
   const isWanted = hint && isWeb(url) && !isLeftAlone(url, alone);
-  const place = isWanted ? await ask({ type: 'belongs', url }).catch(() => null) : null;
+  const place = isWanted ? await ask({ type: 'belongs', url, container: containerOf(tab) }).catch(() => null) : null;
   // Nothing of its own lets the mark for a failure through.
   await api.action.setBadgeText({ tabId, text: place ? MARK : null });
   await api.action.setTitle({ tabId, title: titleFor(place) });

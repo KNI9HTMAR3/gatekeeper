@@ -3,10 +3,11 @@
 //! The address is fixed. A setup file only runs if it is signed with the key of
 //! this project, for the version it is offered as.
 
-mod http;
+pub(crate) mod http;
 mod release;
 mod signature;
 
+use crate::i18n::tr;
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, ErrorKind, Read},
@@ -49,15 +50,15 @@ const UNINSTALLER: &str = "unins000.exe";
 
 #[derive(Debug, thiserror::Error)]
 pub enum UpdateError {
-    #[error("GitHub could not be reached: {0}")]
+    #[error("{what}: {0}", what = tr("GitHub could not be reached"))]
     Offline(io::Error),
-    #[error("GitHub answered with error {0}")]
+    #[error("{what}: {0}", what = tr("GitHub answered with an error"))]
     Status(u32),
-    #[error("the newest release cannot be used: {0}")]
+    #[error("{what}: {0}", what = tr("The newest version cannot be used"))]
     Unusable(String),
-    #[error("the downloaded file does not have a valid signature")]
+    #[error("{}", tr("The downloaded file does not have a valid signature"))]
     NotSigned,
-    #[error("there is no newer version")]
+    #[error("{}", tr("There is no newer version"))]
     UpToDate,
     #[error(transparent)]
     Io(#[from] io::Error),

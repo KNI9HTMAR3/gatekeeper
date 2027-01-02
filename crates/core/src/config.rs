@@ -3,6 +3,7 @@
 //! Parsing is deliberately lenient: one bad value falls back to its default
 //! instead of discarding the whole file, and unknown fields survive a round trip.
 
+use crate::i18n::tr;
 use std::{
     fs::{self, File, OpenOptions},
     hash::{DefaultHasher, Hash, Hasher},
@@ -22,6 +23,8 @@ mod rule;
 pub use rule::{Rule, RuleKind};
 
 pub const CONFIG_VERSION: u32 = 2;
+/// Argument of the settings window, followed by the id of a rule to edit.
+pub const RULE_FLAG: &str = "--rule=";
 pub const DEFAULT_HISTORY_LIMIT: u32 = 10_000;
 const DEFAULT_COPIED_LINK_KEY: &str = "Ctrl+Alt+G";
 /// Value the Python app stored in `browser` for protocol rules.
@@ -32,11 +35,11 @@ const REPLACE_RETRY_DELAY: Duration = Duration::from_millis(20);
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
-    #[error("configuration file does not exist")]
+    #[error("{}", tr("The settings file does not exist"))]
     Missing,
-    #[error("configuration is not valid: {0}")]
+    #[error("{what}: {0}", what = tr("The settings file is not valid"))]
     Corrupt(String),
-    #[error("configuration changed on disk since it was loaded")]
+    #[error("{}", tr("The settings were changed by something else"))]
     Conflict,
     #[error(transparent)]
     Io(#[from] io::Error),
@@ -85,6 +88,9 @@ pub struct Browser {
     pub family: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub display_name: String,
+    /// Opens in this container of Firefox. See `crate::containers`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub container: String,
     #[serde(flatten)]
     pub extra: Map<String, Value>,
 }
@@ -139,6 +145,48 @@ impl Default for StripParams {
             params: ["utm_*", "fbclid", "gclid", "msclkid", "mc_eid", "igshid"]
                 .map(String::from)
                 .to_vec(),
+        }
+    }
+}
+
+/// Looking up where short links lead. See `crate::shortlink`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ShortLinks {
+    /// Off at first, because the service behind the link is asked.
+    #[serde(deserialize_with = "lenient")]
+    pub enabled: bool,
+    #[serde(deserialize_with = "lenient_list")]
+    pub sites: Vec<String>,
+}
+
+impl Default for ShortLinks {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            sites: [
+                "aka.ms",
+                "amzn.to",
+                "bit.ly",
+                "buff.ly",
+                "cutt.ly",
+                "dub.sh",
+                "fb.me",
+                "goo.gl",
+                "is.gd",
+                "lnkd.in",
+                "ow.ly",
+                "rb.gy",
+                "rebrand.ly",
+                "s.id",
+                "t.co",
+                "t.ly",
+                "tiny.cc",
+                "tinyurl.com",
+                "v.gd",
+            ]
+            .map(String::from)
+            .to_vec(),
         }
     }
 }
@@ -216,6 +264,9 @@ pub struct Config {
     pub copied_link_key: String,
     #[serde(deserialize_with = "lenient")]
     pub theme: Theme,
+    /// Code of one of `crate::i18n`, or empty for the language of Windows.
+    #[serde(deserialize_with = "lenient")]
+    pub language: String,
     #[serde(deserialize_with = "lenient")]
     pub updates: Updates,
     #[serde(deserialize_with = "lenient")]
@@ -224,6 +275,11 @@ pub struct Config {
     pub strip_params: StripParams,
     #[serde(deserialize_with = "lenient")]
     pub skip_redirects: bool,
+    #[serde(deserialize_with = "lenient")]
+    pub short_links: ShortLinks,
+    /// Say for a moment which rule opened a link, and where.
+    #[serde(deserialize_with = "lenient_true")]
+    pub notices: bool,
     #[serde(deserialize_with = "lenient")]
     pub history: HistorySettings,
     #[serde(flatten)]
@@ -254,10 +310,13 @@ impl Default for Config {
             keybind_click_action: ClickAction::PopupOnly,
             copied_link_key: DEFAULT_COPIED_LINK_KEY.into(),
             theme: Theme::default(),
+            language: String::new(),
             updates: Updates::default(),
             paused: false,
             strip_params: StripParams::default(),
             skip_redirects: false,
+            short_links: ShortLinks::default(),
+            notices: true,
             history: HistorySettings::default(),
             extra: Map::new(),
         }
@@ -423,7 +482,7 @@ fn is_preserved(old: &Value, new: &Value) -> bool {
 }
 
 /// `chrome_profile_1` -> `Chrome Profile 1`, leaving deliberate casing alone.
-fn prettify(key: &str) -> String {
+pub fn prettify(key: &str) -> String {
     let spaced = key.replace('_', " ");
     if spaced.chars().any(char::is_uppercase) {
         return spaced;

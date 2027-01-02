@@ -3,6 +3,7 @@
 mod code;
 mod layout;
 mod model;
+pub mod notice;
 mod render;
 mod window;
 
@@ -14,6 +15,7 @@ use std::{
 };
 
 use betterlink_core::{config::Config, launch, log, rules::Target};
+pub use model::IconSource;
 pub use window::is_shown_by_any;
 use windows::{
     core::{w, Result, BOOL},
@@ -51,7 +53,7 @@ use windows::{
 
 use self::{
     layout::{Area, Hit, Layout, WIDTH},
-    model::{Face, IconSource, Key, Model, Outcome},
+    model::{Face, Key, Model, Outcome},
     render::{load_icons, palette, to_px, IconKey, LoadedIcons, Palette, Renderer, View},
     window::{monitor_at, set_attribute, take_focus},
 };
@@ -287,7 +289,7 @@ pub fn take_all() -> Vec<Pending> {
 fn model_of(pending: &Pending, active: &Active, queued: usize) -> Model {
     let config = &active.config;
     let model = Model::new(pending, config, queued);
-    let source = pending.request.source_app.as_deref();
+    let source = pending.request.source();
     let decision = active.rules.evaluate(&pending.url, source, config);
     match &decision.target {
         _ if pending.cause == Cause::Blocked => {

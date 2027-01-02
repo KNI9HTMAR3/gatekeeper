@@ -1,10 +1,11 @@
 /** Times at which a rule applies or a space turns on. Decides like `schedule.rs` in the core crate. */
+import { t } from './i18n';
 import { formatDate } from './logic';
 import type { Schedule } from './types';
 
-export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+export const DAYS = [t('Mon'), t('Tue'), t('Wed'), t('Thu'), t('Fri'), t('Sat'), t('Sun')];
 export const WORK_HOURS: Schedule = { days: [1, 2, 3, 4, 5], from: '09:00', to: '17:00' };
-const KNOWN_DAYS: Record<string, string> = { '1,2,3,4,5': 'Mon to Fri', '6,7': 'Sat and Sun', '1,2,3,4,5,6,7': 'Every day' };
+const KNOWN_DAYS: Record<string, string> = { '1,2,3,4,5': t('Mon to Fri'), '6,7': t('Sat and Sun'), '1,2,3,4,5,6,7': t('Every day') };
 
 const DAY = 24 * 60;
 const MS_PER_MINUTE = 60_000;
@@ -80,11 +81,11 @@ export function nextChange(schedule: Schedule, after: number): number | null {
 
 /** Why it can never be on, in words, or an empty string. */
 export function scheduleProblem({ days, from, to, first_day, last_day }: Schedule): string {
-  if (minutes(from) === null || minutes(to) === null) return 'Enter when it starts and ends';
-  if (!days.some((d) => d >= 1 && d <= 7)) return 'Choose at least one day';
+  if (minutes(from) === null || minutes(to) === null) return t('Enter when it starts and ends');
+  if (!days.some((d) => d >= 1 && d <= 7)) return t('Choose at least one day');
   const [first, last] = [first_day && readDay(first_day), last_day && readDay(last_day)];
-  if (first === null || last === null) return 'Enter a valid date';
-  return first && last && first > last ? 'The last day is before the first' : '';
+  if (first === null || last === null) return t('Enter a valid date');
+  return first && last && first > last ? t('The last day is before the first') : '';
 }
 
 /** Without dates that are not set, as the core crate writes it. */
@@ -97,10 +98,10 @@ export function describeSchedule(schedule: Schedule, formatTime = (time: string)
   const { days, from, to, first_day = '', last_day = '' } = schedule;
   const sorted = [...new Set(days)].sort((a, b) => a - b);
   const names = KNOWN_DAYS[sorted.join()] ?? sorted.map((d) => DAYS[d - 1]).join(', ');
-  const time = from === to ? 'all day' : `${formatTime(from)} to ${formatTime(to)}`;
+  const time = from === to ? t('all day') : t('{0} to {1}', formatTime(from), formatTime(to));
   const dates =
     first_day && first_day === last_day
-      ? `only on ${formatDay(first_day)}`
-      : [first_day && `from ${formatDay(first_day)}`, last_day && `until ${formatDay(last_day)}`].filter(Boolean).join(' ');
+      ? t('only on {0}', formatDay(first_day))
+      : [first_day && t('from {0}', formatDay(first_day)), last_day && t('until {0}', formatDay(last_day))].filter(Boolean).join(' ');
   return [names, time, dates].filter(Boolean).join(', ');
 }

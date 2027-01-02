@@ -1,6 +1,7 @@
 //! Looks for newer versions and installs them, each in a short-lived process of
 //! its own. The daemon only decides when, so that it stays small.
 
+use betterlink_core::i18n::{tr, tr_with};
 use std::{
     io,
     os::windows::process::CommandExt,
@@ -66,8 +67,8 @@ pub fn news(config: &Config) -> Option<(String, String)> {
             ..s
         });
         if is_updated && config.updates == Updates::Auto {
-            let title = format!("Betterlink was updated to {}", update::CURRENT);
-            return Some((title, "Click to see what is new.".into()));
+            let title = tr_with("Betterlink was updated to {0}", &[&update::CURRENT]);
+            return Some((title, tr("Click to see what is new.").into()));
         }
     }
     let version = state.newer()?.version.clone();
@@ -75,12 +76,12 @@ pub fn news(config: &Config) -> Option<(String, String)> {
     if config.updates == Updates::Off || installs_itself || state.announced == version {
         return None;
     }
-    let title = format!("Betterlink {version} is available");
+    let title = tr_with("Betterlink {0} is available", &[&version]);
     remember(|s| update::State {
         announced: version,
         ..s
     });
-    Some((title, "Click to see what is new and to update.".into()))
+    Some((title, tr("Click to see what is new and to update.").into()))
 }
 
 /// The version the tray menu offers.
@@ -144,7 +145,10 @@ pub fn check() -> Result<bool, Box<dyn std::error::Error>> {
 pub fn install() -> Outcome {
     let result = install_downloaded();
     if let Err(e) = &result {
-        sys::alert(&format!("The update could not be installed.\n\n{e}"));
+        sys::alert(&format!(
+            "{}\n\n{e}",
+            tr("The update could not be installed.")
+        ));
     }
     result
 }
@@ -153,7 +157,7 @@ fn install_downloaded() -> Outcome {
     let deadline = Instant::now() + CLOSE_TIMEOUT;
     while sys::is_settings_open() {
         if Instant::now() > deadline {
-            return Err("the settings window is still open".into());
+            return Err(tr("The settings window is still open").into());
         }
         std::thread::sleep(POLL);
     }

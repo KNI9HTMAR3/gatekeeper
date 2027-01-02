@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /** Taking over settings from a file. The file may come from anyone. */
 import { brandOf, cleanRule, prettify, uniqueKey } from './logic';
 import { activeSpace, allSpaces, HOME, isFull, settingsIn, withOwn } from './spaces';
@@ -78,8 +79,8 @@ function ownApp(own: Config, key: string, app: LinkApp): string | undefined {
 
 /** An app also decides which links it gets, so that is part of what is shown. */
 function appDetail(app: LinkApp): string {
-  const sites = visible(app.sites.join(', ')) || 'no sites';
-  return `${opens(app)}\n${app.always ? 'Always opens' : 'Offered for'}: ${sites}`;
+  const sites = visible(app.sites.join(', ')) || t('no sites');
+  return `${opens(app)}\n${app.always ? t('Always opens') : t('Offered for')}: ${sites}`;
 }
 
 /** Exactly what Betterlink would set up by itself, or less. */
@@ -111,7 +112,7 @@ export function programsIn(own: Config, { config, missing }: Incoming, found: Fo
   const known = new Set(own.rules.map(addressOf));
   const addresses = [...new Set(config.rules.map(addressOf))]
     .filter((address) => address && !known.has(address))
-    .map((address) => entry(`address:${address}`, 'Rule that opens an app', visible(address), found.apps.some((d) => d.app.link?.split('{')[0] === address)));
+    .map((address) => entry(`address:${address}`, t('Rule that opens an app'), visible(address), found.apps.some((d) => d.app.link?.split('{')[0] === address)));
   return [...browsers, ...apps, ...addresses];
 }
 
@@ -181,8 +182,11 @@ function preferences(own: Config, theirs: Config, browsers: Keys, apps: Keys): C
     copied_link_key: theirs.copied_link_key,
     next_space_key: theirs.next_space_key,
     theme: theirs.theme,
+    language: theirs.language,
     skip_redirects: theirs.skip_redirects,
     strip_params: theirs.strip_params,
+    short_links: theirs.short_links,
+    notices: theirs.notices,
   };
 }
 

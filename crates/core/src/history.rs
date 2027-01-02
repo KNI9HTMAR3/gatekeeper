@@ -1,5 +1,6 @@
 //! SQLite history store.
 
+use crate::i18n::tr;
 use std::{io, path::Path, time::Duration};
 
 use rusqlite::{params, Connection, OpenFlags, TransactionBehavior};
@@ -29,7 +30,10 @@ pub enum HistoryError {
     Sql(#[from] rusqlite::Error),
     #[error(transparent)]
     Io(#[from] io::Error),
-    #[error("the links were deleted, but another program still holds the history log")]
+    #[error(
+        "{}",
+        tr("The links were deleted, but another program still holds the history log")
+    )]
     Busy,
     #[error("old history is not valid: {0}")]
     Legacy(#[from] serde_json::Error),

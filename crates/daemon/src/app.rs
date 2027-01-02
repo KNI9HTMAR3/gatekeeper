@@ -1,5 +1,6 @@
 //! Routing state shared between the pipe, watcher and UI threads.
 
+use betterlink_core::i18n::{self, tr, tr_with};
 use std::{
     sync::{Arc, Mutex, PoisonError, RwLock},
     time::Duration,
@@ -11,12 +12,14 @@ use betterlink_core::{
     launch, log, paths,
     route::{self, Action, Request, Wish, CHOSEN_BY_HAND},
     rules::{CompiledRules, Decision, Target},
+    shortlink,
     spool::Entry,
     sys, weburl,
 };
 
 use crate::{
     history::HistoryWriter,
+    popup::IconSource,
     work::{Busy, Inbox, Work},
 };
 
@@ -79,13 +82,73 @@ impl Pending {
     }
 }
 
+/// What a rule opened, as the notice says it.
+pub struct Opened {
+    /// With where it was clicked.
+    pub request: Request,
+    pub rule: String,
+    pub title: String,
+    pub detail: String,
+    pub icon: IconSource,
+    pub initial: char,
+}
+
+impl Opened {
+    /// `None` if no rule decided, or if it is nobody's business.
+    fn new(target: &str, decision: &Decision, config: &Config, request: Request) -> Option<Self> {
+        let rule = config.rules.get(decision.rule?)?;
+        if decision.is_private {
+            return None;
+        }
+        let (name, icon) = match (config.browsers.get(target), config.apps.get(target)) {
+            (_, Some(app)) if matches!(decision.target, Target::App(_)) => {
+                (app.name.clone(), IconSource::of(app))
+            }
+            (Some(browser), _) => {
+                let icon = IconSource::Program(browser.command.clone());
+                (config.label(target), icon)
+            }
+            _ => (
+                tr("another app").into(),
+                IconSource::Link(target.to_owned()),
+            ),
+        };
+        Some(Self {
+            request,
+            rule: rule.id.clone(),
+            title: tr_with("Opened in {0}", &[&name]),
+            detail: tr_with("Your rule for {0}", &[&rule.condition()]),
+            icon,
+            initial: name.chars().next().unwrap_or('?'),
+        })
+    }
+}
+
+/// A short link becomes the one it leads to, if the settings say so. Takes a
+/// moment, so not for the thread with the windows.
+fn with_real_address(request: Request, active: &Active) -> Request {
+    let (config, source) = (&active.config, request.source());
+    let goes_by_rules = matches!(request.wish, None | Some(Wish::Rules));
+    let decision = || active.rules.evaluate(&request.url, source, config);
+    // A blocked service must not be asked.
+    if config.paused || !goes_by_rules || decision().target == Target::Block {
+        return request;
+    }
+    match shortlink::expand(&request.url, &config.short_links) {
+        Some(url) => Request { url, ..request },
+        None => request,
+    }
+}
+
 pub struct App {
     active: RwLock<Arc<Active>>,
     history: HistoryWriter,
     work: Arc<Work>,
-    /// The last link that was opened and the app it came from. Never a private
+    /// The last link that was opened, and where it was clicked. Never a private
     /// one, and never written down.
-    last: Mutex<Option<(String, Option<String>)>>,
+    last: Mutex<Option<Request>>,
+    /// What a rule opened just now, until the notice shows it.
+    opened: Mutex<Option<Opened>>,
     pub inbox: Inbox,
 }
 
@@ -111,6 +174,7 @@ impl App {
             history,
             work: Arc::default(),
             last: Mutex::default(),
+            opened: Mutex::default(),
             inbox: Inbox::new(),
         }
     }
@@ -144,7 +208,7 @@ impl App {
             ..pending.clone()
         };
         let active = self.active_for(&moved);
-        let source = moved.request.source_app.as_deref();
+        let source = moved.request.source();
         let decision = active.rules.evaluate(&moved.url, source, &active.config);
         let cause = match (decision.target, origin) {
             (Target::Block, _) if !active.config.paused => Cause::Blocked,
@@ -170,6 +234,7 @@ impl App {
 
     fn set_active(&self, config: Config) {
         self.history.set_limit(config.history.max_entries);
+        i18n::use_language(&config.language);
         let next = Arc::new(Active::new(config));
         *self.active.write().unwrap_or_else(PoisonError::into_inner) = next;
     }
@@ -206,6 +271,7 @@ impl App {
     /// Route a click. Returns it if the popup has to decide.
     pub fn handle(&self, request: Request) -> Option<Pending> {
         let active = self.active();
+        let request = with_real_address(request, &active);
         match route::decide(&request, &active.config, &active.rules) {
             Action::Reject => log::write("rejected a URL with a scheme that is not allowed"),
             Action::Popup { url, fallback } => {
@@ -233,7 +299,19 @@ impl App {
                 url,
                 decision,
                 reason,
-            } => self.open(&url, &request, &decision, &reason, &active.config),
+            } => {
+                let target = self.open(&url, &request, &decision, &reason, &active.config);
+                let is_told = active.config.notices && request.wish.is_none();
+                let opened = target.filter(|_| is_told).and_then(|target| {
+                    Opened::new(
+                        &target,
+                        &decision,
+                        &active.config,
+                        Request { url, ..request },
+                    )
+                });
+                *self.opened() = opened;
+            }
         }
         None
     }
@@ -245,7 +323,19 @@ impl App {
         }
     }
 
-    fn last(&self) -> std::sync::MutexGuard<'_, Option<(String, Option<String>)>> {
+    fn opened(&self) -> std::sync::MutexGuard<'_, Option<Opened>> {
+        self.opened.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn has_opened(&self) -> bool {
+        self.opened().is_some()
+    }
+
+    pub fn take_opened(&self) -> Option<Opened> {
+        self.opened().take()
+    }
+
+    fn last(&self) -> std::sync::MutexGuard<'_, Option<Request>> {
         self.last.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -255,25 +345,31 @@ impl App {
 
     /// The last link once more, to open it somewhere else.
     pub fn last_again(&self) -> Option<Pending> {
-        let (url, source_app) = self.last().clone()?;
-        let cause = self.again(&url, source_app.as_deref());
+        let last = self.last().clone()?;
+        Some(self.once_more(last))
+    }
+
+    /// A link that was opened already, to open it somewhere else.
+    pub fn once_more(&self, last: Request) -> Pending {
+        let cause = self.again(&last);
         let request = Request {
-            source_app,
             cursor: sys::cursor(),
-            ..Request::default()
+            ..last
         };
-        Some(Pending {
+        Pending {
+            url: request.url.clone(),
             request,
-            url,
             cause,
             space: None,
-        })
+        }
     }
 
     /// Rules may keep the user from opening a link again, too.
-    fn again(&self, url: &str, source_app: Option<&str>) -> Cause {
+    fn again(&self, link: &Request) -> Cause {
         let active = self.active();
-        let decision = active.rules.evaluate(url, source_app, &active.config);
+        let decision = active
+            .rules
+            .evaluate(&link.url, link.source(), &active.config);
         match decision.target {
             Target::Block if !active.config.paused => Cause::Blocked,
             _ => Cause::Again,
@@ -299,10 +395,11 @@ impl App {
             true => link,
             false => route::cleaned(&link, &active.config),
         };
-        let cause = self.again(&url, None);
+        let request = Request { url, ..request };
+        let cause = self.again(&request);
         Pending {
+            url: request.url.clone(),
             request,
-            url,
             cause,
             space: None,
         }
@@ -310,8 +407,8 @@ impl App {
 
     pub fn open_by_rules(&self, pending: &Pending) {
         let active = self.active_for(pending);
-        let app = pending.request.source_app.as_deref();
-        let action = route::apply_rules(pending.url.clone(), app, &active.config, &active.rules);
+        let source = pending.request.source();
+        let action = route::apply_rules(pending.url.clone(), source, &active.config, &active.rules);
         self.carry_out(action, pending, &active.config);
     }
 
@@ -327,10 +424,10 @@ impl App {
             return false;
         }
         let active = self.active_for(pending);
-        let app = pending.request.source_app.as_deref();
-        let decision = active
-            .rules
-            .evaluate_unblocked(&pending.url, app, &active.config);
+        let decision =
+            active
+                .rules
+                .evaluate_unblocked(&pending.url, pending.request.source(), &active.config);
         decision.target == Target::Ask
     }
 
@@ -378,13 +475,14 @@ impl App {
         };
         if let Err(e) = launch::open_private(browser, &pending.url) {
             log::write(&format!("could not open a private window: {e}"));
-            let text = format!("No private window could be opened.\n\n{e}");
+            let text = format!("{}\n\n{e}", tr("No private window could be opened."));
             std::thread::spawn(move || sys::alert(&text));
             return;
         }
         *self.last() = None;
     }
 
+    /// Returns the key of what opened it.
     fn open(
         &self,
         url: &str,
@@ -392,11 +490,19 @@ impl App {
         decision: &Decision,
         reason: &str,
         config: &Config,
-    ) {
+    ) -> Option<String> {
         match launch::execute(url, decision, config) {
-            Ok(_) if decision.is_private => *self.last() = None,
+            Ok(target) if decision.is_private => {
+                *self.last() = None;
+                Some(target)
+            }
             Ok(target) => {
-                *self.last() = Some((url.to_owned(), request.source_app.clone()));
+                *self.last() = Some(Request {
+                    url: url.to_owned(),
+                    source_app: request.source_app.clone(),
+                    source_title: request.source_title.clone(),
+                    ..Request::default()
+                });
                 if config.history.enabled {
                     let app = request.source_app.as_deref();
                     self.history.add(
@@ -405,12 +511,14 @@ impl App {
                             .by_rule(decision.rule_id(config)),
                     );
                 }
+                Some(target)
             }
             Err(e) => {
                 log::write(&format!("could not open a link: {e}"));
                 let text = format!("{}\n\n{e}", decision.failure());
                 // Off this thread: it may be the one running the popup.
                 std::thread::spawn(move || sys::alert(&text));
+                None
             }
         }
     }
@@ -432,5 +540,44 @@ impl App {
             log::write("exiting although a link is still being opened");
         }
         self.history.finish();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use betterlink_core::i18n;
+
+    const CONFIG: &str = r#"{"version": 2,
+        "browsers": {"work": {"name": "Work", "command": "C:\\b.exe"}},
+        "rules": [{"id": "r1", "type": "domain", "match": "example.com", "target": "work"}]}"#;
+
+    fn opened(rule: Option<usize>, is_private: bool, target: &str) -> Option<Opened> {
+        let config = Config::parse(CONFIG).unwrap();
+        let decision = Decision {
+            target: Target::Browser(target.into()),
+            rule,
+            is_private,
+        };
+        let request = Request {
+            url: "https://example.com/".into(),
+            ..Request::default()
+        };
+        i18n::in_language("en", || Opened::new(target, &decision, &config, request))
+    }
+
+    #[test]
+    fn a_notice_names_the_browser_and_the_rule() {
+        let opened = opened(Some(0), false, "work").unwrap();
+        assert_eq!(opened.title, "Opened in Work");
+        assert_eq!(opened.rule, "r1");
+        assert!(opened.detail.contains("example.com"));
+    }
+
+    #[test]
+    fn no_notice_without_a_rule_or_for_private_windows() {
+        assert!(opened(None, false, "work").is_none());
+        assert!(opened(Some(9), false, "work").is_none());
+        assert!(opened(Some(0), true, "work").is_none());
     }
 }

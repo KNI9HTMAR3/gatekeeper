@@ -2,7 +2,9 @@
 //! rendering: at this size it is fast and keeps the GPU driver out of memory.
 
 mod faces;
+mod notice;
 
+use betterlink_core::i18n::{tr, tr_with};
 use std::collections::HashMap;
 
 use betterlink_core::{
@@ -109,17 +111,22 @@ const LIGHT: Palette = Palette {
 
 /// The colours of a theme, with that of the space shown.
 pub fn palette(theme: Theme, model: &Model) -> Palette {
-    let palette = match theme {
+    let palette = plain(theme);
+    palette.with_accent(model.accent().unwrap_or(palette.accent))
+}
+
+pub fn plain(theme: Theme) -> Palette {
+    match theme {
         Theme::Dark => DARK,
         Theme::Light => LIGHT,
-    };
-    Palette {
-        accent: model.accent().unwrap_or(palette.accent),
-        ..palette
     }
 }
 
 impl Palette {
+    pub fn with_accent(self, accent: u32) -> Self {
+        Self { accent, ..self }
+    }
+
     /// Border colour in the `0x00BBGGRR` form that DWM expects.
     pub fn border_colorref(&self) -> u32 {
         self.line.swap_bytes() >> 8
@@ -383,18 +390,51 @@ impl Renderer {
 
     /// Draw everything and copy it to `window_dc`, if given.
     pub fn paint(&mut self, window_dc: Option<HDC>, view: &View) -> Result<()> {
-        match self.try_paint(window_dc, view) {
+        let size = (WIDTH, view.layout.height());
+        self.compose(
+            window_dc,
+            size,
+            view.dpi,
+            view.colors,
+            |this| this.draw(view),
+            |this, dc| match view.model.face() {
+                Face::List => this.draw_icons(dc, view),
+                Face::Code => this.draw_code(dc, view),
+                Face::Note => {}
+            },
+        )
+    }
+
+    /// `draw` comes first, then `stamp` for what only GDI can draw. `size` is in
+    /// device-independent pixels.
+    fn compose(
+        &mut self,
+        window_dc: Option<HDC>,
+        size: (f32, f32),
+        dpi: u32,
+        colors: &Palette,
+        draw: impl Fn(&Self) -> Result<()>,
+        stamp: impl Fn(&Self, HDC),
+    ) -> Result<()> {
+        let size = (to_px(size.0, dpi), to_px(size.1, dpi));
+        match self.try_compose(window_dc, size, dpi, colors, &draw, &stamp) {
             Err(e) if e.code() == D2DERR_RECREATE_TARGET => {
                 (self.target, self.brush) = create_target()?;
-                self.try_paint(window_dc, view)
+                self.try_compose(window_dc, size, dpi, colors, &draw, &stamp)
             }
             result => result,
         }
     }
 
-    fn try_paint(&mut self, window_dc: Option<HDC>, view: &View) -> Result<()> {
-        let dpi = view.dpi;
-        let size = (to_px(WIDTH, dpi), to_px(view.layout.height(), dpi));
+    fn try_compose(
+        &mut self,
+        window_dc: Option<HDC>,
+        size: (i32, i32),
+        dpi: u32,
+        colors: &Palette,
+        draw: &impl Fn(&Self) -> Result<()>,
+        stamp: &impl Fn(&Self, HDC),
+    ) -> Result<()> {
         if self.canvas.as_ref().is_none_or(|c| c.size != size) {
             self.canvas = Some(Canvas::new(size)?);
         }
@@ -413,16 +453,12 @@ impl Renderer {
             self.target.BindDC(dc, &bounds)?;
             self.target.SetDpi(dpi as f32, dpi as f32);
             self.target.BeginDraw();
-            self.target.Clear(Some(&color(view.colors.background)));
-            let drawn = self.draw(view);
+            self.target.Clear(Some(&color(colors.background)));
+            let drawn = draw(self);
             // Always needed, or the target refuses all later drawing.
             self.target.EndDraw(None, None)?;
             drawn?;
-            match view.model.face() {
-                Face::List => self.draw_icons(dc, view),
-                Face::Code => self.draw_code(dc, view),
-                Face::Note => {}
-            }
+            stamp(self, dc);
             match window_dc {
                 Some(to) => BitBlt(to, 0, 0, size.0, size.1, Some(dc), 0, 0, SRCCOPY),
                 None => Ok(()),
@@ -450,9 +486,9 @@ impl Renderer {
         }
         if model.len() == 0 {
             let text = if model.filter.is_some() {
-                "No match"
+                tr("No match")
             } else {
-                "No browsers yet. Add some in Settings › Popup."
+                tr("No browsers yet. Add some in Settings › Popup.")
             };
             let area = layout.slot(0).inset(10.0, 0.0);
             self.text(text, &self.fonts.body, area, colors.muted)?;
@@ -477,7 +513,7 @@ impl Renderer {
         };
         if let Some(filter) = model.filter.as_ref().filter(|_| face == Face::List) {
             let (text, tint) = if filter.is_empty() {
-                ("Type to filter…".to_owned(), colors.muted)
+                (tr("Type to filter…").to_owned(), colors.muted)
             } else {
                 (format!("{filter}│"), colors.text)
             };
@@ -485,11 +521,11 @@ impl Renderer {
         }
         let area = line(8.0, 28.0);
         let title = if model.cause == Cause::NoLink {
-            "No link copied".to_owned()
+            tr("No link copied").to_owned()
         } else if model.cause == Cause::Switched {
             model.space.name.clone()
         } else if model.host.is_empty() {
-            "Open link".to_owned()
+            tr("Open link").to_owned()
         } else {
             let width = area.right - area.left;
             keep_end(&model.host, |s| {
@@ -504,7 +540,7 @@ impl Renderer {
         };
         let detail = match model.queued {
             0 => detail.clone(),
-            n => format!("{n} more waiting  {detail}"),
+            n => format!("{}  {detail}", tr_with("{0} more waiting", &[&n])),
         };
         self.text(&detail, &self.fonts.small, line(28.0, 44.0), colors.muted)
     }
@@ -512,9 +548,9 @@ impl Renderer {
     fn draw_header_chips(&self, view: &View) -> Result<()> {
         let (model, colors) = (view.model, view.colors);
         let copy = if view.is_copied {
-            "Copied"
+            tr("Copied")
         } else {
-            "Copy link"
+            tr("Copy link")
         };
         self.chip(copy, view.layout.copy_chip(), view.is_copied, true, colors)?;
         let is_code = model.face() == Face::Code;
@@ -578,15 +614,18 @@ impl Renderer {
     fn draw_footer(&self, model: &Model, layout: Layout, colors: &Palette) -> Result<()> {
         self.fill(layout.footer(), 0.0, colors.footer);
         let label = layout.footer_label();
-        self.text("Always for", &self.fonts.small, label, colors.muted)?;
-        for (which, text) in [(Remember::Domain, "this site"), (Remember::App, "this app")] {
+        self.text(tr("Always for"), &self.fonts.small, label, colors.muted)?;
+        for (which, text) in [
+            (Remember::Domain, tr("this site")),
+            (Remember::App, tr("this app")),
+        ] {
             let is_on = model.remember == which;
             let can = model.can_remember(which);
             self.chip(text, layout.chip(which), is_on, can, colors)?;
         }
         let private = layout.private_chip();
         self.chip(
-            "Private",
+            tr("Private"),
             private,
             model.is_private,
             model.has_private(),

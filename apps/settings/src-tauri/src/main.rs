@@ -4,6 +4,7 @@
 mod commands;
 mod taskbar;
 
+use betterlink_core::i18n::tr;
 use betterlink_core::{log, paths, sys, update};
 use tauri::{Emitter, Manager};
 
@@ -23,9 +24,13 @@ fn main() {
                 if args.iter().any(|a| a == update::SHOW_FLAG) {
                     let _ = window.emit("show-page", commands::ABOUT_PAGE);
                 }
+                if let Some(rule) = commands::wanted_rule(args.into_iter()) {
+                    let _ = window.emit("show-rule", rule);
+                }
             }
         }))
         .invoke_handler(tauri::generate_handler![
+            commands::language,
             commands::load_state,
             commands::save_config,
             commands::check_rules,
@@ -37,6 +42,7 @@ fn main() {
             commands::is_key_free,
             commands::is_key_useless,
             commands::open_apps,
+            commands::open_titles,
             commands::suggestions,
             commands::private_browsers,
             commands::history_days,
@@ -67,6 +73,6 @@ fn main() {
         .run(context);
     if let Err(e) = result {
         log::write(&format!("settings window failed: {e}"));
-        sys::alert(&format!("Settings could not be opened.\n\n{e}"));
+        sys::alert(&format!("{}\n\n{e}", tr("Settings could not be opened.")));
     }
 }

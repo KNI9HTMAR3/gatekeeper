@@ -60,11 +60,11 @@ WizardSizePercent=100
 WizardResizable=no
 Compression=lzma2/ultra64
 SolidCompression=yes
+; That of Windows, without a question.
+ShowLanguageDialog=no
 
-[Messages]
-ReadyLabel1=Betterlink opens each link in the right browser, profile or app.
-ReadyLabel2b=It installs for your user only. Your default browser changes only when you choose Betterlink in Windows Settings.
-FinishedLabel=Betterlink is installed. Open it to choose your browsers and to make it your default for links.
+; The languages and all texts, made by scripts\texts.mjs.
+#include "..\target\installer\texts.iss"
 
 [Files]
 Source: "logo-*.png"; Flags: dontcopy
@@ -96,7 +96,7 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\{#Daemon}"; Comment: "Link r
 Filename: "{app}\{#Daemon}"; Parameters: "--background"; Flags: nowait runasoriginaluser
 ; After an update that was started from the settings window.
 Filename: "{app}\{#Daemon}"; Parameters: "--updates"; Flags: nowait runasoriginaluser; Check: ShowsUpdates
-Filename: "{app}\{#Daemon}"; Description: "Open Betterlink"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#Daemon}"; Description: "{code:OpenCaption}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Left behind when a program was in use while scripts\install.ps1 updated it.
@@ -111,6 +111,14 @@ const
 
 var
   WasStopped, IsDone: Boolean;
+
+{ The text in the language of the setup. }
+#include "..\target\installer\texts.pas"
+
+function OpenCaption(Param: String): String;
+begin
+  Result := T('Open Betterlink');
+end;
 
 #include "window.iss"
 #include "uninstall.iss"
@@ -165,7 +173,7 @@ begin
   { Everything it opens, browsers included, would also run as administrator. }
   Result := not IsAdmin;
   if not Result then
-    Result := SuppressibleMsgBox('Setup was started as administrator. Betterlink installs for one user and should not run with those rights. Close this and start the setup normally.' + #13#10#13#10 + 'Continue anyway?', mbError, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+    Result := SuppressibleMsgBox(T('Setup was started as administrator. Betterlink installs for one user and should not run with those rights. Close this and start the setup normally.') + #13#10#13#10 + T('Continue anyway?'), mbError, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
 end;
 
 { Returns whether none is left running. }
@@ -230,7 +238,7 @@ begin
   Result := '';
   WasStopped := True;
   if not StopAll then
-    Result := 'Betterlink is still running. Right-click its icon in the notification area, choose Exit, and try again.';
+    Result := T('Betterlink is still running. Right-click its icon in the notification area, choose Exit, and try again.');
   if Result <> '' then
     ShowFailure(Result);
 end;
@@ -276,13 +284,13 @@ begin
     Exit;
   IsDone := True;
   if RunDaemon('--register') <> 0 then
-    SuppressibleMsgBox('Betterlink is installed, but could not be added to the browsers in Windows Settings. Run this setup again to retry.', mbError, MB_OK, IDOK)
+    SuppressibleMsgBox(T('Betterlink is installed, but could not be added to the browsers in Windows Settings. Run this setup again to retry.'), mbError, MB_OK, IDOK)
   else begin
     DeleteFormer(ExpandConstant('{app}'));
     DeleteFormerDir;
   end;
   if not HasWebView then
-    if SuppressibleMsgBox('The settings window needs Microsoft Edge WebView2, which is missing on this computer. Open Microsoft''s download page?', mbConfirmation, MB_YESNO, IDNO) = IDYES then
+    if SuppressibleMsgBox(T('The settings window needs Microsoft Edge WebView2, which is missing on this computer. Open Microsoft''s download page?'), mbConfirmation, MB_YESNO, IDNO) = IDYES then
       ShellExec('open', WebViewPage, '', '', SW_SHOWNORMAL, ewNoWait, Ignored);
 end;
 
@@ -317,7 +325,7 @@ begin
   else if UninstallSilent then
     Result := ExpandConstant('{param:REMOVEDATA|0}') = '1'
   else
-    Result := MsgBox('Also delete your Betterlink settings and link history?' + #13#10#13#10 + 'This cannot be undone. Choose No to keep them for a later installation.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
+    Result := MsgBox(T('Also delete your Betterlink settings and link history?') + #13#10#13#10 + T('This cannot be undone. Choose No to keep them for a later installation.'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
 procedure LeaveWindows;
@@ -326,17 +334,17 @@ var
 begin
   if not IsInstalled then begin
     { Without it links cannot be handed back, and would point at nothing. }
-    Tell('A part of Betterlink is missing, so it cannot be uninstalled safely. Run the Betterlink setup again, then uninstall.');
+    Tell(T('A part of Betterlink is missing, so it cannot be uninstalled safely. Run the Betterlink setup again, then uninstall.'));
     Abort;
   end;
   if RunDaemon('--stop') <> 0 then begin
-    Tell('Betterlink is still running. Right-click its icon in the notification area, choose Exit, and try again.');
+    Tell(T('Betterlink is still running. Right-click its icon in the notification area, choose Exit, and try again.'));
     Abort;
   end;
   { Before any file goes, so that links never point at a deleted program. }
   Code := RunDaemon('--unregister');
   if (Code <> 0) and (Code <> PreviousIsGone) then begin
-    Tell('Betterlink could not be removed from the browsers in Windows Settings, so nothing was uninstalled. Please try again.');
+    Tell(T('Betterlink could not be removed from the browsers in Windows Settings, so nothing was uninstalled. Please try again.'));
     StartAgain;
     Abort;
   end;

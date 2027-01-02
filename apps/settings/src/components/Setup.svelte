@@ -1,5 +1,6 @@
 <!-- First start: from nothing to links that open where they should. -->
 <script lang="ts">
+  import { t } from '../lib/i18n';
   import { onMount, tick, untrack } from 'svelte';
   import { api } from '../lib/api';
   import { loadIcons } from '../lib/programIcons.svelte';
@@ -15,7 +16,7 @@
   import SpaceLooks from './SpaceLooks.svelte';
   import Toggle from './Toggle.svelte';
 
-  const STEPS = ['Browsers', 'Spaces', 'Choosing', 'Windows'];
+  const STEPS = [t('Browsers'), t('Spaces'), t('Choosing'), 'Windows'];
   const MODIFIERS: { value: Modifier; label: string }[] = [
     { value: 'Shift', label: 'Shift' },
     { value: 'Ctrl', label: 'Ctrl' },
@@ -81,13 +82,13 @@
     store.draft = withAnswers(before, { picked: chosen, favourite: main?.key ?? '', modifier, isAlwaysAsking, home, others });
     await store.save();
     if (!store.isDirty) return go(3);
-    if (store.hasConflict) store.notify('Something else changed the settings just now. Try again.', true);
+    if (store.hasConflict) store.notify(t('Something else changed the settings just now. Try again.'), true);
     await store.discard();
   }
 </script>
 
 <div class="bg-surface border-line flex min-h-0 flex-1 border-t">
-  <ol class="border-line bg-bg w-52 shrink-0 border-r px-6 pt-14 max-[860px]:w-40 max-[860px]:px-4" aria-label="Setup steps">
+  <ol class="border-line bg-bg w-52 shrink-0 border-r px-6 pt-14 max-[860px]:w-40 max-[860px]:px-4" aria-label={t('Setup steps')}>
     {#each STEPS as name, i (name)}
       <li
         class={['flex h-10 items-center gap-3 font-medium', i === step ? 'text-text' : 'text-muted']}
@@ -111,14 +112,14 @@
       {#key step}
         <section class="step max-w-140">
           <h1 bind:this={heading} tabindex="-1" class="outline-none">
-            {['Which browsers do you use?', 'Name your first space', 'When should Betterlink ask?', 'Connect Betterlink to Windows'][step]}
+            {[t('Which browsers do you use?'), t('Name your first space'), t('When should Betterlink ask?'), t('Connect Betterlink to Windows')][step]}
           </h1>
           {#if step === 0}
-            <p class="text-muted mt-2 mb-6">Untick any you never use. Links go to your main browser unless a rule or you say otherwise.</p>
+            <p class="text-muted mt-2 mb-6">{t('Untick any you never use. Links go to your main browser unless a rule or you say otherwise.')}</p>
             {#if found === null}
-              <p class="text-muted" role="status">Looking for browsers…</p>
+              <p class="text-muted" role="status">{t('Looking for browsers…')}</p>
             {:else if found.length === 0}
-              <p>No browsers found. Skip the setup and add one by hand on the Browsers page.</p>
+              <p>{t('No browsers found. Skip the setup and add one by hand on the Browsers page.')}</p>
             {:else}
               <ul>
                 {#each found as d (d.key)}
@@ -141,10 +142,10 @@
                           name="main-browser"
                           class="sr-only"
                           checked={isMain}
-                          aria-label="{nameOf(d)} as main browser"
+                          aria-label={t('{0} as main browser', nameOf(d))}
                           onchange={() => (favourite = d.key)}
                         />
-                        {isMain ? 'Main browser' : 'Make main'}
+                        {isMain ? t('Main browser') : t('Make main')}
                       </label>
                     {/if}
                   </li>
@@ -152,9 +153,9 @@
               </ul>
             {/if}
           {:else if step === 1}
-            <p class="text-muted mt-2 mb-6">A space keeps its own browsers, rules and popup, for example for work. One is always on, and you can change all of this later.</p>
+            <p class="text-muted mt-2 mb-6">{t('A space keeps its own browsers, rules and popup, for example for work. One is always on, and you can change all of this later.')}</p>
             <div class="grid gap-4" style:--accent={colorOf(home.color, store.draft.theme)} style:--accent-soft="color-mix(in srgb, var(--accent) 13%, transparent)">
-              <label class="grid gap-1"><span class="font-medium">Name</span>
+              <label class="grid gap-1"><span class="font-medium">{t('Name')}</span>
                 <span class="flex max-w-80 gap-2.5">
                   <span class="bg-accent-soft text-accent grid size-10 shrink-0 place-items-center rounded-lg"><SpaceIcon icon={home.icon} size={18} /></span>
                   <input class="field h-10 min-w-0 flex-1" maxlength={MAX_NAME} spellcheck="false" aria-invalid={spaceError !== ''} value={home.name} oninput={(e) => {
@@ -165,9 +166,9 @@
               {#if spaceError}<p class="text-danger text-xs" role="alert">{spaceError}</p>{/if}
               <SpaceLooks icon={home.icon} color={home.color} onchange={(looks) => (home = { ...home, ...looks })} />
             </div>
-            <div role="group" aria-label="More spaces" class="border-line mt-6 border-t pt-5">
-              <p class="font-medium">Do you want more than one?</p>
-              <p class="text-muted mb-3 text-xs">Each starts with the same browsers. There is room for {MAX_SPACES}, which you can also add later.</p>
+            <div role="group" aria-label={t('More spaces')} class="border-line mt-6 border-t pt-5">
+              <p class="font-medium">{t('Do you want more than one?')}</p>
+              <p class="text-muted mb-3 text-xs">{t('Each starts with the same browsers. There is room for {0}, which you can also add later.', MAX_SPACES)}</p>
               <div class="flex flex-wrap gap-1.5">
                 {#each ready as space (space.name)}
                   {const isOn = $derived(wanted.includes(space.name))}
@@ -176,9 +177,9 @@
               </div>
             </div>
           {:else if step === 2}
-            <p class="text-muted mt-2 mb-6">A small popup at the cursor lets you pick a browser for one link.</p>
+            <p class="text-muted mt-2 mb-6">{t('A small popup at the cursor lets you pick a browser for one link.')}</p>
             <fieldset>
-              <legend class="sr-only">When to ask</legend>
+              <legend class="sr-only">{t('When to ask')}</legend>
               {#each [false, true] as always (always)}
                 <label class="border-line hover:bg-hover -mx-3 flex items-start gap-3 border-b px-3 py-4">
                   <input
@@ -189,11 +190,11 @@
                     onchange={() => (isAlwaysAsking = always)}
                   />
                   <span>
-                    <span class="block font-medium">{always ? 'For every link' : `Only while I hold ${modifier}`}</span>
+                    <span class="block font-medium">{always ? t('For every link') : t('Only while I hold {0}', modifier)}</span>
                     <span class="text-muted block text-xs">
                       {always
-                        ? 'You choose each time you click.'
-                        : `A plain click goes straight to ${main ? nameOf(main) : 'your main browser'}.`}
+                        ? t('You choose each time you click.')
+                        : t('A plain click goes straight to {0}.', main ? nameOf(main) : t('your main browser'))}
                     </span>
                   </span>
                 </label>
@@ -201,46 +202,46 @@
             </fieldset>
             {#if !isAlwaysAsking}
               <div class="mt-5 flex items-center justify-between">
-                <span class="font-medium">Key to hold</span>
-                <Segmented label="Key to hold" value={modifier} options={MODIFIERS} onchange={(key) => (modifier = key)} />
+                <span class="font-medium">{t('Key to hold')}</span>
+                <Segmented label={t('Key to hold')} value={modifier} options={MODIFIERS} onchange={(key) => (modifier = key)} />
               </div>
             {/if}
           {:else}
-            <p class="text-muted mt-2 mb-6">Windows only lets you make this choice yourself.</p>
+            <p class="text-muted mt-2 mb-6">{t('Windows only lets you make this choice yourself.')}</p>
             <div class="border-line flex min-h-16 items-center justify-between gap-6 border-b py-3">
               <div>
-                <p class="font-medium">Default browser</p>
+                <p class="font-medium">{t('Default browser')}</p>
                 <p class="text-muted text-xs" role="status">
                   {isConnected
-                    ? 'Done. Links from every program come here first.'
-                    : 'In the window that opens, choose Betterlink for HTTP and HTTPS, then come back.'}
+                    ? t('Done. Links from every program come here first.')
+                    : t('In the window that opens, choose Betterlink for HTTP and HTTPS, then come back.')}
                 </p>
               </div>
               {#if isConnected}
                 <span class="text-accent grid"><Icon name="check" size={20} /></span>
               {:else}
-                <button type="button" class="btn btn-primary" onclick={() => store.connect()}>Open Windows Settings</button>
+                <button type="button" class="btn btn-primary" onclick={() => store.connect()}>{t('Open Windows Settings')}</button>
               {/if}
             </div>
             <div class="border-line flex min-h-16 items-center justify-between gap-6 border-b py-3">
               <div>
-                <p class="font-medium">Start with Windows</p>
-                <p class="text-muted text-xs">Keeps the popup ready. Links work either way.</p>
+                <p class="font-medium">{t('Start with Windows')}</p>
+                <p class="text-muted text-xs">{t('Keeps the popup ready. Links work either way.')}</p>
               </div>
               <Toggle
                 checked={store.info?.autostart ?? false}
-                label="Start with Windows"
+                label={t('Start with Windows')}
                 onchange={(on) => store.setAutostart(on)}
               />
             </div>
             <div class="flex min-h-16 items-center justify-between gap-6 py-3">
               <div>
-                <p class="font-medium">Try it</p>
+                <p class="font-medium">{t('Try it')}</p>
                 <p class="text-muted text-xs">
-                  Opens example.com. {isAlwaysAsking ? 'The popup asks where.' : `Hold ${modifier} while you click to choose the browser.`}
+                  {isAlwaysAsking ? t('Opens example.com. The popup asks where.') : t('Opens example.com. Hold {0} while you click to choose the browser.', modifier)}
                 </p>
               </div>
-              <button type="button" class="btn" onclick={() => store.attempt(api.tryLink)}>Open a test link</button>
+              <button type="button" class="btn" onclick={() => store.attempt(api.tryLink)}>{t('Open a test link')}</button>
             </div>
           {/if}
         </section>
@@ -249,20 +250,20 @@
 
     <footer class="border-line flex items-center gap-2 border-t px-14 py-4 max-[860px]:px-8">
       {#if step < 3}
-        <button type="button" class="text-muted hover:text-text mr-auto rounded" onclick={() => store.finishSetup()}>Skip setup</button>
+        <button type="button" class="text-muted hover:text-text mr-auto rounded" onclick={() => store.finishSetup()}>{t('Skip setup')}</button>
       {:else}
-        <p class="text-muted mr-auto text-xs">Moving from another computer? Import your settings on the General page.</p>
+        <p class="text-muted mr-auto text-xs">{t('Moving from another computer? Import your settings on the General page.')}</p>
       {/if}
-      {#if step === 1 || step === 2}<button type="button" class="btn" onclick={() => go(step - 1)}>Back</button>{/if}
+      {#if step === 1 || step === 2}<button type="button" class="btn" onclick={() => go(step - 1)}>{t('Back')}</button>{/if}
       {#if step === 0}
-        <button type="button" class="btn btn-primary" disabled={chosen.length === 0} onclick={() => go(1)}>Continue</button>
+        <button type="button" class="btn btn-primary" disabled={chosen.length === 0} onclick={() => go(1)}>{t('Continue')}</button>
       {:else if step === 1}
-        <button type="button" class="btn btn-primary" onclick={finishSpaces}>Continue</button>
+        <button type="button" class="btn btn-primary" onclick={finishSpaces}>{t('Continue')}</button>
       {:else if step === 2}
-        <button type="button" class="btn btn-primary" disabled={isBusy} onclick={finishQuestions}>Continue</button>
+        <button type="button" class="btn btn-primary" disabled={isBusy} onclick={finishQuestions}>{t('Continue')}</button>
       {:else}
         <button type="button" class={['btn', isConnected && 'btn-primary']} onclick={() => store.finishSetup()}>
-          {isConnected ? 'Finish' : 'Finish later'}
+          {isConnected ? t('Finish') : t('Finish later')}
         </button>
       {/if}
     </footer>

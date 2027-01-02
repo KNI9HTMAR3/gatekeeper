@@ -5,6 +5,23 @@ that make sense to someone who only uses the app. Every version here is also a
 release on GitHub. Numbers in between were only tried out and never released:
 what they changed is listed with the release after them.
 
+## 0.15.0 (2027-01-02)
+
+- Betterlink speaks 13 languages and follows the language of Windows: English, German,
+  Spanish, French, Italian, Dutch, Polish, Brazilian Portuguese, Turkish, Russian,
+  Ukrainian, Japanese and Simplified Chinese. You can choose another one in the settings.
+- After a rule opens a link, a small notice says where. From there you can open the
+  link elsewhere or edit the rule. You can turn it off.
+- Rules see the real address behind Safe Links from Outlook and Teams. The browser
+  still opens the safe one.
+- Rules can also look at the title of the window you clicked in, for example to tell
+  two Slack workspaces apart.
+- Short links such as bit.ly: if you turn it on, rules see where they lead. It is off at
+  first, because it asks the shortening service.
+- Commands for scripts and launchers, such as betterlink open, and addresses that start
+  with betterlink://.
+- Firefox containers can be places for links. This needs the browser extension.
+
 ## 0.14.0 (2027-01-01)
 
 - A new name, Betterlink, and a new logo. Your settings, history and default

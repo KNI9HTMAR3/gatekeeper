@@ -1,0 +1,76 @@
+/* The menu and languages at the top, and the parts that only some pages have. */
+.get { display: grid; justify-items: center; margin-top: 1.75rem; }
+.prose .get { justify-items: start; margin-top: 3rem; }
+.button[hidden] { display: none; }
+button.button { border: 0; }
+
+.languages { position: relative; }
+.languages summary, .menu { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; background: none; border: 1px solid transparent; border-radius: 8px; color: var(--soft); list-style: none; cursor: pointer; }
+.languages summary::-webkit-details-marker { display: none; }
+.languages :is(summary:hover, [open] summary), .menu:hover, .menu[aria-expanded='true'] { border-color: var(--line); color: var(--text); }
+.languages ul { position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 5; width: max-content; padding: 0.4rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 44px -22px var(--shade); }
+.languages a { display: block; padding: 0.5rem 0.9rem 0.35rem; border-radius: 8px; text-decoration: none; }
+.languages a:hover { background: var(--tint); }
+.languages [aria-current] { color: var(--deep); font-weight: 650; }
+.top .menu { display: none; }
+
+.guides { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(1.5rem, 4vw, 3.5rem); width: 100%; max-width: 62rem; margin-top: 2rem; text-align: left; }
+.guides li { border-bottom: 1px solid var(--line); }
+.guides a { display: block; padding-block: 1.1rem 0.95rem; font-size: 1.125rem; font-weight: 650; line-height: 1.35; text-decoration: none; }
+.guides a:hover { color: var(--deep); }
+
+.changed a { white-space: nowrap; }
+
+.prose .intro { color: var(--soft); font-size: 1.2rem; line-height: 1.5; }
+.prose h1 { font-size: clamp(2.3rem, 1.6rem + 2.4vw, 3.4rem); }
+.prose time { margin-left: 0.5rem; color: var(--soft); font-size: 1rem; font-weight: 500; letter-spacing: 0; }
+.prose .guides { grid-template-columns: 1fr; gap: 0; margin-top: 1rem; padding: 0; list-style: none; }
+.prose ol { display: grid; gap: 1.1rem; margin-top: 2.25rem; counter-reset: step; }
+.prose ol li { position: relative; padding-left: 3.4rem; min-height: 2.25rem; padding-top: 0.25rem; counter-increment: step; }
+.prose ol li::before { content: counter(step); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding-top: 0.2rem; border: 1px solid var(--line); border-radius: 50%; font-weight: 700; }
+.recipe { display: flex; flex-wrap: wrap; gap: 0.75rem 2.25rem; margin-top: 2rem; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.recipe div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.recipe dt { color: var(--soft); }
+.recipe dd { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.35rem 0.75rem 0.25rem; background: color-mix(in srgb, var(--brand) 16%, var(--card)); border: 1px solid var(--brand); border-radius: 8px; font-weight: 650; line-height: 1.4; }
+.recipe dd.extra { padding: 0.2rem 0 0; background: none; border: 0; color: var(--soft); font-weight: 400; }
+.recipe img { width: 18px; height: 18px; margin-top: -2px; }
+
+.wide { max-width: 66rem; }
+.wide > :is(p, ul) { max-width: 44rem; }
+.scroll { margin-top: 2.5rem; overflow-x: auto; }
+table { width: 100%; min-width: 50rem; border-collapse: collapse; line-height: 1.35; }
+th, td { padding: 0.95rem 0.9rem 0.8rem; border-bottom: 1px solid var(--line); text-align: left; }
+td { color: var(--soft); }
+thead th { font-weight: 700; vertical-align: bottom; }
+tbody th { width: 30%; padding-left: 0; font-weight: 500; }
+td .icon { display: block; color: var(--deep); stroke-width: 2.25; }
+/* Our own column. */
+tr > :nth-child(2) { background: color-mix(in srgb, var(--brand) 9%, var(--card)); color: var(--text); }
+thead th:nth-child(2) { border-radius: 12px 12px 0 0; }
+tbody tr:last-child td:nth-child(2) { border-radius: 0 0 12px 12px; }
+
+@media (max-width: 70rem) {
+  .js .top { position: relative; z-index: 5; grid-template-columns: 1fr auto; }
+  .js .top .menu { display: grid; }
+  .js .top nav { position: absolute; inset: calc(100% - 0.5rem) 0 auto auto; display: none; gap: 0; width: min(18rem, 100%); padding: 0.5rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 44px -22px var(--shade); }
+  .js .top nav.open { display: grid; }
+  .js .top nav a { padding: 0.7rem 0.9rem 0.55rem; border-radius: 8px; color: var(--text); font-size: 1.0625rem; }
+  .js .top nav a:hover { background: var(--tint); }
+  /* Without scripts the links stay in a row of their own. */
+  :root:not(.js) .top { grid-template-columns: 1fr auto; }
+  :root:not(.js) .top nav { grid-row: 2; grid-column: 1 / -1; }
+}
+@media (max-width: 52rem) {
+  .guides { grid-template-columns: 1fr; }
+  .tools { gap: 0.35rem; }
+}
+
+/* Scripts that Overpass has no letters for, and words that need more room. */
+:lang(ja) body { font-family: Overpass, 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif; word-break: auto-phrase; }
+:lang(zh-Hans) body { font-family: Overpass, 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif; }
+:lang(ru) .top nav { gap: 1.1rem; }
+.get + .small, .small { text-wrap: balance; }
+:is(:lang(ja), :lang(tr)) main:not(.prose) h1 { max-width: 10em; margin-inline: auto; }
+
+.languages ul { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: auto; }
+@media (max-width: 30rem) { .languages ul { right: -87px; } }

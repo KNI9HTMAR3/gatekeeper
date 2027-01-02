@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { api, toFailure } from './api';
 import { needsSetup } from './setup';
 import { activeSpace, HOME, needsUnsaved, type Own, picking, removeSpace, settingsIn, withOwn } from './spaces';
@@ -18,6 +19,9 @@ interface Toast {
   text: string;
   isError: boolean;
 }
+
+/** What the window was asked to show was shown already. */
+const isReloaded = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload';
 
 /**
  * `saved` is what is on disk, `draft` what the user is editing. Both are only
@@ -83,6 +87,12 @@ class Store {
     }
   }
 
+  /** Opens the rule in its editor. */
+  editRule(id: string) {
+    this.page = 'rules';
+    this.shownRule = id;
+  }
+
   async load() {
     try {
       const info = await api.loadState();
@@ -90,11 +100,12 @@ class Store {
       this.draft = info.config;
       this.#heirs = [];
       if (!this.info && info.page) this.page = info.page;
+      if (!this.info && !isReloaded && info.rule) this.editRule(info.rule);
       if (!this.info) this.isSettingUp = needsSetup(info) && !localStorage.getItem(SETUP_KEY);
       this.info = info;
       this.loadError = '';
       if (info.recovered) {
-        this.notify(`Your settings file could not be read. It was kept as ${info.recovered}`, true);
+        this.notify(t('Your settings file could not be read. It was kept as {0}', info.recovered), true);
       }
     } catch (e) {
       const { message } = toFailure(e);
@@ -165,7 +176,7 @@ class Store {
     } catch (e) {
       const failure = toFailure(e);
       if (failure.kind === 'conflict') this.hasConflict = true;
-      else this.notify(`Not saved: ${failure.message}`, true);
+      else this.notify(t('Not saved: {0}', failure.message), true);
     } finally {
       this.isSaving = false;
     }
@@ -204,8 +215,8 @@ class Store {
     const isWaiting = this.#heirs.length > 0 || (this.#saved !== null && needsUnsaved(rule, this.draft, this.#saved));
     if (isWaiting) {
       this.patch(change(this.draft));
-      this.notify('This rule needs your other changes. Save to turn it on.');
-    } else if (await this.applyNow(change)) this.notify('Rule added');
+      this.notify(t('This rule needs your other changes. Save to turn it on.'));
+    } else if (await this.applyNow(change)) this.notify(t('Rule added'));
   }
 
   /**
@@ -247,6 +258,12 @@ class Store {
     return true;
   }
 
+  /** Every text changes, so the window starts afresh. */
+  async setLanguage(language: string) {
+    if (this.isDirty) return this.notify(t('Save or cancel your changes first.'), true);
+    if (await this.applyNow(() => ({ language }))) location.reload();
+  }
+
   /** Unlike the other settings, this one is not in the file and applies at once. */
   async setAutostart(enabled: boolean) {
     if ((await this.attempt(() => api.setAutostart(enabled))) && this.info) {
@@ -261,7 +278,7 @@ class Store {
     await this.attempt(async () => {
       const update = await api.checkUpdate();
       if (this.info) this.info = { ...this.info, update };
-      if (!update.version) this.notify('You have the newest version');
+      if (!update.version) this.notify(t('You have the newest version'));
     });
     this.updating = '';
   }
@@ -275,7 +292,7 @@ class Store {
       await api.downloadUpdate();
       // Something may have been edited meanwhile. Closing would lose it.
       if (this.isDirty || this.isSaving || document.querySelector('dialog[open]')) {
-        this.notify('The update is ready. Finish your changes, then choose Update now again.');
+        this.notify(t('The update is ready. Finish your changes, then choose Update now again.'));
       } else await api.installUpdate();
     });
     this.updating = '';
@@ -296,7 +313,7 @@ class Store {
     if (!info.recovered) return false;
     this.#accept(info.config, info.stamp);
     this.notify(
-      `Your settings file was damaged and is kept as ${info.recovered}. Save to restore what you see here.`,
+      t('Your settings file was damaged and is kept as {0}. Save to restore what you see here.', info.recovered),
       true,
     );
     return true;

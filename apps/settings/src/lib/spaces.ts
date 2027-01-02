@@ -1,3 +1,4 @@
+import { listed, t } from './i18n';
 /** Spaces: which one is on, and edits to them. Decides like `spaces.rs` in the core crate. */
 import looks from '../../../../assets/spaces.json';
 import { move } from './logic';
@@ -235,17 +236,17 @@ const PLAIN = /^[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200C\u200D]*$/u;
 /** What is wrong with a space, in words, or an empty string. */
 export function spaceProblem(space: Space, others: readonly Space[]): string {
   const name = space.name.trim();
-  if (!name) return 'Enter a name, such as Work';
-  if (!PLAIN.test(name)) return 'Use only letters and numbers';
-  if (name.length < MIN_NAME || name.length > MAX_NAME) return `Use ${MIN_NAME} to ${MAX_NAME} letters and numbers`;
-  if (others.some((s) => s.name.trim().toLowerCase() === name.toLowerCase())) return `There is already a space called ${name}`;
+  if (!name) return t('Enter a name, such as Work');
+  if (!PLAIN.test(name)) return t('Use only letters and numbers');
+  if (name.length < MIN_NAME || name.length > MAX_NAME) return t('Use {0} to {1} letters and numbers', MIN_NAME, MAX_NAME);
+  if (others.some((s) => s.name.trim().toLowerCase() === name.toLowerCase())) return t('There is already a space called {0}', name);
   return space.schedule ? scheduleProblem(space.schedule) : '';
 }
 
 /** The names of the spaces a rule is for. */
 export const spaceNames = (config: Config, ids: readonly string[] = []): string[] =>
-  ids.map((id) => spaceById(config, id)?.name ?? 'a deleted space');
+  ids.map((id) => spaceById(config, id)?.name ?? t('a deleted space'));
 
 /** `Work`, `Work or Gaming`, `Work, Home or Gaming`. */
 export const either = (names: readonly string[]): string =>
-  names.length < 2 ? names.join() : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+  listed(names, 'disjunction');

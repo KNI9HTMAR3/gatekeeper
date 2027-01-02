@@ -1,6 +1,7 @@
 //! Commands the UI may call. Anything slow is `async` so that it runs off the
 //! main thread and the window stays responsive.
 
+use betterlink_core::i18n::{self, tr, tr_with};
 use std::{path::PathBuf, process::Command};
 
 use base64::{prelude::BASE64_STANDARD, Engine};
@@ -8,6 +9,7 @@ use betterlink_core::{
     apps::{self, DetectedApp},
     bridge,
     config::{self, Browser, Config, ConfigError, LinkApp, Rule},
+    containers,
     detect::{self, Detected},
     history::{Day, Filter, History, HistoryError, Row},
     hotkey::{self, Hotkey, Purpose},
@@ -15,6 +17,7 @@ use betterlink_core::{
     registry::{command_for, Registry},
     route::{self, Action},
     rules::{CompiledRules, Target},
+    source::Source,
     spool,
     suggest::{self, Suggestion},
     sys,
@@ -84,6 +87,8 @@ pub struct State {
     is_taskbar_light: bool,
     /// Page to open with.
     page: Option<&'static str>,
+    /// Id of a rule to open.
+    rule: Option<String>,
 }
 
 /// What is known about newer versions.
@@ -114,6 +119,18 @@ fn sibling(name: &str) -> Reply<PathBuf> {
     Ok(exe.with_file_name(name))
 }
 
+/// The rule to edit, if the arguments name one.
+pub fn wanted_rule(mut args: impl Iterator<Item = String>) -> Option<String> {
+    args.find_map(|a| a.strip_prefix(config::RULE_FLAG).map(str::to_owned))
+}
+
+/// The code of the language for all texts.
+#[tauri::command]
+pub fn language() -> &'static str {
+    i18n::use_saved_language();
+    i18n::language()
+}
+
 #[tauri::command(async)]
 pub fn load_state() -> Reply<State> {
     let (snapshot, recovered) = config::load_or_recover(&paths::config_file())?;
@@ -134,6 +151,7 @@ pub fn load_state() -> Reply<State> {
         page: std::env::args()
             .any(|a| a == update::SHOW_FLAG)
             .then_some(ABOUT_PAGE),
+        rule: wanted_rule(std::env::args()),
     })
 }
 
@@ -141,7 +159,7 @@ pub fn load_state() -> Reply<State> {
 pub fn check_update() -> Reply<Newer> {
     update::check()
         .map(|s| Newer::new(&s))
-        .map_err(|e| other(format!("Not checked: {e}")))
+        .map_err(|e| other(tr_with("Not checked: {0}", &[&e])))
 }
 
 #[tauri::command(async)]
@@ -149,8 +167,8 @@ pub fn download_update() -> Reply<()> {
     let state = update::load();
     let release = state
         .newer()
-        .ok_or_else(|| other("There is no newer version"))?;
-    update::download(release).map_err(|e| other(format!("Not updated: {e}")))?;
+        .ok_or_else(|| other(tr("There is no newer version")))?;
+    update::download(release).map_err(|e| other(tr_with("Not updated: {0}", &[&e])))?;
     Ok(())
 }
 
@@ -223,14 +241,17 @@ pub struct TestResult {
 
 /// What the router would do, or `None` if it would refuse the link.
 #[tauri::command]
-pub fn test_link(config: Config, url: &str, app: &str) -> Option<TestResult> {
+pub fn test_link(config: Config, url: &str, app: &str, title: &str) -> Option<TestResult> {
     if !weburl::is_safe(url) {
         return None;
     }
     let rules = CompiledRules::new(&config.rules);
-    let app = Some(app.trim()).filter(|a| !a.is_empty());
+    let source = Source {
+        app: Some(app.trim()).filter(|a| !a.is_empty()),
+        title: Some(title.trim()).filter(|t| !t.is_empty()),
+    };
     let cleaned = route::cleaned(url, &config);
-    let decision = rules.evaluate(&cleaned, app, &config);
+    let decision = rules.evaluate(&cleaned, source, &config);
     let resolved = |key: &str| config.resolve_browser(key).map(|(k, _)| k.to_owned());
     let default = config.default_browser_in(config.active_space());
     let mut result = TestResult {
@@ -270,7 +291,9 @@ pub fn test_link(config: Config, url: &str, app: &str) -> Option<TestResult> {
 
 #[tauri::command(async)]
 pub fn detect_browsers() -> Vec<Detected> {
-    detect::detect()
+    let mut found = detect::detect();
+    found.extend(containers::detect());
+    found
 }
 
 #[tauri::command(async)]
@@ -336,7 +359,7 @@ pub fn private_browsers(config: Config) -> Vec<String> {
 pub fn is_key_free(key: &str, purpose: &str) -> Reply<bool> {
     let purpose = Purpose::from_name(purpose).ok_or_else(|| other("Unknown key"))?;
     let known = config::load(&paths::config_file()).map(|s| purpose.key_in(&s.config).to_owned());
-    let wanted = Hotkey::parse(key).ok_or_else(|| other("This key cannot be used"))?;
+    let wanted = Hotkey::parse(key).ok_or_else(|| other(tr("This key cannot be used")))?;
     let is_ours = known.is_ok_and(|k| k == key) && !hotkey::is_useless(purpose);
     Ok(is_ours || wanted.is_free())
 }
@@ -351,6 +374,12 @@ pub fn is_key_useless(purpose: &str) -> bool {
 #[tauri::command(async)]
 pub fn open_apps() -> Vec<String> {
     sys::open_apps()
+}
+
+/// Titles of the windows of one program.
+#[tauri::command(async)]
+pub fn open_titles(app: &str) -> Vec<String> {
+    sys::open_titles(app)
 }
 
 /// With the links that were still waiting to be written.
@@ -403,7 +432,7 @@ pub fn history_clear(filter: Filter) -> Reply<()> {
 #[tauri::command(async)]
 pub fn open_link(url: String) -> Reply<()> {
     if !weburl::is_safe(&url) {
-        return Err(other("This link cannot be opened"));
+        return Err(other(tr("This link cannot be opened")));
     }
     let config = config::load(&paths::config_file())?.config;
     let rules = CompiledRules::new(&config.rules);
@@ -412,7 +441,7 @@ pub fn open_link(url: String) -> Reply<()> {
             launch::execute(&url, &decision, &config).map_err(other)?;
             Ok(())
         }
-        _ => Err(other("One of your rules blocks this link")),
+        _ => Err(other(tr("One of your rules blocks this link."))),
     }
 }
 
@@ -457,9 +486,9 @@ pub fn export_settings(
 ) -> Reply<Option<PathBuf>> {
     let file = rfd::FileDialog::new()
         .set_parent(&window)
-        .set_title("Export settings")
+        .set_title(tr("Export settings"))
         .set_file_name(name)
-        .add_filter("Settings", &["json"])
+        .add_filter(tr("Settings"), &["json"])
         .save_file();
     if let Some(file) = &file {
         config::write_atomic(file, config.normalized().to_json().as_bytes()).map_err(other)?;
